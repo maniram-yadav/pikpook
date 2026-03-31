@@ -1,0 +1,173 @@
+import { imageJobRepository } from '../repositories/imageJob.repository';
+import { tokenService } from '../services/token.service';
+import { imageQueue } from '../queue/imageQueue';
+import { calculateTokenCost } from '../utils/tokenCost';
+import { createLogger } from '../config/logger';
+import { AppError } from '../middleware/errorHandler';
+import {
+  ImageGenerationRequest,
+  ImageJobData,
+  EnqueueResult,
+  JobStatus,
+} from '../types/image.types';
+import { PaginationOptions, PaginatedResult } from '../repositories/base.repository';
+import { IImageJobDocument } from '../models/ImageJob.model';
+
+const logger = createLogger('image-service');
+
+class ImageService {
+  async enqueueJob(
+    userId: string,
+    params: ImageGenerationRequest,
+  ): Promise<EnqueueResult> {
+    const count = params.count || 1;
+    const costPerImage = calculateTokenCost(params);
+    const totalCost = costPerImage * count;
+
+    // Validate balance
+    await tokenService.validateSufficientBalance(userId, totalCost);
+
+    // Optimistic deduction
+    await tokenService.deduct(userId, totalCost, 'pending');
+
+    logger.info('Tokens deducted optimistically', {
+      userId,
+      totalCost,
+      count,
+    });
+
+    try {
+      // Create jobs in parallel
+      const jobPromises = Array.from({ length: count }, async (_, i) => {
+        const jobData: ImageJobData = {
+          ...params,
+          userId,
+          tokenCost: costPerImage,
+          jobType: params.enhancedPrompt ? 'text2image' : 'text2image',
+        };
+
+        // Create DB document
+        const imageJob = await imageJobRepository.create({
+          userId: userId as any,
+          status: 'queued',
+          jobType: jobData.jobType,
+          prompt: params.prompt,
+          enhancedPrompt: params.enhancedPrompt ?? null,
+          model: params.model,
+          style: params.style,
+          width: params.width,
+          height: params.height,
+          format: params.format,
+          steps: params.steps,
+          cfgScale: params.cfgScale,
+          seed: params.seed ?? null,
+          tokenCost: costPerImage,
+          imageUrl: null,
+          referenceImageUrl: null,
+          styleStrength: null,
+          errorMessage: null,
+          progress: 0,
+          bullJobId: '',
+          storyId: null,
+          sceneIndex: null,
+          completedAt: null,
+        } as Partial<IImageJobDocument>);
+
+        // Add to BullMQ queue
+        const bullJob = await imageQueue.add('generate', {
+          ...jobData,
+          jobId: imageJob._id.toString(),
+        });
+
+        // Update the DB record with the BullMQ job ID
+        await imageJobRepository.updateById(imageJob._id.toString(), {
+          bullJobId: bullJob.id,
+        });
+
+        logger.info('Job enqueued', {
+          jobId: imageJob._id.toString(),
+          bullJobId: bullJob.id,
+          model: params.model,
+          index: i,
+        });
+
+        return imageJob._id.toString();
+      });
+
+      const jobIds = await Promise.all(jobPromises);
+
+      return {
+        jobIds,
+        estimatedCost: totalCost,
+      };
+    } catch (error) {
+      // Refund tokens if job creation fails
+      logger.error('Failed to enqueue jobs, refunding tokens', {
+        userId,
+        totalCost,
+        error: (error as Error).message,
+      });
+      await tokenService.refund(userId, totalCost);
+      throw error;
+    }
+  }
+
+  async getJobStatus(jobId: string, userId: string): Promise<JobStatus> {
+    const job = await imageJobRepository.findById(jobId);
+
+    if (!job) {
+      throw new AppError('Job not found', 404, 'JOB_NOT_FOUND');
+    }
+
+    if (job.userId.toString() !== userId) {
+      throw new AppError('Unauthorized access to job', 403, 'FORBIDDEN');
+    }
+
+    return {
+      status: job.status,
+      progress: job.progress,
+      imageUrl: job.imageUrl ?? undefined,
+      errorMessage: job.errorMessage ?? undefined,
+    };
+  }
+
+  async getUserHistory(
+    userId: string,
+    options: PaginationOptions,
+  ): Promise<PaginatedResult<IImageJobDocument>> {
+    return imageJobRepository.findByUserId(userId, options);
+  }
+
+  async cancelJob(jobId: string, userId: string): Promise<void> {
+    const job = await imageJobRepository.findById(jobId);
+
+    if (!job) {
+      throw new AppError('Job not found', 404, 'JOB_NOT_FOUND');
+    }
+
+    if (job.userId.toString() !== userId) {
+      throw new AppError('Unauthorized access to job', 403, 'FORBIDDEN');
+    }
+
+    if (job.status !== 'queued') {
+      throw new AppError(
+        `Cannot cancel job with status "${job.status}". Only queued jobs can be cancelled.`,
+        400,
+        'INVALID_JOB_STATUS',
+      );
+    }
+
+    await imageJobRepository.updateById(jobId, { status: 'cancelled' });
+
+    // Refund tokens
+    await tokenService.refund(userId, job.tokenCost);
+
+    logger.info('Job cancelled and tokens refunded', {
+      jobId,
+      userId,
+      refundedTokens: job.tokenCost,
+    });
+  }
+}
+
+export const imageService = new ImageService();

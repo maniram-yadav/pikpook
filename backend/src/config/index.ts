@@ -1,0 +1,89 @@
+import { z } from 'zod';
+
+const envSchema = z.object({
+  PORT: z.string().default('4000'),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+  REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
+
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  JWT_EXPIRES_IN: z.string().default('7d'),
+
+  IMAGE_PROVIDER: z.enum(['openai', 'stability', 'replicate']).default('openai'),
+  OPENAI_API_KEY: z.string().optional(),
+  STABILITY_API_KEY: z.string().optional(),
+  REPLICATE_API_TOKEN: z.string().optional(),
+
+  LLM_PROVIDER: z.enum(['openai', 'anthropic']).default('openai'),
+  ANTHROPIC_API_KEY: z.string().optional(),
+
+  PAYMENT_PROVIDER: z.enum(['stripe', 'razorpay']).default('stripe'),
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+
+  AWS_REGION: z.string().min(1, 'AWS_REGION is required'),
+  AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS_ACCESS_KEY_ID is required'),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1, 'AWS_SECRET_ACCESS_KEY is required'),
+  S3_BUCKET_NAME: z.string().min(1, 'S3_BUCKET_NAME is required'),
+
+  TOKENS_PER_USD: z.string().default('1000'),
+  MIN_RECHARGE_USD: z.string().default('5'),
+
+  FRONTEND_URL: z.string().default('http://localhost:3000'),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('Invalid environment variables:');
+  for (const issue of parsed.error.issues) {
+    console.error(`  ${issue.path.join('.')}: ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+const env = parsed.data;
+
+export const config = {
+  port: parseInt(env.PORT, 10),
+  nodeEnv: env.NODE_ENV,
+  isProduction: env.NODE_ENV === 'production',
+  isDevelopment: env.NODE_ENV === 'development',
+  isTest: env.NODE_ENV === 'test',
+
+  mongodbUri: env.MONGODB_URI,
+  redisUrl: env.REDIS_URL,
+
+  jwtSecret: env.JWT_SECRET,
+  jwtExpiresIn: env.JWT_EXPIRES_IN,
+
+  imageProvider: env.IMAGE_PROVIDER,
+  openaiApiKey: env.OPENAI_API_KEY,
+  stabilityApiKey: env.STABILITY_API_KEY,
+  replicateApiToken: env.REPLICATE_API_TOKEN,
+
+  llmProvider: env.LLM_PROVIDER,
+  anthropicApiKey: env.ANTHROPIC_API_KEY,
+
+  paymentProvider: env.PAYMENT_PROVIDER,
+  stripeSecretKey: env.STRIPE_SECRET_KEY,
+  stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  razorpayKeyId: env.RAZORPAY_KEY_ID,
+  razorpayKeySecret: env.RAZORPAY_KEY_SECRET,
+
+  awsRegion: env.AWS_REGION,
+  awsAccessKeyId: env.AWS_ACCESS_KEY_ID,
+  awsSecretAccessKey: env.AWS_SECRET_ACCESS_KEY,
+  s3BucketName: env.S3_BUCKET_NAME,
+
+  tokensPerUsd: parseInt(env.TOKENS_PER_USD, 10),
+  minRechargeUsd: parseFloat(env.MIN_RECHARGE_USD),
+
+  frontendUrl: env.FRONTEND_URL,
+} as const;
+
+export type Config = typeof config;
+
+export default config;

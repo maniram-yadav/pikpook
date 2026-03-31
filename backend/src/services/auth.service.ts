@@ -1,0 +1,189 @@
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
+import { config } from '../config';
+import { userRepository } from '../repositories/user.repository';
+import { createLogger } from '../config/logger';
+import { AppError } from '../middleware/errorHandler';
+import {
+  RegisterInput,
+  LoginInput,
+  TokenPair,
+  UserProfile,
+  AuthPayload,
+} from '../types/user.types';
+import { IUserDocument } from '../models/User.model';
+
+const logger = createLogger('auth-service');
+
+const BCRYPT_ROUNDS = 12;
+const ACCESS_TOKEN_EXPIRY = '15m';
+const REFRESH_TOKEN_EXPIRY = '7d';
+const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
+
+class AuthService {
+  async register(
+    input: RegisterInput,
+  ): Promise<{ user: UserProfile; tokens: TokenPair }> {
+    const existing = await userRepository.findByEmail(input.email);
+    if (existing) {
+      throw new AppError('Email already registered', 409, 'EMAIL_EXISTS');
+    }
+
+    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+
+    const user = await userRepository.create({
+      email: input.email,
+      name: input.name,
+      passwordHash,
+      role: 'user',
+      tokenBalance: 0,
+      oauthProviders: [],
+      refreshToken: null,
+      resetPasswordToken: null,
+      resetPasswordExpires: null,
+      isActive: true,
+    } as Partial<IUserDocument>);
+
+    const tokens = await this.generateTokens(user);
+
+    logger.info('User registered', { userId: user.id, email: user.email });
+
+    return { user: this.toProfile(user), tokens };
+  }
+
+  async login(
+    input: LoginInput,
+  ): Promise<{ user: UserProfile; tokens: TokenPair }> {
+    const user = await userRepository.findByEmail(input.email);
+    if (!user) {
+      throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+    }
+
+    const isMatch = await bcrypt.compare(input.password, user.passwordHash);
+    if (!isMatch) {
+      throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+    }
+
+    if (!user.isActive) {
+      throw new AppError('Account is deactivated', 403, 'ACCOUNT_DEACTIVATED');
+    }
+
+    const tokens = await this.generateTokens(user);
+
+    logger.info('User logged in', { userId: user.id, email: user.email });
+
+    return { user: this.toProfile(user), tokens };
+  }
+
+  async refreshTokens(refreshToken: string): Promise<TokenPair> {
+    let payload: AuthPayload;
+    try {
+      payload = jwt.verify(refreshToken, config.jwtSecret) as AuthPayload;
+    } catch {
+      throw new AppError('Invalid refresh token', 401, 'INVALID_REFRESH_TOKEN');
+    }
+
+    const user = await userRepository.findById(payload.sub);
+    if (!user || user.refreshToken !== refreshToken) {
+      throw new AppError('Invalid refresh token', 401, 'INVALID_REFRESH_TOKEN');
+    }
+
+    const tokens = await this.generateTokens(user);
+
+    logger.debug('Tokens refreshed', { userId: user.id });
+
+    return tokens;
+  }
+
+  async logout(userId: string): Promise<void> {
+    await userRepository.setRefreshToken(userId, null);
+    logger.info('User logged out', { userId });
+  }
+
+  async forgotPassword(email: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      // Don't reveal whether email exists
+      logger.debug('Forgot password requested for non-existent email', { email });
+      return;
+    }
+
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetExpires = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+
+    await userRepository.updateById(user.id, {
+      resetPasswordToken: resetToken,
+      resetPasswordExpires: resetExpires,
+    });
+
+    // TODO: Send email with reset link
+    logger.info('Password reset token generated', {
+      userId: user.id,
+      resetToken,
+    });
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const user = await userRepository.findByResetToken(token);
+    if (!user) {
+      throw new AppError(
+        'Invalid or expired reset token',
+        400,
+        'INVALID_RESET_TOKEN',
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+
+    await userRepository.updateById(user.id, {
+      passwordHash,
+      resetPasswordToken: null,
+      resetPasswordExpires: null,
+      refreshToken: null,
+    });
+
+    logger.info('Password reset successfully', { userId: user.id });
+  }
+
+  async getProfile(userId: string): Promise<UserProfile> {
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    }
+    return this.toProfile(user);
+  }
+
+  private async generateTokens(user: IUserDocument): Promise<TokenPair> {
+    const payload: Omit<AuthPayload, 'iat' | 'exp'> = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    const accessToken = jwt.sign(payload, config.jwtSecret, {
+      expiresIn: ACCESS_TOKEN_EXPIRY,
+    });
+
+    const refreshToken = jwt.sign(payload, config.jwtSecret, {
+      expiresIn: REFRESH_TOKEN_EXPIRY,
+    });
+
+    await userRepository.setRefreshToken(user.id, refreshToken);
+
+    return { accessToken, refreshToken };
+  }
+
+  private toProfile(user: IUserDocument): UserProfile {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      tokenBalance: user.tokenBalance,
+      createdAt: user.createdAt,
+    };
+  }
+}
+
+export const authService = new AuthService();
