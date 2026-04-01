@@ -21,7 +21,7 @@ export function useStory() {
       });
 
       if (data.success) {
-        setStoryId(data.data.storyId);
+        setStoryId(data.data._id);
         const parsed: Scene[] = data.data.scenes.map((s: any) => ({
           ...s,
           status: 'pending',
@@ -47,6 +47,7 @@ export function useStory() {
 
   const generateScene = useCallback(
     async (sceneIndex: number, params: { model: string; style?: string }) => {
+      if (!storyId) return;
       const idx = scenes.findIndex((s) => s.sceneIndex === sceneIndex);
       if (idx === -1) return;
 

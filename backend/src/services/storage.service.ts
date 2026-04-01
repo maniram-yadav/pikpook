@@ -79,6 +79,16 @@ class StorageService {
     logger.info('Object deleted from S3', { key });
   }
 
+  async getSignedUrlForStoredUrl(
+    s3Url: string,
+    expiresIn: number = DEFAULT_SIGNED_URL_EXPIRY,
+  ): Promise<string> {
+    // Extract the key from a full S3 URL: https://bucket.s3.region.amazonaws.com/KEY
+    const urlObj = new URL(s3Url);
+    const key = urlObj.pathname.replace(/^\//, '');
+    return this.getSignedUrl(key, expiresIn);
+  }
+
   private getContentType(filename: string): string {
     const ext = filename.split('.').pop()?.toLowerCase();
     const mimeTypes: Record<string, string> = {

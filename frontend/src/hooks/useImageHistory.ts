@@ -22,9 +22,22 @@ export function useImageHistory(filters?: { status?: string; model?: string }) {
       if (filters?.model) params.set('model', filters.model);
 
       const { data } = await apiClient.get(`/api/image/history?${params}`);
+      const jobs = (data.data.data || []).map((job: any) => ({
+        jobId: job._id,
+        imageUrl: job.imageUrl,
+        prompt: job.prompt,
+        model: job.model,
+        style: job.style,
+        createdAt: job.createdAt,
+      }));
       return {
-        jobs: data.data.jobs || [],
-        meta: data.meta,
+        jobs,
+        meta: {
+          page: data.data.page,
+          totalPages: data.data.totalPages,
+          total: data.data.total,
+          limit: data.data.limit,
+        },
       } as HistoryPage;
     },
     getNextPageParam: (lastPage) => {

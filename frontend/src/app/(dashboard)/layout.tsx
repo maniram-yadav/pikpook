@@ -6,10 +6,12 @@ import { useEffect } from 'react';
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import { Spinner } from '@/components/ui/Spinner';
+import { useWallet } from '@/hooks/useWallet';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { status } = useSession();
   const router = useRouter();
+  useWallet(); // bootstrap token balance on login and keep it fresh
 
   useEffect(() => {
     if (status === 'unauthenticated') {

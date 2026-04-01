@@ -1,5 +1,6 @@
 import { imageJobRepository } from '../repositories/imageJob.repository';
 import { tokenService } from '../services/token.service';
+import { storageService } from '../services/storage.service';
 import { imageQueue } from '../queue/imageQueue';
 import { calculateTokenCost } from '../utils/tokenCost';
 import { createLogger } from '../config/logger';
@@ -134,10 +135,15 @@ class ImageService {
       throw new AppError('Unauthorized access to job', 403, 'FORBIDDEN');
     }
 
+    let imageUrl: string | undefined;
+    if (job.imageUrl) {
+      imageUrl = await storageService.getSignedUrlForStoredUrl(job.imageUrl);
+    }
+
     return {
       status: job.status,
       progress: job.progress,
-      imageUrl: job.imageUrl ?? undefined,
+      imageUrl,
       errorMessage: job.errorMessage ?? undefined,
     };
   }
@@ -146,7 +152,17 @@ class ImageService {
     userId: string,
     options: PaginationOptions,
   ): Promise<PaginatedResult<IImageJobDocument>> {
-    return imageJobRepository.findByUserId(userId, options);
+    const result = await imageJobRepository.findByUserId(userId, options);
+
+    await Promise.all(
+      result.data.map(async (job) => {
+        if (job.imageUrl) {
+          job.imageUrl = await storageService.getSignedUrlForStoredUrl(job.imageUrl);
+        }
+      }),
+    );
+
+    return result;
   }
 
   async cancelJob(jobId: string, userId: string): Promise<void> {

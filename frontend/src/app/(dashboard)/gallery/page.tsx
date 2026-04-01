@@ -25,9 +25,16 @@ export default function GalleryPage() {
 
       const { data } = await apiClient.get(`/api/image/history?${params}`);
       if (data.success) {
-        const newImages = data.data.jobs || [];
+        const newImages = (data.data.data || []).map((job: any) => ({
+          jobId: job._id,
+          imageUrl: job.imageUrl,
+          prompt: job.prompt,
+          model: job.model,
+          style: job.style,
+          createdAt: job.createdAt,
+        }));
         setImages(reset ? newImages : (prev) => [...prev, ...newImages]);
-        setHasMore(data.meta?.page < data.meta?.totalPages);
+        setHasMore(data.data.page < data.data.totalPages);
       }
     } catch {
       // handled by interceptor

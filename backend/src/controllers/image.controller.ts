@@ -25,17 +25,18 @@ const streamJob = async (req: Request, res: Response): Promise<void> => {
   res.flushHeaders();
 
   const onProgress = (progress: number): void => {
-    res.write(`data: ${JSON.stringify({ type: 'progress', progress })}\n\n`);
+    res.write(`data: ${JSON.stringify({ status: 'processing', progress })}\n\n`);
   };
 
-  const onDone = (result: unknown): void => {
-    res.write(`data: ${JSON.stringify({ type: 'done', result })}\n\n`);
+  const onDone = async (rawImageUrl: string): Promise<void> => {
+    const imageUrl = await storageService.getSignedUrlForStoredUrl(rawImageUrl);
+    res.write(`data: ${JSON.stringify({ status: 'done', progress: 100, imageUrl })}\n\n`);
     cleanup();
     res.end();
   };
 
   const onFailed = (error: string): void => {
-    res.write(`data: ${JSON.stringify({ type: 'failed', error })}\n\n`);
+    res.write(`data: ${JSON.stringify({ status: 'failed', progress: 0, error })}\n\n`);
     cleanup();
     res.end();
   };
@@ -57,9 +58,9 @@ const streamJob = async (req: Request, res: Response): Promise<void> => {
   // Send initial status so client knows connection is established
   try {
     const status = await imageService.getJobStatus(jobId, userId);
-    res.write(`data: ${JSON.stringify({ type: 'status', ...status })}\n\n`);
+    res.write(`data: ${JSON.stringify(status)}\n\n`);
   } catch (err) {
-    res.write(`data: ${JSON.stringify({ type: 'failed', error: (err as Error).message })}\n\n`);
+    res.write(`data: ${JSON.stringify({ status: 'failed', progress: 0, error: (err as Error).message })}\n\n`);
     cleanup();
     res.end();
   }

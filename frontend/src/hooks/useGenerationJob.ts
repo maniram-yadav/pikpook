@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGenerationStore } from '@/store/generationStore';
 import type { JobUpdate } from '@/types/generation.types';
 
@@ -14,6 +15,7 @@ export interface JobState {
 export function useGenerationJob(jobId: string) {
   const [state, setState] = useState<JobState>({ status: 'queued', progress: 0 });
   const updateJob = useGenerationStore((s) => s.updateJob);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!jobId) return;
@@ -28,6 +30,7 @@ export function useGenerationJob(jobId: string) {
       setState(data);
       updateJob(jobId, data);
       if (data.status === 'done' || data.status === 'failed') {
+        queryClient.invalidateQueries({ queryKey: ['wallet-balance'] });
         es.close();
       }
     };

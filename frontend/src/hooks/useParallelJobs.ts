@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGenerationStore } from '@/store/generationStore';
 import type { JobUpdate } from '@/types/generation.types';
 
 export function useParallelJobs(jobIds: string[]) {
   const updateJob = useGenerationStore((s) => s.updateJob);
   const jobs = useGenerationStore((s) => s.jobs);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (jobIds.length === 0) return;
@@ -23,6 +25,7 @@ export function useParallelJobs(jobIds: string[]) {
         const data = JSON.parse(event.data) as JobUpdate;
         updateJob(jobId, data);
         if (data.status === 'done' || data.status === 'failed') {
+          queryClient.invalidateQueries({ queryKey: ['wallet-balance'] });
           es.close();
         }
       };
