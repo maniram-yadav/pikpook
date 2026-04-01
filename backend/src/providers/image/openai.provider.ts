@@ -36,9 +36,10 @@ export class OpenAIImageProvider implements IImageProvider {
 
       const imageUrl = response.data?.[0]?.url;
       if (!imageUrl) {
+        logger.error("Image url not available ")
         throw new Error('No image URL returned from OpenAI');
       }
-
+      logger.info('Image generated with url '+imageUrl);
       const buffer = await this.downloadImage(imageUrl);
 
       logger.info('Image generated successfully');

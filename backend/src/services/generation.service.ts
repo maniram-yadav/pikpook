@@ -22,7 +22,9 @@ class GenerationService {
 
     try {
       // 1. Get the appropriate image provider
-      const provider = ImageProviderFactory.getProvider(data.model);
+      // model may be "openai/dall-e-3" or just "openai" — extract the provider prefix
+      const providerKey = data.model.split('/')[0];
+      const provider = ImageProviderFactory.getProvider(providerKey);
 
       // 2. Report progress 10%
       await job.updateProgress(10);
