@@ -59,7 +59,13 @@ frontend/coverage/
 tmp/
 uploads/
 backend/tmp/
+backend/package-lock.json
+frontend/package-lock.json
 backend/uploads/
+backend/.env
+frontend/.env
+backend/.env.example
+frontend/.env.example
 frontend/.cache/
 frontend/.vercel/
 .claude
