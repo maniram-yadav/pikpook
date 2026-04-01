@@ -2,6 +2,13 @@ import { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler';
 import { storyService } from '../services/story.service';
 
+const getMyStories = asyncHandler(async (req: Request, res: Response) => {
+  const page = parseInt((req.query.page as string) || '1', 10);
+  const limit = parseInt((req.query.limit as string) || '20', 10);
+  const data = await storyService.getUserStories(req.user!.id, { page, limit, sort: { createdAt: -1 } });
+  res.status(200).json({ success: true, data });
+});
+
 const analyse = asyncHandler(async (req: Request, res: Response) => {
   const story = await storyService.createStory(
     req.user!.id,
@@ -33,9 +40,10 @@ const generateScene = asyncHandler(async (req: Request, res: Response) => {
     storyId,
     parseInt(sceneIndex, 10),
     req.user!.id,
+    req.user!.role,
     req.body,
   );
   res.status(202).json({ success: true, data: { jobId } });
 });
 
-export { analyse, getStory, updateScenePrompt, generateScene };
+export { getMyStories, analyse, getStory, updateScenePrompt, generateScene };

@@ -12,6 +12,7 @@ const analyseSchema = z.object({
   title: z.string().optional(),
 });
 
+router.get('/', authenticate, storyController.getMyStories);
 router.post('/analyse', authenticate, validate(analyseSchema), storyController.analyse);
 router.get('/:storyId', authenticate, storyController.getStory);
 router.patch('/:storyId/scenes/:sceneIndex', authenticate, storyController.updateScenePrompt);

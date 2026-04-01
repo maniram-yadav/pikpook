@@ -13,13 +13,16 @@ import { Input } from '@/components/ui/Input';
 import StoryInput from '@/components/story/StoryInput';
 import SceneList from '@/components/story/SceneList';
 import StoryGallery from '@/components/story/StoryGallery';
+import MyStoriesList from '@/components/story/MyStoriesList';
 import type { Scene } from '@/components/story/SceneCard';
+import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 
 export default function StoryPage() {
   const { addToast } = useToast();
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [analysing, setAnalysing] = useState(false);
   const [storyId, setStoryId] = useState<string>('');
+  const { generateScene } = useSceneGeneration();
 
   const { control, handleSubmit, formState: { errors } } = useForm<StoryFormData>({
     resolver: zodResolver(storySchema),
@@ -35,7 +38,7 @@ export default function StoryPage() {
         maxScenes: data.maxScenes,
       });
       if (resp.success) {
-        setStoryId(resp.data.storyId);
+        setStoryId(resp.data._id);
         setScenes(
           resp.data.scenes.map((s: any) => ({
             ...s,
@@ -58,33 +61,29 @@ export default function StoryPage() {
     );
   };
 
-  const handleGenerateScene = async (index: number) => {
+  const handleGenerateScene = (index: number) => {
     const scene = scenes[index];
     setScenes((prev) =>
       prev.map((s, i) => (i === index ? { ...s, status: 'generating', progress: 0 } : s)),
     );
-
-    try {
-      const { data: resp } = await apiClient.post(
-        `/api/story/${storyId}/scenes/${scene.sceneIndex}/generate`,
-        { model: 'openai/dall-e-3', style: 'cinematic' },
-      );
-
-      if (resp.success) {
+    generateScene(storyId, scene.sceneIndex, {
+      onProgress: (progress) =>
+        setScenes((prev) =>
+          prev.map((s, i) => (i === index ? { ...s, progress } : s)),
+        ),
+      onDone: (imageUrl) =>
         setScenes((prev) =>
           prev.map((s, i) =>
-            i === index
-              ? { ...s, status: 'done', imageUrl: resp.data.imageUrl, progress: 100 }
-              : s,
+            i === index ? { ...s, status: 'done', imageUrl, progress: 100 } : s,
           ),
+        ),
+      onFailed: () => {
+        setScenes((prev) =>
+          prev.map((s, i) => (i === index ? { ...s, status: 'failed' } : s)),
         );
-      }
-    } catch {
-      setScenes((prev) =>
-        prev.map((s, i) => (i === index ? { ...s, status: 'failed' } : s)),
-      );
-      addToast('Scene generation failed', 'error');
-    }
+        addToast('Scene generation failed', 'error');
+      },
+    });
   };
 
   const handleGenerateAll = async () => {
@@ -149,6 +148,11 @@ export default function StoryPage() {
       </div>
 
       <StoryGallery scenes={scenes} />
+
+      <div className="mt-10">
+        <h2 className="text-lg font-semibold mb-4">My Stories</h2>
+        <MyStoriesList />
+      </div>
     </PageWrapper>
   );
 }

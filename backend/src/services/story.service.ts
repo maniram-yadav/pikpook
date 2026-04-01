@@ -1,6 +1,7 @@
 import { storyRepository } from '../repositories/story.repository';
 import { promptService } from '../services/prompt.service';
 import { imageService } from '../services/image.service';
+import { storageService } from '../services/storage.service';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import { IStoryDocument } from '../models/Story.model';
@@ -56,6 +57,7 @@ class StoryService {
       throw new AppError('Unauthorized access to story', 403, 'FORBIDDEN');
     }
 
+    await this.signSceneUrls(story);
     return story;
   }
 
@@ -63,7 +65,19 @@ class StoryService {
     userId: string,
     options: PaginationOptions,
   ): Promise<PaginatedResult<IStoryDocument>> {
-    return storyRepository.findByUserId(userId, options);
+    const result = await storyRepository.findByUserId(userId, options);
+    await Promise.all(result.data.map((story) => this.signSceneUrls(story)));
+    return result;
+  }
+
+  private async signSceneUrls(story: IStoryDocument): Promise<void> {
+    await Promise.all(
+      story.scenes.map(async (scene) => {
+        if (scene.imageUrl) {
+          scene.imageUrl = await storageService.getSignedUrlForStoredUrl(scene.imageUrl);
+        }
+      }),
+    );
   }
 
   async updateScenePrompt(
@@ -103,24 +117,24 @@ class StoryService {
     storyId: string,
     sceneIndex: number,
     userId: string,
+    userRole: string,
     params: Partial<ImageGenerationRequest>,
   ): Promise<string> {
     const story = await this.getStory(storyId, userId);
 
-    if (sceneIndex < 0 || sceneIndex >= story.scenes.length) {
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
       throw new AppError(
-        `Scene index ${sceneIndex} is out of range. Story has ${story.scenes.length} scenes.`,
+        `Scene index ${sceneIndex} not found. Story has ${story.scenes.length} scenes.`,
         400,
         'INVALID_SCENE_INDEX',
       );
     }
 
-    const scene = story.scenes[sceneIndex];
-
     // Build the generation request using the scene's image prompt
     const generationParams: ImageGenerationRequest = {
       prompt: scene.imagePrompt,
-      model: params.model || 'stable-diffusion',
+      model: params.model || 'openai/dall-e-3',
       style: params.style || 'digital-art',
       width: params.width || 1024,
       height: params.height || 1024,
@@ -133,7 +147,7 @@ class StoryService {
     };
 
     // Enqueue the image generation job
-    const { jobIds } = await imageService.enqueueJob(userId, generationParams);
+    const { jobIds } = await imageService.enqueueJob(userId, generationParams, userRole);
     const jobId = jobIds[0];
 
     // Update scene status to 'generating'
