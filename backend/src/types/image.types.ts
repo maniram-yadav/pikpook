@@ -20,6 +20,7 @@ export interface ImageJobData extends ImageGenerationRequest {
   referenceImageUrl?: string;
   styleStrength?: number;
   jobId?: string;
+  isAdminJob?: boolean;
 }
 
 export interface ImageResult {

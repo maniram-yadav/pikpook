@@ -54,13 +54,16 @@ apiClient.interceptors.response.use(
     isRefreshing = true;
 
     try {
+      const session = await getSession();
+      const s = session as any;
+
       const { data } = await axios.post(
         `${process.env.NEXT_PUBLIC_API_URL}/api/auth/refresh`,
-        {},
+        { refreshToken: s?.refreshToken },
         { withCredentials: true },
       );
 
-      const newToken = data.accessToken;
+      const newToken = data.data.accessToken;
       originalRequest.headers.Authorization = `Bearer ${newToken}`;
       processQueue(null, newToken);
       return apiClient(originalRequest);

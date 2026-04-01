@@ -19,22 +19,31 @@ class ImageService {
   async enqueueJob(
     userId: string,
     params: ImageGenerationRequest,
+    userRole: string = 'user',
   ): Promise<EnqueueResult> {
+    const isAdmin = userRole === 'admin';
     const count = params.count || 1;
-    const costPerImage = calculateTokenCost(params);
+    const costPerImage = isAdmin ? 0 : calculateTokenCost(params);
     const totalCost = costPerImage * count;
 
-    // Validate balance
-    await tokenService.validateSufficientBalance(userId, totalCost);
+    if (!isAdmin) {
+      // Validate balance
+      await tokenService.validateSufficientBalance(userId, totalCost);
 
-    // Optimistic deduction
-    await tokenService.deduct(userId, totalCost, 'pending');
+      // Optimistic deduction
+      await tokenService.deduct(userId, totalCost, 'pending');
 
-    logger.info('Tokens deducted optimistically', {
-      userId,
-      totalCost,
-      count,
-    });
+      logger.info('Tokens deducted optimistically', {
+        userId,
+        totalCost,
+        count,
+      });
+    } else {
+      logger.info('Admin job — skipping token balance check and deduction', {
+        userId,
+        count,
+      });
+    }
 
     try {
       // Create jobs in parallel
@@ -43,6 +52,7 @@ class ImageService {
           ...params,
           userId,
           tokenCost: costPerImage,
+          isAdminJob: isAdmin,
           jobType: params.enhancedPrompt ? 'text2image' : 'text2image',
         };
 
@@ -101,13 +111,14 @@ class ImageService {
         estimatedCost: totalCost,
       };
     } catch (error) {
-      // Refund tokens if job creation fails
-      logger.error('Failed to enqueue jobs, refunding tokens', {
+      logger.error('Failed to enqueue jobs', {
         userId,
         totalCost,
         error: (error as Error).message,
       });
-      await tokenService.refund(userId, totalCost);
+      if (!isAdmin) {
+        await tokenService.refund(userId, totalCost);
+      }
       throw error;
     }
   }

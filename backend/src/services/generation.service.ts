@@ -84,8 +84,10 @@ class GenerationService {
         progress: 100,
       });
 
-      // 8. Confirm token deduction
-      await tokenService.confirmDeduction(data.userId, data.tokenCost);
+      // 8. Confirm token deduction (skip for admin jobs)
+      if (!data.isAdminJob) {
+        await tokenService.confirmDeduction(data.userId, data.tokenCost);
+      }
 
       // 9. Emit done event and report 100%
       await job.updateProgress(100);
@@ -109,8 +111,10 @@ class GenerationService {
         error: errorMessage,
       });
 
-      // Refund tokens on failure
-      await tokenService.refund(data.userId, data.tokenCost);
+      // Refund tokens on failure (skip for admin jobs)
+      if (!data.isAdminJob) {
+        await tokenService.refund(data.userId, data.tokenCost);
+      }
 
       // Update job as failed
       await imageJobRepository.updateJobResult(jobId, {

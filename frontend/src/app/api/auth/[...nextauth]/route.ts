@@ -27,8 +27,8 @@ const authOptions = {
               id: data.data.user.id,
               email: data.data.user.email,
               name: data.data.user.name,
-              accessToken: data.data.accessToken,
-              refreshToken: data.data.refreshToken,
+              accessToken: data.data.tokens.accessToken,
+              refreshToken: data.data.tokens.refreshToken,
             };
           }
           return null;
@@ -57,6 +57,7 @@ const authOptions = {
     },
     async session({ session, token }: { session: any; token: any }) {
       session.accessToken = token.accessToken;
+      session.refreshToken = token.refreshToken;
       session.userId = token.userId;
       return session;
     },

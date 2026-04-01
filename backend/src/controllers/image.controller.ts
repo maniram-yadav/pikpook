@@ -6,7 +6,7 @@ import { jobEvents } from '../patterns/observer/JobEventEmitter';
 import { parsePaginationQuery } from '../utils/pagination';
 
 const generate = asyncHandler(async (req: Request, res: Response) => {
-  const data = await imageService.enqueueJob(req.user!.id, req.body);
+  const data = await imageService.enqueueJob(req.user!.id, req.body, req.user!.role);
   res.status(202).json({ success: true, data });
 });
 
@@ -87,7 +87,7 @@ const styleTransfer = asyncHandler(async (req: Request, res: Response) => {
     ...req.body,
     referenceImageUrl,
     style: 'style-transfer',
-  });
+  }, req.user!.role);
 
   res.status(202).json({ success: true, data });
 });
