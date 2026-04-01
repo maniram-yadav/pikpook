@@ -5,8 +5,8 @@ import { Menu, LogOut, User } from 'lucide-react';
 import { useUIStore } from '@/store/uiStore';
 import { useWalletStore } from '@/store/walletStore';
 import { formatTokens } from '@/utils/formatTokens';
-import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 
 export default function Topbar() {
   const { data: session } = useSession();

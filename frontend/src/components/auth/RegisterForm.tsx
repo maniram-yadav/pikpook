@@ -6,8 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { registerSchema, type RegisterFormData } from '@/lib/validators/auth.schema';
 import apiClient from '@/lib/apiClient';
-import Input from '@/components/ui/Input';
-import Button from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import OAuthButtons from './OAuthButtons';
 
 export default function RegisterForm() {
@@ -72,7 +72,7 @@ export default function RegisterForm() {
         {...register('confirmPassword')}
       />
 
-      <Button type="submit" className="w-full" isLoading={isSubmitting}>
+      <Button type="submit" className="w-full" loading={isSubmitting}>
         Create Account
       </Button>
 

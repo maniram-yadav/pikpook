@@ -1,7 +1,7 @@
 'use client';
 
 import type { Scene } from './SceneCard';
-import Card from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 
 interface StoryGalleryProps {
   scenes: Scene[];

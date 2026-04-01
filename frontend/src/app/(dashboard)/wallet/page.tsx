@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
-import Button from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import BalanceCard from '@/components/wallet/BalanceCard';
 import RechargeModal from '@/components/wallet/RechargeModal';
 import TransactionTable from '@/components/wallet/TransactionTable';

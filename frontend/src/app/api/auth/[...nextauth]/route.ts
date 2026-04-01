@@ -4,7 +4,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
 import axios from 'axios';
 
-const handler = NextAuth({
+const authOptions = {
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -47,17 +47,17 @@ const handler = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user }: { token: any; user: any }) {
       if (user) {
-        token.accessToken = (user as any).accessToken;
-        token.refreshToken = (user as any).refreshToken;
+        token.accessToken = user.accessToken;
+        token.refreshToken = user.refreshToken;
         token.userId = user.id;
       }
       return token;
     },
-    async session({ session, token }) {
-      (session as any).accessToken = token.accessToken;
-      (session as any).userId = token.userId;
+    async session({ session, token }: { session: any; token: any }) {
+      session.accessToken = token.accessToken;
+      session.userId = token.userId;
       return session;
     },
   },
@@ -65,9 +65,10 @@ const handler = NextAuth({
     signIn: '/login',
   },
   session: {
-    strategy: 'jwt',
+    strategy: 'jwt' as const,
   },
   secret: process.env.NEXTAUTH_SECRET,
-});
+};
 
-export { handler as GET, handler as POST };
+const { handlers } = NextAuth(authOptions);
+export const { GET, POST } = handlers;

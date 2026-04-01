@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
 import ImageCard from '@/components/generation/ImageCard';
-import Select from '@/components/ui/Select';
-import Button from '@/components/ui/Button';
-import Spinner from '@/components/ui/Spinner';
+import { Select } from '@/components/ui/Select';
+import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import apiClient from '@/lib/apiClient';
 import type { GenerationResult } from '@/types/generation.types';
 
@@ -95,7 +95,7 @@ export default function GalleryPage() {
 
           {hasMore && (
             <div className="flex justify-center mt-8">
-              <Button variant="outline" onClick={loadMore} isLoading={loading}>
+              <Button variant="outline" onClick={loadMore} loading={loading}>
                 Load More
               </Button>
             </div>

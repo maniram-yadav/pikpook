@@ -7,9 +7,9 @@ import { storySchema, type StoryFormData } from '@/lib/validators/story.schema';
 import apiClient from '@/lib/apiClient';
 import { useToast } from '@/providers/ToastProvider';
 import PageWrapper from '@/components/layout/PageWrapper';
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import StoryInput from '@/components/story/StoryInput';
 import SceneList from '@/components/story/SceneList';
 import StoryGallery from '@/components/story/StoryGallery';
@@ -124,7 +124,7 @@ export default function StoryPage() {
                   />
                 )}
               />
-              <Button type="submit" className="w-full" isLoading={analysing}>
+              <Button type="submit" className="w-full" loading={analysing}>
                 Analyse Story
               </Button>
             </form>

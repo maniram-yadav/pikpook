@@ -2,8 +2,8 @@
 
 import { useGenerationStore } from '@/store/generationStore';
 import ImageCard from './ImageCard';
-import ProgressBar from '@/components/ui/ProgressBar';
-import Spinner from '@/components/ui/Spinner';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Spinner } from '@/components/ui/Spinner';
 
 interface ParallelGridProps {
   jobIds: string[];

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Modal from '@/components/ui/Modal';
-import Button from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/utils/cn';
 import { formatTokens, formatUsd } from '@/utils/formatTokens';
 import apiClient from '@/lib/apiClient';
@@ -75,7 +75,7 @@ export default function RechargeModal({ isOpen, onClose }: RechargeModalProps) {
         ))}
       </div>
 
-      <Button className="w-full" onClick={handleRecharge} isLoading={loading}>
+      <Button className="w-full" onClick={handleRecharge} loading={loading}>
         Continue to Payment
       </Button>
     </Modal>

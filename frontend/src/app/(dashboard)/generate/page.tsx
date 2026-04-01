@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
-import Card from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import GeneratorForm from '@/components/generation/GeneratorForm';
 import GenerationQueue from '@/components/generation/GenerationQueue';
 import ParallelGrid from '@/components/generation/ParallelGrid';

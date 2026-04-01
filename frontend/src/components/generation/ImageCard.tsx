@@ -1,8 +1,8 @@
 'use client';
 
 import { Download, RefreshCw } from 'lucide-react';
-import Card from '@/components/ui/Card';
-import Badge from '@/components/ui/Badge';
+import { Card } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
 
 interface ImageCardProps {
   imageUrl: string;

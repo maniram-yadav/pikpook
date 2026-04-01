@@ -8,8 +8,8 @@ import { useGenerationStore } from '@/store/generationStore';
 import { useWalletStore } from '@/store/walletStore';
 import apiClient from '@/lib/apiClient';
 import { useToast } from '@/providers/ToastProvider';
-import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { formatTokens } from '@/utils/formatTokens';
 import PromptInput from './PromptInput';
 import ModelSelector from './ModelSelector';
@@ -150,7 +150,7 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
 
       <div className="flex items-center justify-between pt-2">
         <Badge variant="info">Est. cost: {formatTokens(cost)}</Badge>
-        <Button type="submit" isLoading={submitting} disabled={!canGenerate}>
+        <Button type="submit" loading={submitting} disabled={!canGenerate}>
           Generate {watchedValues.count > 1 ? `${watchedValues.count} Images` : 'Image'}
         </Button>
       </div>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import Button from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import apiClient from '@/lib/apiClient';
 
 interface PromptInputProps {
@@ -46,7 +46,7 @@ export default function PromptInput({ value, onChange, error }: PromptInputProps
           size="sm"
           className="absolute bottom-2 right-2"
           onClick={handleEnhance}
-          isLoading={enhancing}
+          loading={enhancing}
           disabled={!value.trim()}
         >
           <Sparkles className="h-3.5 w-3.5 mr-1" />

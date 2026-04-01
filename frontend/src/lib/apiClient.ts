@@ -8,8 +8,9 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use(async (config) => {
   const session = await getSession();
-  if (session?.accessToken) {
-    config.headers.Authorization = `Bearer ${session.accessToken}`;
+  const s = session as any;
+  if (s?.accessToken) {
+    config.headers.Authorization = `Bearer ${s.accessToken}`;
   }
   return config;
 });

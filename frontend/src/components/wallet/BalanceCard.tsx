@@ -1,7 +1,7 @@
 'use client';
 
 import { Wallet } from 'lucide-react';
-import Card from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { useWalletStore } from '@/store/walletStore';
 import { formatTokens, formatUsd } from '@/utils/formatTokens';
 

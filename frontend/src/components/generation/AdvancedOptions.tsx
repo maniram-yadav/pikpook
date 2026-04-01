@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import Slider from '@/components/ui/Slider';
-import Select from '@/components/ui/Select';
-import Input from '@/components/ui/Input';
+import { Slider } from '@/components/ui/Slider';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 
 interface AdvancedOptionsProps {
   format: string;
@@ -64,7 +64,7 @@ export default function AdvancedOptions({
             min={1}
             max={100}
             value={steps}
-            onChange={(e) => onStepsChange(Number(e.target.value))}
+            onChange={onStepsChange}
           />
 
           <Slider
@@ -72,7 +72,7 @@ export default function AdvancedOptions({
             min={1}
             max={20}
             value={cfgScale}
-            onChange={(e) => onCfgScaleChange(Number(e.target.value))}
+            onChange={onCfgScaleChange}
           />
 
           <Input
@@ -90,7 +90,7 @@ export default function AdvancedOptions({
             min={1}
             max={8}
             value={count}
-            onChange={(e) => onCountChange(Number(e.target.value))}
+            onChange={onCountChange}
           />
         </div>
       )}

@@ -2,9 +2,9 @@
 
 import { X } from 'lucide-react';
 import { useGenerationStore } from '@/store/generationStore';
-import Badge from '@/components/ui/Badge';
-import ProgressBar from '@/components/ui/ProgressBar';
-import Button from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Button } from '@/components/ui/Button';
 
 export default function GenerationQueue() {
   const { jobs, removeJob, clearCompleted } = useGenerationStore();

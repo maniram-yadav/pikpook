@@ -1,6 +1,6 @@
 'use client';
 
-import Select from '@/components/ui/Select';
+import { Select } from '@/components/ui/Select';
 
 const models = [
   { value: 'openai/dall-e-3', label: 'DALL-E 3' },

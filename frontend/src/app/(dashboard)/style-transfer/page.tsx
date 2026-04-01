@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import Slider from '@/components/ui/Slider';
-import Badge from '@/components/ui/Badge';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Slider } from '@/components/ui/Slider';
+import { Badge } from '@/components/ui/Badge';
 import ImageUploader from '@/components/style-transfer/ImageUploader';
 import StyleGrid from '@/components/style-transfer/StyleGrid';
 import CompareSlider from '@/components/style-transfer/CompareSlider';
@@ -86,12 +86,12 @@ export default function StyleTransferPage() {
               max={1}
               step={0.1}
               value={strength}
-              onChange={(e) => setStrength(Number(e.target.value))}
+              onChange={setStrength}
             />
 
             <div className="flex items-center justify-between pt-2">
               <Badge variant="info">Est. cost: {formatTokens(estimatedCost)}</Badge>
-              <Button onClick={handleSubmit} isLoading={submitting} disabled={!canSubmit}>
+              <Button onClick={handleSubmit} loading={submitting} disabled={!canSubmit}>
                 Transform Image
               </Button>
             </div>

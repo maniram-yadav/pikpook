@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import Card from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 
 const costTable = [
   { model: 'DALL-E 3', s512: 40, s1024: 80, s2048: 160 },

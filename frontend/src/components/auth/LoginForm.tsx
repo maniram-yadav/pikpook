@@ -6,8 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { loginSchema, type LoginFormData } from '@/lib/validators/auth.schema';
-import Input from '@/components/ui/Input';
-import Button from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import OAuthButtons from './OAuthButtons';
 
 export default function LoginForm() {
@@ -58,7 +58,7 @@ export default function LoginForm() {
         {...register('password')}
       />
 
-      <Button type="submit" className="w-full" isLoading={isSubmitting}>
+      <Button type="submit" className="w-full" loading={isSubmitting}>
         Sign In
       </Button>
 

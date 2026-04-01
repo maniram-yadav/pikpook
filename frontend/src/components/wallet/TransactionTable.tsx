@@ -1,7 +1,7 @@
 'use client';
 
 import type { Transaction } from '@/types/wallet.types';
-import Badge from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
 import { formatTokens } from '@/utils/formatTokens';
 
 interface TransactionTableProps {

@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import PageWrapper from '@/components/layout/PageWrapper';
-import Card from '@/components/ui/Card';
-import Input from '@/components/ui/Input';
-import Button from '@/components/ui/Button';
-import Select from '@/components/ui/Select';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { useUIStore } from '@/store/uiStore';
 import { useToast } from '@/providers/ToastProvider';
 import apiClient from '@/lib/apiClient';
@@ -73,7 +73,7 @@ export default function SettingsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-            <Button onClick={handleSaveProfile} isLoading={saving}>
+            <Button onClick={handleSaveProfile} loading={saving}>
               Save Changes
             </Button>
           </div>
@@ -98,7 +98,7 @@ export default function SettingsPage() {
             />
             <Button
               onClick={handleChangePassword}
-              isLoading={changingPassword}
+              loading={changingPassword}
               disabled={!currentPassword || !newPassword}
             >
               Change Password

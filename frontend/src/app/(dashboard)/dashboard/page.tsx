@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { Sparkles, BookOpen, Palette, Image, Wallet, ArrowRight } from 'lucide-react';
 import PageWrapper from '@/components/layout/PageWrapper';
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { useWalletStore } from '@/store/walletStore';
 import { useGenerationStore } from '@/store/generationStore';
 import { formatTokens } from '@/utils/formatTokens';
