@@ -19,6 +19,7 @@ export interface ImageJobData extends ImageGenerationRequest {
   jobType: 'text2image' | 'style-transfer';
   referenceImageUrl?: string;
   styleStrength?: number;
+  negativePrompt?: string;
   jobId?: string;
   isAdminJob?: boolean;
 }
@@ -45,6 +46,7 @@ export interface StyleTransferParams {
   style: string;
   strength: number;
   prompt?: string;
+  negativePrompt?: string;
   model: string;
   width: number;
   height: number;

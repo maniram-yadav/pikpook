@@ -1,5 +1,7 @@
 'use client';
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
 import ImageCard from '@/components/generation/ImageCard';
@@ -7,15 +9,38 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import apiClient from '@/lib/apiClient';
+import { useToast } from '@/providers/ToastProvider';
 import type { GenerationResult } from '@/types/generation.types';
 
 export default function GalleryPage() {
+  const { addToast } = useToast();
   const [images, setImages] = useState<GenerationResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [statusFilter, setStatusFilter] = useState('done');
   const [modelFilter, setModelFilter] = useState('');
+
+  const handleRegenerate = async (img: GenerationResult) => {
+    try {
+      const { data } = await apiClient.post('/api/image/generate', {
+        prompt: img.prompt,
+        model: img.model,
+        style: img.style,
+        width: 1024,
+        height: 1024,
+        format: 'png',
+        steps: 30,
+        cfgScale: 7,
+        count: 1,
+      });
+      if (data.success) {
+        addToast('Image queued for regeneration', 'success');
+      }
+    } catch (err: any) {
+      addToast(err.response?.data?.error?.message || 'Regeneration failed', 'error');
+    }
+  };
 
   const fetchImages = async (p: number, reset = false) => {
     setLoading(true);
@@ -96,6 +121,8 @@ export default function GalleryPage() {
                 prompt={img.prompt}
                 model={img.model}
                 style={img.style}
+                createdAt={img.createdAt}
+                onRegenerate={() => handleRegenerate(img)}
               />
             ))}
           </div>

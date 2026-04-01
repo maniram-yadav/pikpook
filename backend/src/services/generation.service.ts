@@ -39,6 +39,7 @@ class GenerationService {
           style: data.style,
           strength: data.styleStrength ?? 0.5,
           prompt: data.prompt,
+          negativePrompt: data.negativePrompt,
           model: data.model,
           width: data.width,
           height: data.height,

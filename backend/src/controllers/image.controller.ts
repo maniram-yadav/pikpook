@@ -87,7 +87,11 @@ const styleTransfer = asyncHandler(async (req: Request, res: Response) => {
   const data = await imageService.enqueueJob(req.user!.id, {
     ...req.body,
     referenceImageUrl,
-    style: 'style-transfer',
+    jobType: 'style-transfer',
+    styleStrength: parseFloat(req.body.strength ?? '0.7'),
+    width: parseInt(req.body.width ?? '1024', 10),
+    height: parseInt(req.body.height ?? '1024', 10),
+    negativePrompt: req.body.negativePrompt || undefined,
   }, req.user!.role);
 
   res.status(202).json({ success: true, data });
