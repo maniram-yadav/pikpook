@@ -11,7 +11,7 @@ export class StripeProvider implements IPaymentProvider {
   private readonly webhookSecret: string;
 
   constructor(secretKey: string, webhookSecret: string) {
-    this.stripe = new Stripe(secretKey, { apiVersion: '2024-12-18.acacia' });
+    this.stripe = new Stripe(secretKey);
     this.webhookSecret = webhookSecret;
   }
 

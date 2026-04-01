@@ -19,6 +19,7 @@ export interface ImageJobData extends ImageGenerationRequest {
   jobType: 'text2image' | 'style-transfer';
   referenceImageUrl?: string;
   styleStrength?: number;
+  jobId?: string;
 }
 
 export interface ImageResult {

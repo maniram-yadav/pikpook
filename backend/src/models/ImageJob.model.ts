@@ -27,6 +27,7 @@ export interface IImageJob {
   createdAt: Date;
 }
 
+// @ts-expect-error IImageJob.model (string) conflicts with Document.model (method) - known Mongoose limitation
 export interface IImageJobDocument extends IImageJob, Document {}
 
 const ImageJobSchema = new Schema<IImageJobDocument>(

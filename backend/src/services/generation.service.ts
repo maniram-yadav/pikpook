@@ -18,7 +18,7 @@ const logger = createLogger('generation-service');
 class GenerationService {
   async processJob(job: Job<ImageJobData>): Promise<ImageResult> {
     const { data } = job;
-    const jobId = data.jobId as unknown as string;
+    const jobId = data.jobId!;
 
     try {
       // 1. Get the appropriate image provider

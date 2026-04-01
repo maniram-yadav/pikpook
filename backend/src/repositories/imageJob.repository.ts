@@ -1,6 +1,7 @@
 import ImageJob, { IImageJobDocument } from '../models/ImageJob.model';
 import { BaseRepository, PaginationOptions, PaginatedResult } from './base.repository';
 
+// @ts-expect-error IImageJobDocument.model conflicts with Document.model - known Mongoose limitation
 export class ImageJobRepository extends BaseRepository<IImageJobDocument> {
   constructor() {
     super(ImageJob);
