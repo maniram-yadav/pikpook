@@ -62,3 +62,4 @@ backend/tmp/
 backend/uploads/
 frontend/.cache/
 frontend/.vercel/
+.claude
