@@ -14,6 +14,7 @@ import StoryInput from '@/components/story/StoryInput';
 import SceneList from '@/components/story/SceneList';
 import StoryGallery from '@/components/story/StoryGallery';
 import MyStoriesList from '@/components/story/MyStoriesList';
+import StoryImageConfig, { DEFAULT_IMAGE_CONFIG, type ImageConfig } from '@/components/story/StoryImageConfig';
 import type { Scene } from '@/components/story/SceneCard';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 
@@ -22,6 +23,8 @@ export default function StoryPage() {
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [analysing, setAnalysing] = useState(false);
   const [storyId, setStoryId] = useState<string>('');
+  const [imageConfig, setImageConfig] = useState<ImageConfig>(DEFAULT_IMAGE_CONFIG);
+  const [savingConfig, setSavingConfig] = useState(false);
   const { generateScene } = useSceneGeneration();
 
   const { control, handleSubmit, formState: { errors } } = useForm<StoryFormData>({
@@ -46,12 +49,27 @@ export default function StoryPage() {
             progress: 0,
           })),
         );
+        // Apply current config to the newly created story
+        await apiClient.patch(`/api/story/${resp.data._id}/config`, imageConfig);
         addToast(`Extracted ${resp.data.scenes.length} scenes`, 'success');
       }
     } catch (err: any) {
       addToast(err.response?.data?.error?.message || 'Story analysis failed', 'error');
     } finally {
       setAnalysing(false);
+    }
+  };
+
+  const handleConfigChange = async (config: ImageConfig) => {
+    setImageConfig(config);
+    if (!storyId) return;
+    setSavingConfig(true);
+    try {
+      await apiClient.patch(`/api/story/${storyId}/config`, config);
+    } catch {
+      addToast('Failed to save image config', 'error');
+    } finally {
+      setSavingConfig(false);
     }
   };
 
@@ -86,19 +104,19 @@ export default function StoryPage() {
     });
   };
 
-  const handleGenerateAll = async () => {
+  const handleGenerateAll = () => {
     const pending = scenes.filter((s) => s.status === 'pending' || s.status === 'failed');
     for (const scene of pending) {
       const idx = scenes.findIndex((s) => s.sceneIndex === scene.sceneIndex);
-      await handleGenerateScene(idx);
+      handleGenerateScene(idx);
     }
   };
 
   return (
     <PageWrapper title="Story Mode" description="Paste a story and AI generates scene-by-scene illustrations.">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Input */}
-        <div>
+        <div className="lg:col-span-2">
           <Card className="p-6">
             <form onSubmit={handleSubmit(onAnalyse)} className="space-y-4">
               <Controller
@@ -130,22 +148,38 @@ export default function StoryPage() {
           </Card>
         </div>
 
-        {/* Scenes */}
+        {/* Image Config */}
         <div>
-          {scenes.length > 0 && (
-            <div className="mb-4 flex justify-end">
-              <Button onClick={handleGenerateAll} size="sm">
-                Generate All Scenes
-              </Button>
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold">Image Settings</h3>
+              {savingConfig && (
+                <span className="text-xs text-dark-400">Saving…</span>
+              )}
             </div>
-          )}
+            <p className="text-xs text-dark-400 mb-4">
+              Applied to all scenes in this story.
+            </p>
+            <StoryImageConfig config={imageConfig} onChange={handleConfigChange} />
+          </Card>
+        </div>
+      </div>
+
+      {/* Scenes */}
+      {scenes.length > 0 && (
+        <div className="mt-6">
+          <div className="mb-4 flex justify-end">
+            <Button onClick={handleGenerateAll} size="sm">
+              Generate All Scenes
+            </Button>
+          </div>
           <SceneList
             scenes={scenes}
             onPromptChange={handlePromptChange}
             onGenerateScene={handleGenerateScene}
           />
         </div>
-      </div>
+      )}
 
       <StoryGallery scenes={scenes} />
 

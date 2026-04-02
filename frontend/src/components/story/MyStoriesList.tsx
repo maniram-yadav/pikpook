@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, BookOpen } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Settings2 } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
 import { Badge } from '@/components/ui/Badge';
 import SceneCard, { type Scene } from './SceneCard';
+import StoryImageConfig, { DEFAULT_IMAGE_CONFIG, type ImageConfig } from './StoryImageConfig';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 
 interface Story {
@@ -14,6 +15,7 @@ interface Story {
   title: string;
   scenes: Scene[];
   createdAt: string;
+  imageConfig?: ImageConfig;
 }
 
 interface StoryItemProps {
@@ -22,8 +24,24 @@ interface StoryItemProps {
 
 function StoryItem({ story }: StoryItemProps) {
   const [open, setOpen] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
   const [scenes, setScenes] = useState<Scene[]>(story.scenes);
+  const [imageConfig, setImageConfig] = useState<ImageConfig>(story.imageConfig ?? DEFAULT_IMAGE_CONFIG);
+  const [savingConfig, setSavingConfig] = useState(false);
   const { generateScene } = useSceneGeneration();
+
+  const handleConfigChange = useCallback(
+    async (config: ImageConfig) => {
+      setImageConfig(config);
+      setSavingConfig(true);
+      try {
+        await apiClient.patch(`/api/story/${story._id}/config`, config);
+      } finally {
+        setSavingConfig(false);
+      }
+    },
+    [story._id],
+  );
 
   const handleGenerate = useCallback(
     (sceneIndex: number) => {
@@ -70,9 +88,27 @@ function StoryItem({ story }: StoryItemProps) {
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <Badge variant="success">{doneCount}/{scenes.length} done</Badge>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setConfigOpen((o) => !o); }}
+            className="p-1 rounded hover:bg-dark-600 transition-colors"
+            title="Image settings"
+          >
+            <Settings2 className={`h-4 w-4 ${configOpen ? 'text-primary-400' : 'text-dark-400'}`} />
+          </button>
           {open ? <ChevronUp className="h-4 w-4 text-dark-400" /> : <ChevronDown className="h-4 w-4 text-dark-400" />}
         </div>
       </button>
+
+      {configOpen && (
+        <div className="border-t border-dark-600 px-4 py-4 bg-dark-800">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-semibold text-dark-200">Image Settings — applied to all scenes</p>
+            {savingConfig && <span className="text-xs text-dark-400">Saving…</span>}
+          </div>
+          <StoryImageConfig config={imageConfig} onChange={handleConfigChange} />
+        </div>
+      )}
 
       {open && (
         <div className="border-t border-dark-600 p-4 space-y-4">

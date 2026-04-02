@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { LLMProviderFactory } from '../providers/llm/LLMProviderFactory';
 import { redis as redisClient } from '../config/redis';
 import { createLogger } from '../config/logger';
-import { StoryScene } from '../types/prompt.types';
+import { StoryScene, StoryCharacter } from '../types/prompt.types';
 
 const logger = createLogger('prompt-service');
 
@@ -36,6 +36,26 @@ Return your response as a valid JSON array of scene objects. Example:
 ]
 
 Return ONLY the JSON array, no additional text or markdown.`;
+
+const CHARACTER_SYSTEM_PROMPT = `You are a character design expert for visual storytelling. Extract every named character from the story and write a locked visual description for each one that will be used verbatim in every AI image generation prompt to guarantee appearance consistency across all scenes.
+
+Each visual description must cover (where available or reasonably inferred):
+- Age and body type
+- Skin tone and facial features
+- Hair color, length, and style
+- Eye color
+- Clothing and accessories (a consistent "signature" outfit or style)
+- Any distinctive marks or traits
+
+Return a valid JSON array. Example:
+[
+  {
+    "name": "Elena",
+    "visualDescription": "young woman in her mid-20s, slender build, warm olive skin, long wavy chestnut-brown hair, bright green eyes, wearing a tailored navy blue coat and white scarf, small silver earrings"
+  }
+]
+
+Return ONLY the JSON array, no additional text or markdown. If there are no named characters, return an empty array [].`;
 
 class PromptService {
   async enhancePrompt(
@@ -120,33 +140,54 @@ class PromptService {
     return scenes;
   }
 
+  async extractCharacters(storyText: string): Promise<StoryCharacter[]> {
+    const llm = LLMProviderFactory.getProvider('openai');
+    const response = await llm.complete(CHARACTER_SYSTEM_PROMPT, storyText);
+    const parsed = this.parseJsonArray(response);
+
+    if (!parsed) {
+      logger.warn('Character extraction returned unparseable response — defaulting to no characters');
+      return [];
+    }
+
+    const characters = parsed.filter(
+      (c: unknown) =>
+        c !== null &&
+        typeof c === 'object' &&
+        typeof (c as Record<string, unknown>).name === 'string' &&
+        typeof (c as Record<string, unknown>).visualDescription === 'string',
+    ) as StoryCharacter[];
+
+    logger.info('Characters extracted', { count: characters.length });
+    return characters;
+  }
+
   private parseScenes(response: string): StoryScene[] | null {
+    const parsed = this.parseJsonArray(response);
+    if (!parsed) return null;
+
+    for (const scene of parsed) {
+      if (
+        typeof scene.sceneIndex !== 'number' ||
+        typeof scene.title !== 'string' ||
+        typeof scene.description !== 'string' ||
+        typeof scene.imagePrompt !== 'string'
+      ) {
+        return null;
+      }
+    }
+
+    return parsed as StoryScene[];
+  }
+
+  private parseJsonArray(response: string): unknown[] | null {
     try {
-      // Strip markdown code fences if present
       let cleaned = response.trim();
       if (cleaned.startsWith('```')) {
         cleaned = cleaned.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
       }
-
       const parsed = JSON.parse(cleaned);
-
-      if (!Array.isArray(parsed)) {
-        return null;
-      }
-
-      // Validate each scene has required fields
-      for (const scene of parsed) {
-        if (
-          typeof scene.sceneIndex !== 'number' ||
-          typeof scene.title !== 'string' ||
-          typeof scene.description !== 'string' ||
-          typeof scene.imagePrompt !== 'string'
-        ) {
-          return null;
-        }
-      }
-
-      return parsed as StoryScene[];
+      return Array.isArray(parsed) ? parsed : null;
     } catch {
       return null;
     }

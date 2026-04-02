@@ -117,6 +117,7 @@ export default function GalleryPage() {
             {images.map((img) => (
               <ImageCard
                 key={img.jobId}
+                jobId={img.jobId}
                 imageUrl={img.imageUrl}
                 prompt={img.prompt}
                 model={img.model}

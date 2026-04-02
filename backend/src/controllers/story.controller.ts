@@ -46,4 +46,13 @@ const generateScene = asyncHandler(async (req: Request, res: Response) => {
   res.status(202).json({ success: true, data: { jobId } });
 });
 
-export { getMyStories, analyse, getStory, updateScenePrompt, generateScene };
+const updateImageConfig = asyncHandler(async (req: Request, res: Response) => {
+  const story = await storyService.updateImageConfig(
+    req.params.storyId,
+    req.user!.id,
+    req.body,
+  );
+  res.status(200).json({ success: true, data: story });
+});
+
+export { getMyStories, analyse, getStory, updateScenePrompt, generateScene, updateImageConfig };

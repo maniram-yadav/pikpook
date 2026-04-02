@@ -4,7 +4,7 @@ import { imageService } from '../services/image.service';
 import { storageService } from '../services/storage.service';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
-import { IStoryDocument } from '../models/Story.model';
+import { IStoryDocument, IImageConfig } from '../models/Story.model';
 import { ImageGenerationRequest } from '../types/image.types';
 import { PaginationOptions, PaginatedResult } from '../repositories/base.repository';
 
@@ -16,8 +16,11 @@ class StoryService {
     storyText: string,
     title?: string,
   ): Promise<IStoryDocument> {
-    // Generate scenes from the story text
-    const storyScenes = await promptService.generateStoryScenes(storyText);
+    // Generate scenes and extract characters in parallel
+    const [storyScenes, characters] = await Promise.all([
+      promptService.generateStoryScenes(storyText),
+      promptService.extractCharacters(storyText),
+    ]);
 
     // Map to IScene format with default status
     const scenes = storyScenes.map((scene) => ({
@@ -35,6 +38,7 @@ class StoryService {
       title: title || `Story - ${new Date().toLocaleDateString()}`,
       rawText: storyText,
       scenes,
+      characters,
     } as Partial<IStoryDocument>);
 
     logger.info('Story created', {
@@ -113,6 +117,22 @@ class StoryService {
     return updated;
   }
 
+  async updateImageConfig(
+    storyId: string,
+    userId: string,
+    config: IImageConfig,
+  ): Promise<IStoryDocument> {
+    await this.getStory(storyId, userId); // ownership check
+
+    const updated = await storyRepository.updateImageConfig(storyId, config);
+    if (!updated) {
+      throw new AppError('Failed to update image config', 500, 'UPDATE_FAILED');
+    }
+
+    logger.info('Story image config updated', { storyId, userId, config });
+    return updated;
+  }
+
   async generateSceneImage(
     storyId: string,
     sceneIndex: number,
@@ -131,13 +151,26 @@ class StoryService {
       );
     }
 
-    // Build the generation request using the scene's image prompt
+    // Prepend locked character descriptions so every scene uses identical appearance
+    const characterBlock =
+      story.characters && story.characters.length > 0
+        ? story.characters
+            .map((c) => `${c.name}: ${c.visualDescription}`)
+            .join('\n')
+        : null;
+
+    const prompt = characterBlock
+      ? `[CHARACTER CONSISTENCY - maintain exact appearance]\n${characterBlock}\n\nSCENE: ${scene.imagePrompt}`
+      : scene.imagePrompt;
+
+    // Use story-level image config, falling back to safe defaults
+    const cfg = story.imageConfig ?? {};
     const generationParams: ImageGenerationRequest = {
-      prompt: scene.imagePrompt,
-      model: params.model || 'openai/dall-e-3',
-      style: params.style || 'digital-art',
-      width: params.width || 1024,
-      height: params.height || 1024,
+      prompt,
+      model: cfg.model || 'openai/dall-e-3',
+      style: cfg.style || 'cinematic',
+      width: cfg.width || 1024,
+      height: cfg.height || 1024,
       format: params.format || 'png',
       steps: params.steps || 30,
       cfgScale: params.cfgScale || 7,

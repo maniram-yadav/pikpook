@@ -1,3 +1,4 @@
+import { Readable } from 'stream';
 import {
   S3Client,
   PutObjectCommand,
@@ -77,6 +78,14 @@ class StorageService {
     await this.s3.send(command);
 
     logger.info('Object deleted from S3', { key });
+  }
+
+  async getObjectStream(s3Url: string): Promise<Readable> {
+    const urlObj = new URL(s3Url);
+    const key = urlObj.pathname.replace(/^\//, '');
+    const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
+    const response = await this.s3.send(command);
+    return response.Body as Readable;
   }
 
   async getSignedUrlForStoredUrl(

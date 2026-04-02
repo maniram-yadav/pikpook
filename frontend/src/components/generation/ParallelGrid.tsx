@@ -23,6 +23,7 @@ export default function ParallelGrid({ jobIds }: ParallelGridProps) {
           <div key={job.jobId}>
             {job.status === 'done' && job.imageUrl ? (
               <ImageCard
+                jobId={job.jobId}
                 imageUrl={job.imageUrl}
                 prompt={job.prompt}
                 model={job.model}

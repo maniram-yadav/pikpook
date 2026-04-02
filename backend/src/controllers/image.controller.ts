@@ -2,8 +2,10 @@ import { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler';
 import { imageService } from '../services/image.service';
 import { storageService } from '../services/storage.service';
+import { imageJobRepository } from '../repositories/imageJob.repository';
 import { jobEvents } from '../patterns/observer/JobEventEmitter';
 import { parsePaginationQuery } from '../utils/pagination';
+import { AppError } from '../middleware/errorHandler';
 
 const generate = asyncHandler(async (req: Request, res: Response) => {
   const data = await imageService.enqueueJob(req.user!.id, req.body, req.user!.role);
@@ -97,4 +99,20 @@ const styleTransfer = asyncHandler(async (req: Request, res: Response) => {
   res.status(202).json({ success: true, data });
 });
 
-export { generate, getJobStatus, streamJob, getHistory, cancelJob, styleTransfer };
+const downloadImage = asyncHandler(async (req: Request, res: Response) => {
+  const job = await imageJobRepository.findById(req.params.jobId);
+
+  if (!job) throw new AppError('Job not found', 404, 'JOB_NOT_FOUND');
+  if (job.userId.toString() !== req.user!.id) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+  if (!job.imageUrl) throw new AppError('Image not ready', 404, 'IMAGE_NOT_READY');
+
+  const stream = await storageService.getObjectStream(job.imageUrl);
+  const ext = job.format ?? 'png';
+  const mime = ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
+
+  res.setHeader('Content-Disposition', `attachment; filename="image-${job._id}.${ext}"`);
+  res.setHeader('Content-Type', mime);
+  stream.pipe(res);
+});
+
+export { generate, getJobStatus, streamJob, getHistory, cancelJob, styleTransfer, downloadImage };

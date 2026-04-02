@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import apiClient from '@/lib/apiClient';
+import type { ImageConfig } from '@/components/story/StoryImageConfig';
 
 interface SceneGenerationCallbacks {
   onProgress: (progress: number) => void;
@@ -14,13 +15,13 @@ const MAX_POLLS = 150; // 5 minutes max
 
 export function useSceneGeneration() {
   const generateScene = useCallback(
-    async (storyId: string, sceneIndex: number, callbacks: SceneGenerationCallbacks) => {
+    async (storyId: string, sceneIndex: number, callbacks: SceneGenerationCallbacks, config?: ImageConfig) => {
       const { onProgress, onDone, onFailed } = callbacks;
 
       try {
         const { data: resp } = await apiClient.post(
           `/api/story/${storyId}/scenes/${sceneIndex}/generate`,
-          { model: 'openai/dall-e-3', style: 'cinematic' },
+          config ?? {},
         );
 
         if (!resp.success) { onFailed(); return; }

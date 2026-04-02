@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import { X, Download, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import apiClient from '@/lib/apiClient';
 
 interface ImageModalProps {
+  jobId: string;
   imageUrl: string;
   prompt: string;
   model: string;
@@ -15,7 +17,7 @@ interface ImageModalProps {
   onRegenerate?: () => Promise<void>;
 }
 
-export default function ImageModal({ imageUrl, prompt, model, style, createdAt, onClose, onRegenerate }: ImageModalProps) {
+export default function ImageModal({ jobId, imageUrl, prompt, model, style, createdAt, onClose, onRegenerate }: ImageModalProps) {
   const [regenerating, setRegenerating] = useState(false);
 
   // Close on Escape
@@ -26,12 +28,13 @@ export default function ImageModal({ imageUrl, prompt, model, style, createdAt, 
   }, [onClose]);
 
   const handleDownload = async () => {
-    const response = await fetch(imageUrl);
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
+    const response = await apiClient.get(`/api/image/jobs/${jobId}/download`, {
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(response.data);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `generated-${Date.now()}.png`;
+    a.download = `image-${jobId}.png`;
     a.click();
     URL.revokeObjectURL(url);
   };

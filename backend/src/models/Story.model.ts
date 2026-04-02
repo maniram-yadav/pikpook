@@ -10,16 +10,38 @@ export interface IScene {
   status: 'pending' | 'generating' | 'done' | 'failed';
 }
 
+export interface ICharacter {
+  name: string;
+  visualDescription: string;
+}
+
+export interface IImageConfig {
+  model: string;
+  style: string;
+  width: number;
+  height: number;
+}
+
 export interface IStory {
   userId: Types.ObjectId;
   title: string;
   rawText: string;
   scenes: IScene[];
+  characters: ICharacter[];
+  imageConfig: IImageConfig;
   createdAt: Date;
   updatedAt: Date;
 }
 
 export interface IStoryDocument extends IStory, Document {}
+
+const CharacterSchema = new Schema<ICharacter>(
+  {
+    name: { type: String, required: true },
+    visualDescription: { type: String, required: true },
+  },
+  { _id: false },
+);
 
 const SceneSchema = new Schema<IScene>(
   {
@@ -49,6 +71,19 @@ const StorySchema = new Schema<IStoryDocument>(
     title: { type: String, required: true },
     rawText: { type: String, required: true },
     scenes: { type: [SceneSchema], default: [] },
+    characters: { type: [CharacterSchema], default: [] },
+    imageConfig: {
+      type: new Schema<IImageConfig>(
+        {
+          model: { type: String, default: 'openai/dall-e-3' },
+          style: { type: String, default: 'cinematic' },
+          width: { type: Number, default: 1024 },
+          height: { type: Number, default: 1024 },
+        },
+        { _id: false },
+      ),
+      default: () => ({ model: 'openai/dall-e-3', style: 'cinematic', width: 1024, height: 1024 }),
+    },
   },
   {
     timestamps: true,

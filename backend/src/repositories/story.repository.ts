@@ -1,4 +1,4 @@
-import Story, { IStoryDocument, IScene } from '../models/Story.model';
+import Story, { IStoryDocument, IScene, IImageConfig } from '../models/Story.model';
 import { BaseRepository, PaginationOptions, PaginatedResult } from './base.repository';
 
 export class StoryRepository extends BaseRepository<IStoryDocument> {
@@ -25,6 +25,15 @@ export class StoryRepository extends BaseRepository<IStoryDocument> {
 
     return this.model
       .findByIdAndUpdate(storyId, { $set: setFields }, { new: true })
+      .exec();
+  }
+
+  async updateImageConfig(
+    storyId: string,
+    config: IImageConfig,
+  ): Promise<IStoryDocument | null> {
+    return this.model
+      .findByIdAndUpdate(storyId, { $set: { imageConfig: config } }, { new: true })
       .exec();
   }
 }

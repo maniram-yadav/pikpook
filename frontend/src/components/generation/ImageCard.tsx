@@ -5,8 +5,10 @@ import { Download, RefreshCw, Expand } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import ImageModal from './ImageModal';
+import apiClient from '@/lib/apiClient';
 
 interface ImageCardProps {
+  jobId: string;
   imageUrl: string;
   prompt: string;
   model: string;
@@ -15,17 +17,18 @@ interface ImageCardProps {
   onRegenerate?: () => Promise<void>;
 }
 
-export default function ImageCard({ imageUrl, prompt, model, style, createdAt, onRegenerate }: ImageCardProps) {
+export default function ImageCard({ jobId, imageUrl, prompt, model, style, createdAt, onRegenerate }: ImageCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
 
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const response = await fetch(imageUrl);
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
+    const response = await apiClient.get(`/api/image/jobs/${jobId}/download`, {
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(response.data);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `generated-${Date.now()}.png`;
+    a.download = `image-${jobId}.png`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -74,6 +77,7 @@ export default function ImageCard({ imageUrl, prompt, model, style, createdAt, o
 
       {modalOpen && (
         <ImageModal
+          jobId={jobId}
           imageUrl={imageUrl}
           prompt={prompt}
           model={model}

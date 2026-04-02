@@ -29,6 +29,7 @@ const upload = multer({
 router.post('/generate', authenticate, validate(generateSchema), generationLimiter, imageController.generate);
 router.get('/jobs/:jobId', authenticate, imageController.getJobStatus);
 router.get('/jobs/:jobId/stream', authenticate, imageController.streamJob);
+router.get('/jobs/:jobId/download', authenticate, imageController.downloadImage);
 router.get('/history', authenticate, imageController.getHistory);
 router.delete('/jobs/:jobId', authenticate, imageController.cancelJob);
 router.post('/style-transfer', authenticate, upload.single('image'), imageController.styleTransfer);

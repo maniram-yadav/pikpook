@@ -5,6 +5,11 @@ export interface StoryScene {
   imagePrompt: string;
 }
 
+export interface StoryCharacter {
+  name: string;
+  visualDescription: string;
+}
+
 export interface PromptEnhanceRequest {
   prompt: string;
   style?: string;
