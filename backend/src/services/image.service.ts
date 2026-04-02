@@ -21,6 +21,8 @@ class ImageService {
     userId: string,
     params: ImageGenerationRequest,
     userRole: string = 'user',
+    storyId?: string,
+    sceneIndex?: number,
   ): Promise<EnqueueResult> {
     const isAdmin = userRole === 'admin';
     const count = params.count || 1;
@@ -55,6 +57,8 @@ class ImageService {
           tokenCost: costPerImage,
           isAdminJob: isAdmin,
           jobType: params.enhancedPrompt ? 'text2image' : 'text2image',
+          storyId,
+          sceneIndex,
         };
 
         // Create DB document
@@ -79,8 +83,8 @@ class ImageService {
           errorMessage: null,
           progress: 0,
           bullJobId: '',
-          storyId: null,
-          sceneIndex: null,
+          storyId: storyId ? (storyId as any) : null,
+          sceneIndex: sceneIndex ?? null,
           completedAt: null,
         } as Partial<IImageJobDocument>);
 

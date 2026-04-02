@@ -22,6 +22,8 @@ export interface ImageJobData extends ImageGenerationRequest {
   negativePrompt?: string;
   jobId?: string;
   isAdminJob?: boolean;
+  storyId?: string;
+  sceneIndex?: number;
 }
 
 export interface ImageResult {

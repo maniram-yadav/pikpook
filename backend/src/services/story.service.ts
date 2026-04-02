@@ -147,7 +147,7 @@ class StoryService {
     };
 
     // Enqueue the image generation job
-    const { jobIds } = await imageService.enqueueJob(userId, generationParams, userRole);
+    const { jobIds } = await imageService.enqueueJob(userId, generationParams, userRole, storyId, sceneIndex);
     const jobId = jobIds[0];
 
     // Update scene status to 'generating'

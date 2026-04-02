@@ -2,6 +2,7 @@ import { Job } from 'bullmq';
 import { ImageProviderFactory } from '../providers/image/ImageProviderFactory';
 import { storageService } from '../services/storage.service';
 import { imageJobRepository } from '../repositories/imageJob.repository';
+import { storyRepository } from '../repositories/story.repository';
 import { tokenService } from '../services/token.service';
 import { jobEvents } from '../patterns/observer/JobEventEmitter';
 import { processOutput } from '../utils/imageHelpers';
@@ -92,6 +93,14 @@ class GenerationService {
         await tokenService.confirmDeduction(data.userId, data.tokenCost);
       }
 
+      // 8b. Write imageUrl back to the story scene if this job belongs to one
+      if (data.storyId && data.sceneIndex !== undefined) {
+        await storyRepository.updateScene(data.storyId, data.sceneIndex, {
+          imageUrl,
+          status: 'done',
+        });
+      }
+
       // 9. Emit done event and report 100%
       await job.updateProgress(100);
       jobEvents.emitDone(jobId, imageUrl);
@@ -124,6 +133,13 @@ class GenerationService {
         status: 'failed',
         errorMessage,
       });
+
+      // Update story scene status if applicable
+      if (data.storyId && data.sceneIndex !== undefined) {
+        await storyRepository.updateScene(data.storyId, data.sceneIndex, {
+          status: 'failed',
+        });
+      }
 
       // Emit failed event
       jobEvents.emitFailed(jobId, errorMessage);
