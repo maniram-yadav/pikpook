@@ -1,5 +1,8 @@
 'use client';
 
+import { useState } from 'react';
+import { Copy, Check } from 'lucide-react';
+
 interface StoryInputProps {
   value: string;
   onChange: (value: string) => void;
@@ -7,9 +10,33 @@ interface StoryInputProps {
 }
 
 export default function StoryInput({ value, onChange, error }: StoryInputProps) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    if (!value) return;
+    navigator.clipboard.writeText(value);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
   return (
     <div>
-      <label className="block text-sm font-medium mb-1.5">Your Story</label>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="block text-sm font-medium">Your Story</label>
+        {value && (
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="flex items-center gap-1 text-xs text-dark-400 hover:text-dark-100 transition-colors"
+            title="Copy full story text"
+          >
+            {copied
+              ? <><Check className="h-3.5 w-3.5 text-green-400" /><span className="text-green-400">Copied!</span></>
+              : <><Copy className="h-3.5 w-3.5" /><span>Copy</span></>
+            }
+          </button>
+        )}
+      </div>
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}

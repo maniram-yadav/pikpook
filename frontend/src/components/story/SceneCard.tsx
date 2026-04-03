@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { Sparkles, RefreshCw, ImageOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import SceneAudioModal from './SceneAudioModal';
+import apiClient from '@/lib/apiClient';
 
 export interface Scene {
   sceneIndex: number;
@@ -15,110 +17,266 @@ export interface Scene {
   imageUrl?: string;
   status: 'pending' | 'generating' | 'done' | 'failed';
   progress?: number;
+  // audio fields (populated server-side from AudioJob)
+  audioJobId?: string;
+  audioUrl?: string;
+  audioStatus?: string;
 }
 
 interface SceneCardProps {
   scene: Scene;
+  storyId?: string;
   onPromptChange?: (prompt: string) => void;
   onGenerate: () => void;
 }
 
-export default function SceneCard({ scene, onPromptChange, onGenerate }: SceneCardProps) {
+const POLL_INTERVAL = 2500;
+
+export default function SceneCard({ scene, storyId, onPromptChange, onGenerate }: SceneCardProps) {
   const [editing, setEditing] = useState(false);
+  const [audioModalOpen, setAudioModalOpen] = useState(false);
+
+  // Local audio state — initialised from server-provided scene fields
+  const [audioJobId, setAudioJobId]     = useState<string | null>(scene.audioJobId ?? null);
+  const [audioStatus, setAudioStatus]   = useState<string | null>(scene.audioStatus ?? null);
+  const [audioUrl, setAudioUrl]         = useState<string | null>(scene.audioUrl ?? null);
+  const [audioProgress, setAudioProgress] = useState(0);
+
+  // Audio player
+  const audioRef            = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  // Sync play/pause with audio element events
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const onPlay  = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    const onEnded = () => setPlaying(false);
+    el.addEventListener('play',  onPlay);
+    el.addEventListener('pause', onPause);
+    el.addEventListener('ended', onEnded);
+    return () => {
+      el.removeEventListener('play',  onPlay);
+      el.removeEventListener('pause', onPause);
+      el.removeEventListener('ended', onEnded);
+    };
+  }, []);
+
+  // Poll audio job when in-progress
+  useEffect(() => {
+    if (!audioJobId || audioStatus === 'done' || audioStatus === 'failed' || !audioStatus) return;
+
+    const id = setInterval(async () => {
+      try {
+        const { data } = await apiClient.get(`/api/audio/jobs/${audioJobId}`);
+        if (data.success) {
+          const job = data.data;
+          setAudioStatus(job.status);
+          setAudioProgress(job.progress ?? 0);
+          if (job.status === 'done' && job.audioUrl) {
+            setAudioUrl(job.audioUrl);
+          }
+        }
+      } catch { /* ignore */ }
+    }, POLL_INTERVAL);
+
+    return () => clearInterval(id);
+  }, [audioJobId, audioStatus]);
+
+  const handleAudioQueued = (jobId: string) => {
+    setAudioJobId(jobId);
+    setAudioStatus('queued');
+    setAudioUrl(null);
+    setAudioProgress(0);
+  };
+
+  const togglePlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    playing ? el.pause() : el.play();
+  };
+
+  const handleAudioDownload = async () => {
+    if (!audioJobId) return;
+    setDownloading(true);
+    try {
+      const response = await apiClient.get(`/api/audio/jobs/${audioJobId}/download`, {
+        responseType: 'blob',
+      });
+      const url = URL.createObjectURL(response.data);
+      const a   = document.createElement('a');
+      a.href     = url;
+      a.download = `scene-${scene.sceneIndex + 1}-audio.mp3`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const isAudioActive = audioStatus === 'queued' || audioStatus === 'processing';
 
   return (
-    <Card className="overflow-hidden">
-      {/* Image section — always at the top */}
-      <div className="relative w-full aspect-video bg-dark-700">
-        {scene.status === 'done' && scene.imageUrl ? (
-          <>
-            <img
-              src={scene.imageUrl}
-              alt={scene.title}
-              className="w-full h-full object-cover"
+    <>
+      <Card className="overflow-hidden">
+        {/* Image section */}
+        <div className="relative w-full aspect-video bg-dark-700">
+          {scene.status === 'done' && scene.imageUrl ? (
+            <>
+              <img src={scene.imageUrl} alt={scene.title} className="w-full h-full object-cover" />
+              <span className="absolute top-2 left-2 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded">
+                Scene {scene.sceneIndex + 1}
+              </span>
+            </>
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-dark-500">
+              {scene.status === 'generating' ? (
+                <>
+                  <Sparkles className="h-6 w-6 animate-pulse text-primary-400" />
+                  <span className="text-xs">Generating…</span>
+                </>
+              ) : (
+                <>
+                  <ImageOff className="h-6 w-6" />
+                  <span className="text-xs">No image yet</span>
+                </>
+              )}
+              <span className="absolute top-2 left-2 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded">
+                Scene {scene.sceneIndex + 1}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Image progress bar */}
+        {scene.status === 'generating' && (
+          <ProgressBar progress={scene.progress ?? 0} size="sm" />
+        )}
+
+        {/* Content */}
+        <div className="p-4">
+          <div className="flex items-start justify-between mb-1">
+            <h4 className="text-sm font-semibold">{scene.title}</h4>
+            <Badge
+              variant={
+                scene.status === 'done'      ? 'success' :
+                scene.status === 'failed'    ? 'danger'  :
+                scene.status === 'generating'? 'warning' : 'default'
+              }
+            >
+              {scene.status}
+            </Badge>
+          </div>
+
+          <p className="text-xs text-dark-300 mb-3">{scene.description}</p>
+
+          {/* Image prompt editor */}
+          {onPromptChange && editing ? (
+            <textarea
+              value={scene.imagePrompt}
+              onChange={(e) => onPromptChange(e.target.value)}
+              onBlur={() => setEditing(false)}
+              rows={3}
+              className="w-full rounded-lg bg-dark-800 border border-dark-500 px-3 py-2 text-xs text-dark-50 focus:border-primary-500 focus:outline-none resize-none mb-3"
+              autoFocus
             />
-            {/* Counter label overlay */}
-            <span className="absolute top-2 left-2 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded">
-              Scene {scene.sceneIndex + 1}
-            </span>
-          </>
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-dark-500">
-            {scene.status === 'generating' ? (
-              <>
-                <Sparkles className="h-6 w-6 animate-pulse text-primary-400" />
-                <span className="text-xs">Generating…</span>
-              </>
-            ) : (
-              <>
-                <ImageOff className="h-6 w-6" />
-                <span className="text-xs">No image yet</span>
-              </>
+          ) : (
+            <p
+              className={`text-xs text-dark-200 bg-dark-800 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
+              onClick={() => onPromptChange && setEditing(true)}
+              title={onPromptChange ? 'Click to edit prompt' : undefined}
+            >
+              {scene.imagePrompt}
+            </p>
+          )}
+
+          {/* Image actions */}
+          <div className="flex gap-2 flex-wrap">
+            {(scene.status === 'pending' || scene.status === 'failed') && (
+              <Button size="sm" onClick={onGenerate}>
+                <Sparkles className="h-3.5 w-3.5 mr-1" />
+                Generate Image
+              </Button>
             )}
-            {/* Counter label for non-done states */}
-            <span className="absolute top-2 left-2 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded">
-              Scene {scene.sceneIndex + 1}
-            </span>
+            {scene.status === 'done' && (
+              <Button size="sm" variant="outline" onClick={onGenerate}>
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                Regenerate
+              </Button>
+            )}
+            {/* Audio button — only show if storyId is available */}
+            {storyId && !isAudioActive && audioStatus !== 'done' && (
+              <Button size="sm" variant="outline" onClick={() => setAudioModalOpen(true)}>
+                <Mic className="h-3.5 w-3.5 mr-1" />
+                {audioJobId ? 'Re-generate Audio' : 'Generate Audio'}
+              </Button>
+            )}
+            {storyId && audioStatus === 'done' && (
+              <Button size="sm" variant="outline" onClick={() => setAudioModalOpen(true)}>
+                <Mic className="h-3.5 w-3.5 mr-1" />
+                Re-generate Audio
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Audio section */}
+        {audioStatus && (
+          <div className="border-t border-dark-600 px-4 py-3">
+            <p className="text-xs font-medium text-dark-300 mb-2 flex items-center gap-1.5">
+              <Mic className="h-3.5 w-3.5" />
+              Audio
+              <Badge
+                variant={
+                  audioStatus === 'done'       ? 'success' :
+                  audioStatus === 'failed'     ? 'danger'  :
+                  isAudioActive                ? 'warning' : 'default'
+                }
+              >
+                {audioStatus}
+              </Badge>
+            </p>
+
+            {isAudioActive && (
+              <div className="space-y-1">
+                <ProgressBar progress={audioProgress} size="sm" />
+                <p className="text-[10px] text-dark-400">{audioProgress}% complete</p>
+              </div>
+            )}
+
+            {audioStatus === 'done' && audioUrl && (
+              <div className="flex items-center gap-3">
+                <audio ref={audioRef} src={audioUrl} preload="metadata" className="hidden" />
+                <button
+                  onClick={togglePlay}
+                  className="p-2 rounded-full bg-primary-600 hover:bg-primary-500 transition-colors shrink-0"
+                >
+                  {playing
+                    ? <Pause className="h-3.5 w-3.5 text-white" />
+                    : <Play  className="h-3.5 w-3.5 text-white ml-0.5" />
+                  }
+                </button>
+                <Button size="sm" variant="outline" onClick={handleAudioDownload} loading={downloading}>
+                  <Download className="h-3.5 w-3.5 mr-1" />
+                  Download Audio
+                </Button>
+              </div>
+            )}
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Progress bar for generating state */}
-      {scene.status === 'generating' && (
-        <ProgressBar progress={scene.progress ?? 0} size="sm" />
+      {audioModalOpen && storyId && (
+        <SceneAudioModal
+          storyId={storyId}
+          sceneIndex={scene.sceneIndex}
+          initialText={scene.description}
+          onClose={() => setAudioModalOpen(false)}
+          onQueued={handleAudioQueued}
+        />
       )}
-
-      {/* Content */}
-      <div className="p-4">
-        <div className="flex items-start justify-between mb-1">
-          <h4 className="text-sm font-semibold">{scene.title}</h4>
-          <Badge
-            variant={
-              scene.status === 'done' ? 'success' :
-              scene.status === 'failed' ? 'danger' :
-              scene.status === 'generating' ? 'warning' : 'default'
-            }
-          >
-            {scene.status}
-          </Badge>
-        </div>
-
-        <p className="text-xs text-dark-300 mb-3">{scene.description}</p>
-
-        {onPromptChange && editing ? (
-          <textarea
-            value={scene.imagePrompt}
-            onChange={(e) => onPromptChange(e.target.value)}
-            onBlur={() => setEditing(false)}
-            rows={3}
-            className="w-full rounded-lg bg-dark-800 border border-dark-500 px-3 py-2 text-xs text-dark-50 focus:border-primary-500 focus:outline-none resize-none mb-3"
-            autoFocus
-          />
-        ) : (
-          <p
-            className={`text-xs text-dark-200 bg-dark-800 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
-            onClick={() => onPromptChange && setEditing(true)}
-            title={onPromptChange ? 'Click to edit prompt' : undefined}
-          >
-            {scene.imagePrompt}
-          </p>
-        )}
-
-        <div className="flex gap-2">
-          {(scene.status === 'pending' || scene.status === 'failed') && (
-            <Button size="sm" onClick={onGenerate}>
-              <Sparkles className="h-3.5 w-3.5 mr-1" />
-              Generate Image
-            </Button>
-          )}
-          {scene.status === 'done' && (
-            <Button size="sm" variant="outline" onClick={onGenerate}>
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
-              Regenerate
-            </Button>
-          )}
-        </div>
-      </div>
-    </Card>
+    </>
   );
 }

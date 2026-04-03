@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mic } from 'lucide-react';
+import { Mic, Sparkles } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { useToast } from '@/providers/ToastProvider';
 import { Card } from '@/components/ui/Card';
@@ -18,10 +18,16 @@ const EMOTIONS = [
   { value: 'angry',    label: 'Angry'    },
 ];
 
-const GENDER_ICON: Record<string, string> = {
-  male:    '♂',
-  female:  '♀',
-  neutral: '◈',
+const GENDER_BADGE: Record<string, string> = {
+  male:    'M',
+  female:  'F',
+  neutral: '–',
+};
+
+const GENDER_COLOR: Record<string, string> = {
+  male:    'text-blue-400',
+  female:  'text-pink-400',
+  neutral: 'text-dark-400',
 };
 
 interface TextToAudioFormProps {
@@ -38,14 +44,15 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
   const [emotion, setEmotion]       = useState('neutral');
   const [speed, setSpeed]           = useState(1.0);
   const [text, setText]             = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [enhancing, setEnhancing]   = useState(false);
 
   // Load provider metadata once
   useEffect(() => {
     apiClient.get('/api/audio/providers').then(({ data }) => {
       if (data.success) {
         setProviders(data.data);
-        // Default to first provider's first model and voice
         const first: AudioProviderMeta = data.data[0];
         if (first) {
           setProvider(first.key);
@@ -67,6 +74,22 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
     }
   };
 
+  const handleEnhance = async () => {
+    if (!text.trim()) return;
+    setEnhancing(true);
+    try {
+      const { data } = await apiClient.post('/api/prompt/enhance-audio', { text: text.trim() });
+      if (data.success) {
+        setText(data.data.enhancedText);
+        addToast('Text enhanced for speech', 'success');
+      }
+    } catch {
+      addToast('Enhancement failed', 'error');
+    } finally {
+      setEnhancing(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -79,9 +102,10 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
         emotion,
         speed,
         model,
+        identifier: identifier.trim() || undefined,
       });
       if (data.success) {
-        addToast('Audio generation queued!', 'success');
+        addToast(`Audio queued! ID: ${data.data.identifier}`, 'success');
         onSubmitted?.();
       }
     } catch (err: any) {
@@ -158,7 +182,9 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
                       : 'border-dark-500 text-dark-200 hover:border-dark-300',
                   )}
                 >
-                  <span className="text-[11px] opacity-60">{GENDER_ICON[v.gender]}</span>
+                  <span className={cn('text-[10px] font-bold leading-none', voiceId === v.id ? 'text-primary-400' : GENDER_COLOR[v.gender])}>
+                    {GENDER_BADGE[v.gender]}
+                  </span>
                   {v.label}
                 </button>
               ))}
@@ -219,7 +245,20 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="text-sm font-medium">Text</label>
-            <span className="text-xs text-dark-400">{text.length}/5000</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-dark-400">{text.length}/5000</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleEnhance}
+                loading={enhancing}
+                disabled={!text.trim()}
+              >
+                <Sparkles className="h-3.5 w-3.5 mr-1" />
+                Enhance
+              </Button>
+            </div>
           </div>
           <textarea
             value={text}
@@ -230,6 +269,21 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
             required
             className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-dark-50 focus:border-primary-500 focus:outline-none resize-none"
           />
+        </div>
+
+        {/* Identifier */}
+        <div>
+          <label className="block text-sm font-medium mb-1">Identifier (optional)</label>
+          <input
+            type="text"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="Leave blank for auto-assign"
+            pattern="[a-zA-Z0-9_-]*"
+            maxLength={64}
+            className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-dark-50 focus:border-primary-500 focus:outline-none"
+          />
+          <p className="text-[10px] text-dark-400 mt-1">Letters, numbers, hyphens and underscores. Duplicates get a counter suffix automatically.</p>
         </div>
 
         <Button type="submit" className="w-full" loading={submitting}>

@@ -55,4 +55,16 @@ const updateImageConfig = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({ success: true, data: story });
 });
 
-export { getMyStories, analyse, getStory, updateScenePrompt, generateScene, updateImageConfig };
+const generateSceneAudio = asyncHandler(async (req: Request, res: Response) => {
+  const { storyId, sceneIndex } = req.params;
+  const result = await storyService.generateSceneAudio(
+    storyId,
+    parseInt(sceneIndex, 10),
+    req.user!.id,
+    req.user!.role,
+    req.body,
+  );
+  res.status(202).json({ success: true, data: result });
+});
+
+export { getMyStories, analyse, getStory, updateScenePrompt, generateScene, updateImageConfig, generateSceneAudio };

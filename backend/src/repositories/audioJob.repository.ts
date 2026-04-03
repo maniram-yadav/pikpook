@@ -24,6 +24,22 @@ export class AudioJobRepository extends BaseRepository<IAudioJobDocument> {
     return this.findAll(query as any, options);
   }
 
+  async findByIdentifier(identifier: string): Promise<IAudioJobDocument | null> {
+    return this.model.findOne({ identifier }).exec();
+  }
+
+  async searchByIdentifier(
+    query: string,
+    userId: string,
+    options?: PaginationOptions,
+  ): Promise<PaginatedResult<IAudioJobDocument>> {
+    const filter = {
+      userId,
+      identifier: { $regex: query, $options: 'i' },
+    };
+    return this.findAll(filter as any, options);
+  }
+
   async updateJobResult(
     jobId: string,
     update: Partial<{

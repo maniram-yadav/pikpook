@@ -5,7 +5,6 @@ export interface VoiceOption {
   id: string;
   label: string;
   gender: 'male' | 'female' | 'neutral';
-  preview?: string;
 }
 
 export interface AudioProviderMeta {
@@ -24,6 +23,7 @@ export interface AudioGenerationRequest {
   emotion?: string;
   speed: number;
   model: string;
+  identifier?: string;
 }
 
 export interface AudioJobData extends AudioGenerationRequest {
@@ -41,6 +41,7 @@ export interface AudioResult {
 
 export interface AudioJobStatus {
   _id: string;
+  identifier: string;
   status: AudioStatus;
   audioUrl?: string;
   errorMessage?: string;
@@ -58,5 +59,6 @@ export interface AudioJobStatus {
 
 export interface AudioEnqueueResult {
   jobId: string;
+  identifier: string;
   estimatedCost: number;
 }

@@ -37,6 +37,17 @@ Return your response as a valid JSON array of scene objects. Example:
 
 Return ONLY the JSON array, no additional text or markdown.`;
 
+const AUDIO_ENHANCE_SYSTEM_PROMPT = `You are an expert speech writer and text-to-speech specialist. Your task is to rewrite the given text to sound more natural and engaging when read aloud by an AI voice.
+
+Rules:
+- Preserve the original meaning and intent completely
+- Use natural spoken language patterns with good rhythm and pacing
+- Add punctuation (commas, em dashes, ellipses) where helpful for natural pauses
+- Expand contractions or abbreviations that may confuse TTS engines
+- Break up overly long sentences into shorter, breath-friendly ones
+- Keep numbers and dates in a form that reads naturally (e.g. "two thousand and twenty-four" or "2024" depending on context)
+- Return ONLY the rewritten text, nothing else`;
+
 const CHARACTER_SYSTEM_PROMPT = `You are a character design expert for visual storytelling. Extract every named character from the story and write a locked visual description for each one that will be used verbatim in every AI image generation prompt to guarantee appearance consistency across all scenes.
 
 Each visual description must cover (where available or reasonably inferred):
@@ -102,6 +113,24 @@ class PromptService {
       enhancedLength: enhanced.length,
     });
 
+    return enhanced;
+  }
+
+  async enhanceAudioText(rawText: string): Promise<string> {
+    const cacheKey = `audio-enhance:${this.hash(rawText)}`;
+    try {
+      const cached = await redisClient.get(cacheKey);
+      if (cached) return cached;
+    } catch { /* skip cache on error */ }
+
+    const llm = LLMProviderFactory.getProvider('openai');
+    const enhanced = await llm.complete(AUDIO_ENHANCE_SYSTEM_PROMPT, rawText);
+
+    try {
+      await redisClient.set(cacheKey, enhanced, 'EX', ENHANCE_CACHE_TTL);
+    } catch { /* skip */ }
+
+    logger.info('Audio text enhanced', { originalLength: rawText.length, enhancedLength: enhanced.length });
     return enhanced;
   }
 

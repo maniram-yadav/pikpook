@@ -8,6 +8,9 @@ export interface IScene {
   imageJobId: Types.ObjectId | null;
   imageUrl: string | null;
   status: 'pending' | 'generating' | 'done' | 'failed';
+  audioJobId: Types.ObjectId | null;
+  audioUrl: string | null;
+  audioStatus: string | null;
 }
 
 export interface ICharacter {
@@ -56,6 +59,9 @@ const SceneSchema = new Schema<IScene>(
       enum: ['pending', 'generating', 'done', 'failed'],
       default: 'pending',
     },
+    audioJobId: { type: Schema.Types.ObjectId, default: null },
+    audioUrl:   { type: String, default: null },
+    audioStatus: { type: String, default: null },
   },
   { _id: false },
 );

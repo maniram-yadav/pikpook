@@ -12,6 +12,11 @@ const enhanceSchema = z.object({
   targetModel: z.string().optional(),
 });
 
+const enhanceAudioSchema = z.object({
+  text: z.string().min(1).max(5000),
+});
+
 router.post('/enhance', authenticate, validate(enhanceSchema), promptController.enhance);
+router.post('/enhance-audio', authenticate, validate(enhanceAudioSchema), promptController.enhanceAudio);
 
 export default router;

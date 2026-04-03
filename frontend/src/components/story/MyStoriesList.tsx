@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Settings2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
@@ -13,6 +13,7 @@ import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 interface Story {
   _id: string;
   title: string;
+  rawText: string;
   scenes: Scene[];
   createdAt: string;
   imageConfig?: ImageConfig;
@@ -23,12 +24,20 @@ interface StoryItemProps {
 }
 
 function StoryItem({ story }: StoryItemProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen]           = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
-  const [scenes, setScenes] = useState<Scene[]>(story.scenes);
+  const [scenes, setScenes]       = useState<Scene[]>(story.scenes);
   const [imageConfig, setImageConfig] = useState<ImageConfig>(story.imageConfig ?? DEFAULT_IMAGE_CONFIG);
   const [savingConfig, setSavingConfig] = useState(false);
-  const { generateScene } = useSceneGeneration();
+  const [copied, setCopied]       = useState(false);
+  const { generateScene }         = useSceneGeneration();
+
+  const handleCopy = () => {
+    if (!story.rawText) return;
+    navigator.clipboard.writeText(story.rawText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
 
   const handleConfigChange = useCallback(
     async (config: ImageConfig) => {
@@ -73,33 +82,54 @@ function StoryItem({ story }: StoryItemProps) {
 
   return (
     <Card className="overflow-hidden">
-      <button
-        className="w-full flex items-center justify-between p-4 hover:bg-dark-750 transition-colors text-left"
-        onClick={() => setOpen((o) => !o)}
-      >
-        <div className="flex items-center gap-3">
+      {/* Story header row */}
+      <div className="w-full flex items-center justify-between p-4 hover:bg-dark-750 transition-colors">
+        <button
+          className="flex items-center gap-3 flex-1 text-left min-w-0"
+          onClick={() => setOpen((o) => !o)}
+        >
           <BookOpen className="h-4 w-4 text-primary-400 shrink-0" />
-          <div>
-            <p className="text-sm font-semibold">{story.title}</p>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold truncate">{story.title}</p>
             <p className="text-xs text-dark-400 mt-0.5">
               {new Date(story.createdAt).toLocaleDateString()} &middot; {scenes.length} scenes
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
+        </button>
+
+        <div className="flex items-center gap-2 shrink-0 ml-3">
           <Badge variant="success">{doneCount}/{scenes.length} done</Badge>
+
+          {/* Copy story text */}
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="p-1.5 rounded hover:bg-dark-600 transition-colors"
+            title="Copy full story text"
+          >
+            {copied
+              ? <Check className="h-4 w-4 text-green-400" />
+              : <Copy  className="h-4 w-4 text-dark-400 hover:text-dark-100" />
+            }
+          </button>
+
+          {/* Image settings toggle */}
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); setConfigOpen((o) => !o); }}
-            className="p-1 rounded hover:bg-dark-600 transition-colors"
+            className="p-1.5 rounded hover:bg-dark-600 transition-colors"
             title="Image settings"
           >
             <Settings2 className={`h-4 w-4 ${configOpen ? 'text-primary-400' : 'text-dark-400'}`} />
           </button>
-          {open ? <ChevronUp className="h-4 w-4 text-dark-400" /> : <ChevronDown className="h-4 w-4 text-dark-400" />}
-        </div>
-      </button>
 
+          <button onClick={() => setOpen((o) => !o)} className="p-1.5">
+            {open ? <ChevronUp className="h-4 w-4 text-dark-400" /> : <ChevronDown className="h-4 w-4 text-dark-400" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Image config panel */}
       {configOpen && (
         <div className="border-t border-dark-600 px-4 py-4 bg-dark-800">
           <div className="flex items-center justify-between mb-3">
@@ -110,6 +140,7 @@ function StoryItem({ story }: StoryItemProps) {
         </div>
       )}
 
+      {/* Scenes */}
       {open && (
         <div className="border-t border-dark-600 p-4 space-y-4">
           {[...scenes]
@@ -118,6 +149,7 @@ function StoryItem({ story }: StoryItemProps) {
               <SceneCard
                 key={scene.sceneIndex}
                 scene={scene}
+                storyId={story._id}
                 onGenerate={() => handleGenerate(scene.sceneIndex)}
               />
             ))}

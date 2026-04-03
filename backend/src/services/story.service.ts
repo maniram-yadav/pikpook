@@ -1,11 +1,14 @@
 import { storyRepository } from '../repositories/story.repository';
 import { promptService } from '../services/prompt.service';
 import { imageService } from '../services/image.service';
+import { audioService } from '../services/audio.service';
 import { storageService } from '../services/storage.service';
+import { audioJobRepository } from '../repositories/audioJob.repository';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import { IStoryDocument, IImageConfig } from '../models/Story.model';
 import { ImageGenerationRequest } from '../types/image.types';
+import { AudioGenerationRequest } from '../types/audio.types';
 import { PaginationOptions, PaginatedResult } from '../repositories/base.repository';
 
 const logger = createLogger('story-service');
@@ -79,6 +82,15 @@ class StoryService {
       story.scenes.map(async (scene) => {
         if (scene.imageUrl) {
           scene.imageUrl = await storageService.getSignedUrlForStoredUrl(scene.imageUrl);
+        }
+        if (scene.audioJobId) {
+          const audioJob = await audioJobRepository.findById(scene.audioJobId.toString());
+          if (audioJob) {
+            scene.audioStatus = audioJob.status;
+            if (audioJob.audioUrl) {
+              scene.audioUrl = await storageService.getSignedUrlForStoredUrl(audioJob.audioUrl);
+            }
+          }
         }
       }),
     );
@@ -197,6 +209,43 @@ class StoryService {
     });
 
     return jobId;
+  }
+
+  async generateSceneAudio(
+    storyId: string,
+    sceneIndex: number,
+    userId: string,
+    userRole: string,
+    audioParams: AudioGenerationRequest,
+  ): Promise<{ jobId: string; identifier: string }> {
+    const story = await this.getStory(storyId, userId);
+
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(
+        `Scene index ${sceneIndex} not found`,
+        400,
+        'INVALID_SCENE_INDEX',
+      );
+    }
+
+    const result = await audioService.enqueueJob(userId, audioParams, userRole);
+
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      audioJobId: result.jobId as any,
+      audioStatus: 'queued',
+      audioUrl: null,
+    });
+
+    logger.info('Scene audio generation enqueued', {
+      storyId,
+      sceneIndex,
+      jobId: result.jobId,
+      identifier: result.identifier,
+      userId,
+    });
+
+    return { jobId: result.jobId, identifier: result.identifier };
   }
 }
 

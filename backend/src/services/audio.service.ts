@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { audioJobRepository } from '../repositories/audioJob.repository';
 import { tokenService } from './token.service';
 import { storageService } from './storage.service';
@@ -18,9 +19,35 @@ const logger = createLogger('audio-service');
 // 1 token per 50 characters (minimum 1)
 const TOKENS_PER_CHAR = 1 / 50;
 
+function generateShortId(): string {
+  return randomBytes(4).toString('hex'); // 8 hex chars
+}
+
 class AudioService {
   private calcCost(text: string): number {
     return Math.max(1, Math.ceil(text.length * TOKENS_PER_CHAR));
+  }
+
+  private async resolveIdentifier(requestedId?: string): Promise<string> {
+    if (!requestedId || requestedId.trim() === '') {
+      // Auto-generate until unique
+      let candidate = `aud-${generateShortId()}`;
+      while (await audioJobRepository.findByIdentifier(candidate)) {
+        candidate = `aud-${generateShortId()}`;
+      }
+      return candidate;
+    }
+
+    const base = requestedId.trim();
+    const existing = await audioJobRepository.findByIdentifier(base);
+    if (!existing) return base;
+
+    // Identifier taken — find next available counter suffix
+    let counter = 2;
+    while (await audioJobRepository.findByIdentifier(`${base}-${counter}`)) {
+      counter++;
+    }
+    return `${base}-${counter}`;
   }
 
   async enqueueJob(
@@ -36,18 +63,21 @@ class AudioService {
       await tokenService.deduct(userId, tokenCost, 'pending');
     }
 
+    const identifier = await this.resolveIdentifier(params.identifier);
+
     try {
       const audioJob = await audioJobRepository.create({
-        userId: userId as any,
-        text:     params.text,
-        provider: params.provider,
-        voiceId:  params.voiceId,
-        emotion:  params.emotion,
-        speed:    params.speed ?? 1.0,
-        model:    params.model,
-        status:   'queued',
+        userId:     userId as any,
+        identifier,
+        text:       params.text,
+        provider:   params.provider,
+        voiceId:    params.voiceId,
+        emotion:    params.emotion,
+        speed:      params.speed ?? 1.0,
+        model:      params.model,
+        status:     'queued',
         tokenCost,
-        progress: 0,
+        progress:   0,
       } as Partial<IAudioJobDocument>);
 
       const jobId = audioJob._id.toString();
@@ -62,9 +92,9 @@ class AudioService {
 
       await audioJobRepository.updateJobResult(jobId, { bullJobId: bullJob.id });
 
-      logger.info('Audio job enqueued', { jobId, provider: params.provider, userId });
+      logger.info('Audio job enqueued', { jobId, identifier, provider: params.provider, userId });
 
-      return { jobId, estimatedCost: tokenCost };
+      return { jobId, identifier, estimatedCost: tokenCost };
     } catch (error) {
       if (!isAdmin) await tokenService.refund(userId, tokenCost);
       throw error;
@@ -97,7 +127,22 @@ class AudioService {
       }
       return this.toStatus(job, audioUrl);
     }));
+    return { ...result, data };
+  }
 
+  async searchJobs(
+    query: string,
+    userId: string,
+    options?: PaginationOptions,
+  ): Promise<PaginatedResult<AudioJobStatus>> {
+    const result = await audioJobRepository.searchByIdentifier(query, userId, options);
+    const data = await Promise.all(result.data.map(async (job) => {
+      let audioUrl: string | undefined;
+      if (job.audioUrl) {
+        audioUrl = await storageService.getSignedUrlForStoredUrl(job.audioUrl);
+      }
+      return this.toStatus(job, audioUrl);
+    }));
     return { ...result, data };
   }
 
@@ -109,13 +154,14 @@ class AudioService {
 
     const stream = await storageService.getObjectStream(job.audioUrl);
     const ext = job.audioUrl.split('.').pop() ?? 'mp3';
-    const filename = `audio-${jobId}.${ext}`;
+    const filename = `audio-${job.identifier}.${ext}`;
     return { stream, filename };
   }
 
   private toStatus(job: IAudioJobDocument, audioUrl?: string): AudioJobStatus {
     return {
       _id:          job._id.toString(),
+      identifier:   job.identifier,
       status:       job.status,
       audioUrl,
       errorMessage: job.errorMessage,

@@ -18,6 +18,7 @@ export interface AudioProviderMeta {
 
 export interface AudioJob {
   _id: string;
+  identifier: string;
   status: AudioStatus;
   audioUrl?: string;
   errorMessage?: string;

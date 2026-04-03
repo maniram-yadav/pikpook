@@ -175,6 +175,7 @@ export default function StoryPage() {
           </div>
           <SceneList
             scenes={scenes}
+            storyId={storyId}
             onPromptChange={handlePromptChange}
             onGenerateScene={handleGenerateScene}
           />
