@@ -1,0 +1,96 @@
+import mongoose, { Schema, Document, Model, Types } from 'mongoose';
+
+export interface IScene {
+  sceneIndex: number;
+  title: string;
+  description: string;
+  imagePrompt: string;
+  imageJobId: Types.ObjectId | null;
+  imageUrl: string | null;
+  status: 'pending' | 'generating' | 'done' | 'failed';
+}
+
+export interface ICharacter {
+  name: string;
+  visualDescription: string;
+}
+
+export interface IImageConfig {
+  model: string;
+  style: string;
+  width: number;
+  height: number;
+}
+
+export interface IStory {
+  userId: Types.ObjectId;
+  title: string;
+  rawText: string;
+  scenes: IScene[];
+  characters: ICharacter[];
+  imageConfig: IImageConfig;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IStoryDocument extends IStory, Document {}
+
+const CharacterSchema = new Schema<ICharacter>(
+  {
+    name: { type: String, required: true },
+    visualDescription: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+const SceneSchema = new Schema<IScene>(
+  {
+    sceneIndex: { type: Number, required: true },
+    title: { type: String, required: true },
+    description: { type: String, required: true },
+    imagePrompt: { type: String, required: true },
+    imageJobId: { type: Schema.Types.ObjectId, default: null },
+    imageUrl: { type: String, default: null },
+    status: {
+      type: String,
+      enum: ['pending', 'generating', 'done', 'failed'],
+      default: 'pending',
+    },
+  },
+  { _id: false },
+);
+
+const StorySchema = new Schema<IStoryDocument>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
+    title: { type: String, required: true },
+    rawText: { type: String, required: true },
+    scenes: { type: [SceneSchema], default: [] },
+    characters: { type: [CharacterSchema], default: [] },
+    imageConfig: {
+      type: new Schema<IImageConfig>(
+        {
+          model: { type: String, default: 'openai/dall-e-3' },
+          style: { type: String, default: 'cinematic' },
+          width: { type: Number, default: 1024 },
+          height: { type: Number, default: 1024 },
+        },
+        { _id: false },
+      ),
+      default: () => ({ model: 'openai/dall-e-3', style: 'cinematic', width: 1024, height: 1024 }),
+    },
+  },
+  {
+    timestamps: true,
+    collection: 'stories',
+  },
+);
+
+const Story: Model<IStoryDocument> = mongoose.model<IStoryDocument>('Story', StorySchema);
+
+export default Story;

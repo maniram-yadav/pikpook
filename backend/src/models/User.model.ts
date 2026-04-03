@@ -1,0 +1,63 @@
+import mongoose, { Schema, Document, Model } from 'mongoose';
+
+export interface IOAuthProvider {
+  provider: string;
+  providerId: string;
+}
+
+export interface IUser {
+  email: string;
+  passwordHash: string;
+  name: string;
+  role: 'user' | 'admin';
+  tokenBalance: number;
+  oauthProviders: IOAuthProvider[];
+  refreshToken: string | null;
+  resetPasswordToken: string | null;
+  resetPasswordExpires: Date | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IUserDocument extends IUser, Document {}
+
+const OAuthProviderSchema = new Schema<IOAuthProvider>(
+  {
+    provider: { type: String, required: true },
+    providerId: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+const UserSchema = new Schema<IUserDocument>(
+  {
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
+    passwordHash: { type: String, required: true },
+    name: { type: String, required: true },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
+    },
+    tokenBalance: { type: Number, default: 0 },
+    oauthProviders: { type: [OAuthProviderSchema], default: [] },
+    refreshToken: { type: String, default: null },
+    resetPasswordToken: { type: String, default: null },
+    resetPasswordExpires: { type: Date, default: null },
+    isActive: { type: Boolean, default: true },
+  },
+  {
+    timestamps: true,
+    collection: 'users',
+  },
+);
+
+const User: Model<IUserDocument> = mongoose.model<IUserDocument>('User', UserSchema);
+
+export default User;
