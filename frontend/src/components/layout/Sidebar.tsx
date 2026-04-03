@@ -8,6 +8,7 @@ import {
   BookOpen,
   Palette,
   Image,
+  Video,
   Wallet,
   Settings,
   ChevronLeft,
@@ -21,6 +22,7 @@ const navItems = [
   { href: '/story', label: 'Story Mode', icon: BookOpen },
   { href: '/style-transfer', label: 'Style Transfer', icon: Palette },
   { href: '/gallery', label: 'Gallery', icon: Image },
+  { href: '/video', label: 'Video', icon: Video },
   { href: '/wallet', label: 'Wallet', icon: Wallet },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];

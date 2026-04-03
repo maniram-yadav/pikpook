@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, RefreshCw, Expand } from 'lucide-react';
+import { Download, RefreshCw, Expand, Video } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import ImageModal from './ImageModal';
@@ -15,9 +15,10 @@ interface ImageCardProps {
   style?: string;
   createdAt?: string;
   onRegenerate?: () => Promise<void>;
+  onGenerateVideo?: () => void;
 }
 
-export default function ImageCard({ jobId, imageUrl, prompt, model, style, createdAt, onRegenerate }: ImageCardProps) {
+export default function ImageCard({ jobId, imageUrl, prompt, model, style, createdAt, onRegenerate, onGenerateVideo }: ImageCardProps) {
   const [modalOpen, setModalOpen] = useState(false);
 
   const handleDownload = async (e: React.MouseEvent) => {
@@ -54,6 +55,15 @@ export default function ImageCard({ jobId, imageUrl, prompt, model, style, creat
               >
                 <Download className="h-4 w-4" />
               </button>
+              {onGenerateVideo && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); onGenerateVideo(); }}
+                  className="p-2 bg-dark-700/80 rounded-lg hover:bg-dark-600 transition-colors"
+                  title="Generate video from this image"
+                >
+                  <Video className="h-4 w-4" />
+                </button>
+              )}
               {onRegenerate && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onRegenerate(); }}
@@ -85,6 +95,7 @@ export default function ImageCard({ jobId, imageUrl, prompt, model, style, creat
           createdAt={createdAt}
           onClose={() => setModalOpen(false)}
           onRegenerate={onRegenerate}
+          onGenerateVideo={onGenerateVideo}
         />
       )}
     </>

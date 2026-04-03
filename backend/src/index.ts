@@ -3,6 +3,7 @@ import { connectDatabase, disconnectDatabase } from './config/database';
 import { createLogger } from './config/logger';
 import app from './app';
 import { startWorker, stopWorker } from './queue/imageWorker';
+import { startVideoWorker, stopVideoWorker } from './queue/videoWorker';
 
 const logger = createLogger('server');
 
@@ -12,6 +13,9 @@ async function main(): Promise<void> {
 
   await startWorker();
   logger.info('Image processing worker started');
+
+  await startVideoWorker();
+  logger.info('Video processing worker started');
 
   const server = app.listen(config.port, () => {
     logger.info(`Server listening on port ${config.port}`, {
@@ -33,6 +37,13 @@ async function main(): Promise<void> {
       logger.info('Worker stopped');
     } catch (err) {
       logger.error('Error stopping worker', { error: err });
+    }
+
+    try {
+      await stopVideoWorker();
+      logger.info('Video worker stopped');
+    } catch (err) {
+      logger.error('Error stopping video worker', { error: err });
     }
 
     try {

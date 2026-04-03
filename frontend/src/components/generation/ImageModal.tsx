@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, Download, RefreshCw } from 'lucide-react';
+import { X, Download, RefreshCw, Video } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import apiClient from '@/lib/apiClient';
@@ -15,9 +15,10 @@ interface ImageModalProps {
   createdAt?: string;
   onClose: () => void;
   onRegenerate?: () => Promise<void>;
+  onGenerateVideo?: () => void;
 }
 
-export default function ImageModal({ jobId, imageUrl, prompt, model, style, createdAt, onClose, onRegenerate }: ImageModalProps) {
+export default function ImageModal({ jobId, imageUrl, prompt, model, style, createdAt, onClose, onRegenerate, onGenerateVideo }: ImageModalProps) {
   const [regenerating, setRegenerating] = useState(false);
 
   // Close on Escape
@@ -100,6 +101,16 @@ export default function ImageModal({ jobId, imageUrl, prompt, model, style, crea
           )}
 
           <div className="mt-auto pt-4 flex flex-col gap-2">
+            {onGenerateVideo && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => { onGenerateVideo(); onClose(); }}
+              >
+                <Video className="h-4 w-4 mr-2" />
+                Generate Video
+              </Button>
+            )}
             {onRegenerate && (
               <Button
                 variant="outline"

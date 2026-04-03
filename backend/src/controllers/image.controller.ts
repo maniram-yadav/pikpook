@@ -115,4 +115,13 @@ const downloadImage = asyncHandler(async (req: Request, res: Response) => {
   stream.pipe(res);
 });
 
-export { generate, getJobStatus, streamJob, getHistory, cancelJob, styleTransfer, downloadImage };
+const uploadImage = asyncHandler(async (req: Request, res: Response) => {
+  const file = req.file as Express.Multer.File;
+  if (!file) throw new AppError('No file provided', 400, 'NO_FILE');
+  const ext = file.originalname.split('.').pop()?.toLowerCase() ?? 'jpg';
+  const key = `uploads/${req.user!.id}/${Date.now()}.${ext}`;
+  const url = await storageService.uploadToS3(file.buffer, key);
+  res.status(200).json({ success: true, data: { url } });
+});
+
+export { generate, getJobStatus, streamJob, getHistory, cancelJob, styleTransfer, downloadImage, uploadImage };

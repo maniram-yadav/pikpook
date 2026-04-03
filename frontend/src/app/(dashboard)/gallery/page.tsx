@@ -5,12 +5,20 @@
 import { useState, useEffect } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
 import ImageCard from '@/components/generation/ImageCard';
+import VideoModal from '@/components/video/VideoModal';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import apiClient from '@/lib/apiClient';
 import { useToast } from '@/providers/ToastProvider';
 import type { GenerationResult } from '@/types/generation.types';
+
+interface VideoModalState {
+  open: boolean;
+  imageUrl: string;
+  jobId: string;
+  prompt: string;
+}
 
 export default function GalleryPage() {
   const { addToast } = useToast();
@@ -20,6 +28,9 @@ export default function GalleryPage() {
   const [hasMore, setHasMore] = useState(true);
   const [statusFilter, setStatusFilter] = useState('done');
   const [modelFilter, setModelFilter] = useState('');
+  const [videoModal, setVideoModal] = useState<VideoModalState>({
+    open: false, imageUrl: '', jobId: '', prompt: '',
+  });
 
   const handleRegenerate = async (img: GenerationResult) => {
     try {
@@ -80,6 +91,7 @@ export default function GalleryPage() {
   };
 
   return (
+    <>
     <PageWrapper title="Gallery" description="Browse your generated images.">
       <div className="flex gap-3 mb-6">
         <Select
@@ -124,6 +136,7 @@ export default function GalleryPage() {
                 style={img.style}
                 createdAt={img.createdAt}
                 onRegenerate={() => handleRegenerate(img)}
+                onGenerateVideo={() => setVideoModal({ open: true, imageUrl: img.imageUrl, jobId: img.jobId, prompt: img.prompt })}
               />
             ))}
           </div>
@@ -138,5 +151,13 @@ export default function GalleryPage() {
         </>
       )}
     </PageWrapper>
+
+    <VideoModal
+      open={videoModal.open}
+      onClose={() => setVideoModal((s) => ({ ...s, open: false }))}
+      sourceImageUrl={videoModal.imageUrl}
+      initialPrompt={videoModal.prompt}
+    />
+  </>
   );
 }

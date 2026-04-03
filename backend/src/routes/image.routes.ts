@@ -33,5 +33,6 @@ router.get('/jobs/:jobId/download', authenticate, imageController.downloadImage)
 router.get('/history', authenticate, imageController.getHistory);
 router.delete('/jobs/:jobId', authenticate, imageController.cancelJob);
 router.post('/style-transfer', authenticate, upload.single('image'), imageController.styleTransfer);
+router.post('/upload', authenticate, upload.single('image'), imageController.uploadImage);
 
 export default router;

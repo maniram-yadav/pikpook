@@ -16,6 +16,10 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   STABILITY_API_KEY: z.string().optional(),
   REPLICATE_API_TOKEN: z.string().optional(),
+  RUNWAY_API_KEY: z.string().optional(),
+  KLING_API_KEY: z.string().optional(),
+  GROKAI_API_KEY: z.string().optional(),
+  GOOGLE_AI_API_KEY: z.string().optional(),
 
   LLM_PROVIDER: z.enum(['openai', 'anthropic']).default('openai'),
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -66,6 +70,10 @@ export const config = {
   openaiApiKey: env.OPENAI_API_KEY,
   stabilityApiKey: env.STABILITY_API_KEY,
   replicateApiToken: env.REPLICATE_API_TOKEN,
+  runwayApiKey: env.RUNWAY_API_KEY,
+  klingApiKey: env.KLING_API_KEY,
+  grokaiApiKey: env.GROKAI_API_KEY,
+  googleAiApiKey: env.GOOGLE_AI_API_KEY,
 
   llmProvider: env.LLM_PROVIDER,
   anthropicApiKey: env.ANTHROPIC_API_KEY,
