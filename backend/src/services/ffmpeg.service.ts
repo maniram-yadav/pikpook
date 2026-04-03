@@ -124,6 +124,109 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
   }
 }
 
+export type TransitionEffect =
+  | 'none'
+  | 'fade'
+  | 'fadeblack'
+  | 'fadewhite'
+  | 'dissolve'
+  | 'wipeleft'
+  | 'wiperight'
+  | 'wipeup'
+  | 'wipedown'
+  | 'slideleft'
+  | 'slideright';
+
+/**
+ * Concatenate multiple local MP4 files into one with optional xfade transitions.
+ */
+export async function concatenateVideos(opts: {
+  videoPaths: string[];
+  transition: TransitionEffect;
+  transitionDuration: number;
+  outputPath: string;
+  onProgress?: (pct: number) => void;
+}): Promise<void> {
+  const { videoPaths, transition, transitionDuration, outputPath, onProgress } = opts;
+
+  if (videoPaths.length === 0) throw new Error('No video paths provided');
+
+  if (videoPaths.length === 1) {
+    fs.copyFileSync(videoPaths[0], outputPath);
+    onProgress?.(100);
+    return;
+  }
+
+  const N = videoPaths.length;
+  const durations = await Promise.all(videoPaths.map((p) => getAudioDuration(p)));
+  logger.info('Clip durations resolved for concatenation', { durations });
+
+  await new Promise<void>((resolve, reject) => {
+    const cmd = ffmpeg();
+    videoPaths.forEach((p) => cmd.input(p));
+
+    let filterComplex: string;
+
+    if (transition === 'none') {
+      const segments = videoPaths.map((_, i) => `[${i}:v][${i}:a]`).join('');
+      filterComplex = `${segments}concat=n=${N}:v=1:a=1[vout][aout]`;
+    } else {
+      const T = transitionDuration;
+      const filters: string[] = [];
+      let prevVideo = '[0:v]';
+      let prevAudio = '[0:a]';
+      let cumDur = durations[0];
+
+      for (let i = 1; i < N; i++) {
+        const isLast = i === N - 1;
+        const outV = isLast ? '[vout]' : `[v${i}]`;
+        const outA = isLast ? '[aout]' : `[a${i}]`;
+        const offset = Math.max(0, cumDur - T);
+
+        filters.push(
+          `${prevVideo}[${i}:v]xfade=transition=${transition}:duration=${T}:offset=${offset.toFixed(3)}${outV}`,
+        );
+        filters.push(`${prevAudio}[${i}:a]acrossfade=d=${T}${outA}`);
+
+        cumDur += durations[i] - T;
+        prevVideo = outV;
+        prevAudio = outA;
+      }
+
+      filterComplex = filters.join(';');
+    }
+
+    cmd
+      .complexFilter(filterComplex)
+      .outputOptions([
+        '-map [vout]',
+        '-map [aout]',
+        '-c:v libx264',
+        '-preset fast',
+        '-crf 22',
+        '-c:a aac',
+        '-b:a 192k',
+        '-pix_fmt yuv420p',
+        '-movflags +faststart',
+      ])
+      .output(outputPath)
+      .on('progress', (info) => {
+        if (onProgress && info.percent != null) {
+          onProgress(Math.min(99, Math.round(info.percent)));
+        }
+      })
+      .on('end', () => {
+        logger.info('FFmpeg concatenation complete', { outputPath, clips: N });
+        resolve();
+      })
+      .on('error', (err) => {
+        logger.error('FFmpeg concatenation error', { error: err.message });
+        reject(err);
+      })
+      .run();
+  });
+}
+
 export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
   const { imageUrl, audioUrl, effect, outputPath, onProgress } = opts;
 

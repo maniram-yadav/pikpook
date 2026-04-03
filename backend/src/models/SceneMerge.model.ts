@@ -1,7 +1,7 @@
 import { Schema, model, Document, Types } from 'mongoose';
 import type { VideoEffect } from '../services/ffmpeg.service';
 
-export type MergeStatus = 'queued' | 'processing' | 'done' | 'failed';
+export type MergeStatus = 'queued' | 'processing' | 'done' | 'failed' | 'cancelled';
 
 export interface ISceneMergeDocument extends Document {
   _id: Types.ObjectId;
@@ -29,7 +29,7 @@ const SceneMergeSchema = new Schema<ISceneMergeDocument>(
     imageUrl:     { type: String, required: true },
     audioUrl:     { type: String, required: true },
     effect:       { type: String, default: 'ken-burns' },
-    status:       { type: String, enum: ['queued', 'processing', 'done', 'failed'], default: 'queued', index: true },
+    status:       { type: String, enum: ['queued', 'processing', 'done', 'failed', 'cancelled'], default: 'queued', index: true },
     videoUrl:     { type: String },
     progress:     { type: Number, default: 0, min: 0, max: 100 },
     errorMessage: { type: String },

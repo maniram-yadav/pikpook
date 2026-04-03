@@ -37,7 +37,12 @@ router.patch('/:storyId/scenes/:sceneIndex', authenticate, storyController.updat
 router.post('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.generateScene);
 router.post('/:storyId/scenes/:sceneIndex/audio',    authenticate, validate(sceneAudioSchema), storyController.generateSceneAudio);
 router.post('/:storyId/scenes/:sceneIndex/merge',    authenticate, storyController.mergeScene);
-router.get('/merge/:mergeJobId',                     authenticate, storyController.getMergeStatus);
-router.get('/merge/:mergeJobId/download',            authenticate, storyController.downloadMergeVideo);
+router.get('/merge/:mergeJobId',                          authenticate, storyController.getMergeStatus);
+router.get('/merge/:mergeJobId/download',                 authenticate, storyController.downloadMergeVideo);
+router.delete('/merge/:mergeJobId',                       authenticate, storyController.cancelSceneMerge);
+router.post('/:storyId/story-video',                      authenticate, storyController.generateStoryVideo);
+router.get('/story-video/:storyVideoJobId',               authenticate, storyController.getStoryVideoStatus);
+router.get('/story-video/:storyVideoJobId/download',      authenticate, storyController.downloadStoryVideo);
+router.delete('/story-video/:storyVideoJobId',            authenticate, storyController.cancelStoryVideo);
 
 export default router;

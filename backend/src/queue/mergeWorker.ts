@@ -43,6 +43,13 @@ async function processMerge(job: Job<MergeJobData>): Promise<void> {
     await job.updateProgress(92);
     await sceneMergeRepository.updateStatus(mergeJobId, { progress: 92 });
 
+    // Check if job was cancelled while FFmpeg was running
+    const currentJob = await sceneMergeRepository.findById(mergeJobId);
+    if (currentJob?.status === 'cancelled') {
+      logger.info('Scene merge job was cancelled — skipping upload', { mergeJobId });
+      return;
+    }
+
     // Upload merged MP4 to S3
     const buffer = fs.readFileSync(outputPath);
     const s3Key  = `merges/${userId}/${storyId}/scene-${sceneIndex}-${mergeJobId}.mp4`;

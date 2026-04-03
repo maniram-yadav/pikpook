@@ -35,6 +35,7 @@ export interface IStory {
   scenes: IScene[];
   characters: ICharacter[];
   imageConfig: IImageConfig;
+  storyVideoJobId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -84,6 +85,7 @@ const StorySchema = new Schema<IStoryDocument>(
     rawText: { type: String, required: true },
     scenes: { type: [SceneSchema], default: [] },
     characters: { type: [CharacterSchema], default: [] },
+    storyVideoJobId: { type: String, default: null },
     imageConfig: {
       type: new Schema<IImageConfig>(
         {

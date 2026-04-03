@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Badge } from '@/components/ui/Badge';
 import SceneCard, { type Scene } from './SceneCard';
 import StoryImageConfig, { DEFAULT_IMAGE_CONFIG, type ImageConfig } from './StoryImageConfig';
+import StoryVideoPanel from './StoryVideoPanel';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 
 interface Story {
@@ -17,6 +18,10 @@ interface Story {
   scenes: Scene[];
   createdAt: string;
   imageConfig?: ImageConfig;
+  storyVideoJobId?: string | null;
+  storyVideoStatus?: string | null;
+  storyVideoUrl?: string | null;
+  storyVideoProgress?: number;
 }
 
 interface StoryItemProps {
@@ -78,7 +83,8 @@ function StoryItem({ story }: StoryItemProps) {
     [story._id, generateScene],
   );
 
-  const doneCount = scenes.filter((s) => s.status === 'done').length;
+  const doneCount         = scenes.filter((s) => s.status === 'done').length;
+  const mergedSceneCount  = scenes.filter((s) => s.mergeStatus === 'done').length;
 
   return (
     <Card className="overflow-hidden">
@@ -142,18 +148,30 @@ function StoryItem({ story }: StoryItemProps) {
 
       {/* Scenes */}
       {open && (
-        <div className="border-t border-dark-600 p-4 space-y-4">
-          {[...scenes]
-            .sort((a, b) => a.sceneIndex - b.sceneIndex)
-            .map((scene) => (
-              <SceneCard
-                key={scene.sceneIndex}
-                scene={scene}
-                storyId={story._id}
-                onGenerate={() => handleGenerate(scene.sceneIndex)}
-              />
-            ))}
-        </div>
+        <>
+          <div className="border-t border-dark-600 p-4 space-y-4">
+            {[...scenes]
+              .sort((a, b) => a.sceneIndex - b.sceneIndex)
+              .map((scene) => (
+                <SceneCard
+                  key={scene.sceneIndex}
+                  scene={scene}
+                  storyId={story._id}
+                  onGenerate={() => handleGenerate(scene.sceneIndex)}
+                />
+              ))}
+          </div>
+
+          {/* Story-level video merge panel */}
+          <StoryVideoPanel
+            storyId={story._id}
+            mergedSceneCount={mergedSceneCount}
+            initialJobId={story.storyVideoJobId}
+            initialStatus={story.storyVideoStatus}
+            initialVideoUrl={story.storyVideoUrl}
+            initialProgress={story.storyVideoProgress}
+          />
+        </>
       )}
     </Card>
   );

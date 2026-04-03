@@ -28,3 +28,8 @@ export const mergeQueue = new Queue<MergeJobData>('scene-merge', {
 export async function addMergeJob(data: MergeJobData): Promise<Job<MergeJobData>> {
   return mergeQueue.add('merge', data);
 }
+
+export async function removeMergeJob(bullJobId: string): Promise<void> {
+  const job = await mergeQueue.getJob(bullJobId);
+  if (job) await job.remove().catch(() => { /* already active/completed */ });
+}

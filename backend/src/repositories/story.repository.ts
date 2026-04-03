@@ -36,6 +36,12 @@ export class StoryRepository extends BaseRepository<IStoryDocument> {
       .findByIdAndUpdate(storyId, { $set: { imageConfig: config } }, { new: true })
       .exec();
   }
+
+  async setStoryVideoJobId(storyId: string, storyVideoJobId: string): Promise<void> {
+    await this.model
+      .findByIdAndUpdate(storyId, { $set: { storyVideoJobId } })
+      .exec();
+  }
 }
 
 export const storyRepository = new StoryRepository();

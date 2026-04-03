@@ -5,8 +5,17 @@ import { storyService } from '../services/story.service';
 const getMyStories = asyncHandler(async (req: Request, res: Response) => {
   const page = parseInt((req.query.page as string) || '1', 10);
   const limit = parseInt((req.query.limit as string) || '20', 10);
-  const data = await storyService.getUserStories(req.user!.id, { page, limit, sort: { createdAt: -1 } });
-  res.status(200).json({ success: true, data });
+  const result = await storyService.getUserStories(req.user!.id, { page, limit, sort: { createdAt: -1 } });
+
+  // Append story video initial state to each story
+  const storiesWithVideo = await Promise.all(
+    result.data.map(async (story) => {
+      const videoState = await storyService.getStoryVideoInitialState(story);
+      return { ...story.toObject(), ...videoState };
+    }),
+  );
+
+  res.status(200).json({ success: true, data: { ...result, data: storiesWithVideo } });
 });
 
 const analyse = asyncHandler(async (req: Request, res: Response) => {
@@ -20,7 +29,8 @@ const analyse = asyncHandler(async (req: Request, res: Response) => {
 
 const getStory = asyncHandler(async (req: Request, res: Response) => {
   const story = await storyService.getStory(req.params.storyId, req.user!.id);
-  res.status(200).json({ success: true, data: story });
+  const storyVideoState = await storyService.getStoryVideoInitialState(story);
+  res.status(200).json({ success: true, data: { ...story.toObject(), ...storyVideoState } });
 });
 
 const updateScenePrompt = asyncHandler(async (req: Request, res: Response) => {
@@ -94,7 +104,46 @@ const downloadMergeVideo = asyncHandler(async (req: Request, res: Response) => {
   stream.pipe(res);
 });
 
+const cancelSceneMerge = asyncHandler(async (req: Request, res: Response) => {
+  await storyService.cancelSceneMerge(req.params.mergeJobId, req.user!.id);
+  res.status(200).json({ success: true });
+});
+
+const cancelStoryVideo = asyncHandler(async (req: Request, res: Response) => {
+  await storyService.cancelStoryVideo(req.params.storyVideoJobId, req.user!.id);
+  res.status(200).json({ success: true });
+});
+
+const generateStoryVideo = asyncHandler(async (req: Request, res: Response) => {
+  const { storyId } = req.params;
+  const { transition = 'fade', transitionDuration = 1 } = req.body;
+  const result = await storyService.generateStoryVideo(
+    storyId,
+    req.user!.id,
+    transition,
+    Number(transitionDuration),
+  );
+  res.status(202).json({ success: true, data: result });
+});
+
+const getStoryVideoStatus = asyncHandler(async (req: Request, res: Response) => {
+  const data = await storyService.getStoryVideoStatus(req.params.storyVideoJobId, req.user!.id);
+  res.status(200).json({ success: true, data });
+});
+
+const downloadStoryVideo = asyncHandler(async (req: Request, res: Response) => {
+  const { stream, filename } = await storyService.getStoryVideoStream(
+    req.params.storyVideoJobId,
+    req.user!.id,
+  );
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Content-Type', 'video/mp4');
+  stream.pipe(res);
+});
+
 export {
   getMyStories, analyse, getStory, updateScenePrompt, generateScene,
   updateImageConfig, generateSceneAudio, mergeScene, getMergeStatus, downloadMergeVideo,
+  cancelSceneMerge,
+  generateStoryVideo, getStoryVideoStatus, downloadStoryVideo, cancelStoryVideo,
 };

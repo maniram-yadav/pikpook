@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Film, Download, Play, RefreshCw } from 'lucide-react';
+import { Film, Download, Play, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -60,8 +60,9 @@ export default function SceneMergePanel({
   const [status, setStatus]         = useState<string | null>(initialMergeStatus ?? null);
   const [videoUrl, setVideoUrl]     = useState<string | null>(initialMergeVideoUrl ?? null);
   const [progress, setProgress]     = useState(0);
-  const [merging, setMerging]       = useState(false);
+  const [merging, setMerging]         = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [cancelling, setCancelling]   = useState(false);
   const [showEffects, setShowEffects] = useState(false);
 
   const isActive = status === 'queued' || status === 'processing';
@@ -121,6 +122,17 @@ export default function SceneMergePanel({
     } finally {
       setDownloading(false);
     }
+  };
+
+  const handleCancel = async () => {
+    if (!mergeJobId) return;
+    setCancelling(true);
+    try {
+      await apiClient.delete(`/api/story/merge/${mergeJobId}`);
+      setStatus('cancelled');
+      setProgress(0);
+    } catch { /* toast handled by interceptor */ }
+    finally { setCancelling(false); }
   };
 
   const canMerge = imageReady && audioReady && !isActive;
@@ -188,11 +200,22 @@ export default function SceneMergePanel({
         </div>
       )}
 
-      {/* Progress */}
+      {/* Progress + Cancel */}
       {isActive && (
-        <div className="mb-2 space-y-1">
+        <div className="mb-2 space-y-1.5">
           <ProgressBar progress={progress} size="sm" />
-          <p className="text-[10px] text-dark-400">{progress}% — combining image + audio with FFmpeg…</p>
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] text-dark-400">{progress}% — combining image + audio with FFmpeg…</p>
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={cancelling}
+              className="text-[10px] text-red-400 hover:text-red-300 flex items-center gap-0.5 disabled:opacity-50"
+            >
+              <X className="h-3 w-3" />
+              {cancelling ? 'Cancelling…' : 'Cancel'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -229,10 +252,10 @@ export default function SceneMergePanel({
           </>
         )}
 
-        {status === 'failed' && canMerge && (
+        {(status === 'failed' || status === 'cancelled') && canMerge && (
           <Button size="sm" onClick={handleMerge} loading={merging}>
             <RefreshCw className="h-3.5 w-3.5 mr-1" />
-            Retry Merge
+            {status === 'cancelled' ? 'Merge Again' : 'Retry Merge'}
           </Button>
         )}
       </div>
