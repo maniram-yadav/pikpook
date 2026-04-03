@@ -67,4 +67,34 @@ const generateSceneAudio = asyncHandler(async (req: Request, res: Response) => {
   res.status(202).json({ success: true, data: result });
 });
 
-export { getMyStories, analyse, getStory, updateScenePrompt, generateScene, updateImageConfig, generateSceneAudio };
+const mergeScene = asyncHandler(async (req: Request, res: Response) => {
+  const { storyId, sceneIndex } = req.params;
+  const { effect = 'ken-burns' } = req.body;
+  const result = await storyService.generateSceneMerge(
+    storyId,
+    parseInt(sceneIndex, 10),
+    req.user!.id,
+    effect,
+  );
+  res.status(202).json({ success: true, data: result });
+});
+
+const getMergeStatus = asyncHandler(async (req: Request, res: Response) => {
+  const data = await storyService.getMergeJobStatus(req.params.mergeJobId, req.user!.id);
+  res.status(200).json({ success: true, data });
+});
+
+const downloadMergeVideo = asyncHandler(async (req: Request, res: Response) => {
+  const { stream, filename } = await storyService.getMergeVideoStream(
+    req.params.mergeJobId,
+    req.user!.id,
+  );
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.setHeader('Content-Type', 'video/mp4');
+  stream.pipe(res);
+});
+
+export {
+  getMyStories, analyse, getStory, updateScenePrompt, generateScene,
+  updateImageConfig, generateSceneAudio, mergeScene, getMergeStatus, downloadMergeVideo,
+};

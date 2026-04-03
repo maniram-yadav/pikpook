@@ -11,6 +11,9 @@ export interface IScene {
   audioJobId: Types.ObjectId | null;
   audioUrl: string | null;
   audioStatus: string | null;
+  mergeJobId: string | null;
+  mergeVideoUrl: string | null;
+  mergeStatus: string | null;
 }
 
 export interface ICharacter {
@@ -59,9 +62,12 @@ const SceneSchema = new Schema<IScene>(
       enum: ['pending', 'generating', 'done', 'failed'],
       default: 'pending',
     },
-    audioJobId: { type: Schema.Types.ObjectId, default: null },
-    audioUrl:   { type: String, default: null },
-    audioStatus: { type: String, default: null },
+    audioJobId:    { type: Schema.Types.ObjectId, default: null },
+    audioUrl:      { type: String, default: null },
+    audioStatus:   { type: String, default: null },
+    mergeJobId:    { type: String, default: null },
+    mergeVideoUrl: { type: String, default: null },
+    mergeStatus:   { type: String, default: null },
   },
   { _id: false },
 );

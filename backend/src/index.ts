@@ -5,6 +5,7 @@ import app from './app';
 import { startWorker, stopWorker } from './queue/imageWorker';
 import { startVideoWorker, stopVideoWorker } from './queue/videoWorker';
 import { startAudioWorker, stopAudioWorker } from './queue/audioWorker';
+import { startMergeWorker, stopMergeWorker } from './queue/mergeWorker';
 
 const logger = createLogger('server');
 
@@ -21,6 +22,9 @@ async function main(): Promise<void> {
   await startAudioWorker();
   logger.info('Audio processing worker started');
 
+  await startMergeWorker();
+  logger.info('Scene merge worker started');
+
   const server = app.listen(config.port, () => {
     logger.info(`Server listening on port ${config.port}`, {
       env: config.nodeEnv,
@@ -36,26 +40,10 @@ async function main(): Promise<void> {
       logger.info('HTTP server closed');
     });
 
-    try {
-      await stopWorker();
-      logger.info('Worker stopped');
-    } catch (err) {
-      logger.error('Error stopping worker', { error: err });
-    }
-
-    try {
-      await stopVideoWorker();
-      logger.info('Video worker stopped');
-    } catch (err) {
-      logger.error('Error stopping video worker', { error: err });
-    }
-
-    try {
-      await stopAudioWorker();
-      logger.info('Audio worker stopped');
-    } catch (err) {
-      logger.error('Error stopping audio worker', { error: err });
-    }
+    try { await stopWorker();      logger.info('Image worker stopped');  } catch (err) { logger.error('Error stopping image worker',  { error: err }); }
+    try { await stopVideoWorker(); logger.info('Video worker stopped');  } catch (err) { logger.error('Error stopping video worker',  { error: err }); }
+    try { await stopAudioWorker(); logger.info('Audio worker stopped');  } catch (err) { logger.error('Error stopping audio worker',  { error: err }); }
+    try { await stopMergeWorker(); logger.info('Merge worker stopped');  } catch (err) { logger.error('Error stopping merge worker',  { error: err }); }
 
     try {
       await disconnectDatabase();
@@ -68,7 +56,7 @@ async function main(): Promise<void> {
   };
 
   process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGINT',  () => shutdown('SIGINT'));
 }
 
 main().catch((err) => {

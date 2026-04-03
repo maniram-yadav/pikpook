@@ -4,11 +4,15 @@ import { imageService } from '../services/image.service';
 import { audioService } from '../services/audio.service';
 import { storageService } from '../services/storage.service';
 import { audioJobRepository } from '../repositories/audioJob.repository';
+import { imageJobRepository } from '../repositories/imageJob.repository';
+import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
+import { addMergeJob } from '../queue/mergeQueue';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import { IStoryDocument, IImageConfig } from '../models/Story.model';
 import { ImageGenerationRequest } from '../types/image.types';
 import { AudioGenerationRequest } from '../types/audio.types';
+import type { VideoEffect } from './ffmpeg.service';
 import { PaginationOptions, PaginatedResult } from '../repositories/base.repository';
 
 const logger = createLogger('story-service');
@@ -89,6 +93,15 @@ class StoryService {
             scene.audioStatus = audioJob.status;
             if (audioJob.audioUrl) {
               scene.audioUrl = await storageService.getSignedUrlForStoredUrl(audioJob.audioUrl);
+            }
+          }
+        }
+        if (scene.mergeJobId) {
+          const mergeJob = await sceneMergeRepository.findById(scene.mergeJobId.toString());
+          if (mergeJob) {
+            scene.mergeStatus = mergeJob.status;
+            if (mergeJob.videoUrl) {
+              scene.mergeVideoUrl = await storageService.getSignedUrlForStoredUrl(mergeJob.videoUrl);
             }
           }
         }
@@ -246,6 +259,103 @@ class StoryService {
     });
 
     return { jobId: result.jobId, identifier: result.identifier };
+  }
+
+  async generateSceneMerge(
+    storyId: string,
+    sceneIndex: number,
+    userId: string,
+    effect: VideoEffect,
+  ): Promise<{ mergeJobId: string }> {
+    const story = await this.getStory(storyId, userId);
+
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(`Scene index ${sceneIndex} not found`, 400, 'INVALID_SCENE_INDEX');
+    }
+
+    // We need raw S3 URLs (not signed) to store in DB — fetch from source records
+    const imageJob = scene.imageJobId
+      ? await imageJobRepository.findById(scene.imageJobId.toString())
+      : null;
+    const audioJob = scene.audioJobId
+      ? await audioJobRepository.findById(scene.audioJobId.toString())
+      : null;
+
+    if (!imageJob?.imageUrl) {
+      throw new AppError('Scene image is not ready', 400, 'IMAGE_NOT_READY');
+    }
+    if (!audioJob?.audioUrl) {
+      throw new AppError('Scene audio is not ready', 400, 'AUDIO_NOT_READY');
+    }
+
+    // Create the merge job record
+    const mergeJob = await sceneMergeRepository.create({
+      userId:     userId as any,
+      storyId:    storyId as any,
+      sceneIndex,
+      imageUrl:   imageJob.imageUrl,
+      audioUrl:   audioJob.audioUrl,
+      effect,
+      status:     'queued',
+      progress:   0,
+    } as any);
+
+    const mergeJobId = mergeJob._id.toString();
+
+    // Enqueue BullMQ job
+    const bullJob = await addMergeJob({
+      mergeJobId,
+      userId,
+      storyId,
+      sceneIndex,
+      imageUrl: imageJob.imageUrl,
+      audioUrl: audioJob.audioUrl,
+      effect,
+    });
+
+    await sceneMergeRepository.updateStatus(mergeJobId, { bullJobId: bullJob.id });
+
+    // Write mergeJobId back to scene subdoc
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      mergeJobId,
+      mergeStatus:   'queued',
+      mergeVideoUrl: null,
+    } as any);
+
+    logger.info('Scene merge enqueued', { mergeJobId, storyId, sceneIndex, effect, userId });
+
+    return { mergeJobId };
+  }
+
+  async getMergeJobStatus(mergeJobId: string, userId: string) {
+    const job = await sceneMergeRepository.findById(mergeJobId);
+    if (!job) throw new AppError('Merge job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+
+    let videoUrl: string | undefined;
+    if (job.videoUrl) {
+      videoUrl = await storageService.getSignedUrlForStoredUrl(job.videoUrl);
+    }
+
+    return {
+      mergeJobId: job._id.toString(),
+      status:      job.status,
+      progress:    job.progress,
+      videoUrl,
+      errorMessage: job.errorMessage,
+    };
+  }
+
+  async getMergeVideoStream(mergeJobId: string, userId: string) {
+    const job = await sceneMergeRepository.findById(mergeJobId);
+    if (!job) throw new AppError('Merge job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    if (!job.videoUrl) throw new AppError('Video not ready', 404, 'VIDEO_NOT_READY');
+
+    const stream = await storageService.getObjectStream(job.videoUrl);
+    const filename = `scene-${job.sceneIndex + 1}-merged.mp4`;
+    return { stream, filename };
   }
 }
 
