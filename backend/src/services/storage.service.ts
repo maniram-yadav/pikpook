@@ -101,12 +101,16 @@ class StorageService {
   private getContentType(filename: string): string {
     const ext = filename.split('.').pop()?.toLowerCase();
     const mimeTypes: Record<string, string> = {
-      png: 'image/png',
-      jpg: 'image/jpeg',
+      png:  'image/png',
+      jpg:  'image/jpeg',
       jpeg: 'image/jpeg',
       webp: 'image/webp',
-      gif: 'image/gif',
-      svg: 'image/svg+xml',
+      gif:  'image/gif',
+      svg:  'image/svg+xml',
+      mp4:  'video/mp4',
+      mp3:  'audio/mpeg',
+      wav:  'audio/wav',
+      ogg:  'audio/ogg',
     };
     return mimeTypes[ext ?? ''] ?? 'application/octet-stream';
   }

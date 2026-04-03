@@ -9,6 +9,7 @@ import {
   Palette,
   Image,
   Video,
+  Mic,
   Wallet,
   Settings,
   ChevronLeft,
@@ -23,6 +24,7 @@ const navItems = [
   { href: '/style-transfer', label: 'Style Transfer', icon: Palette },
   { href: '/gallery', label: 'Gallery', icon: Image },
   { href: '/video', label: 'Video', icon: Video },
+  { href: '/audio', label: 'Audio', icon: Mic },
   { href: '/wallet', label: 'Wallet', icon: Wallet },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];

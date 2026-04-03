@@ -4,6 +4,7 @@ import { createLogger } from './config/logger';
 import app from './app';
 import { startWorker, stopWorker } from './queue/imageWorker';
 import { startVideoWorker, stopVideoWorker } from './queue/videoWorker';
+import { startAudioWorker, stopAudioWorker } from './queue/audioWorker';
 
 const logger = createLogger('server');
 
@@ -16,6 +17,9 @@ async function main(): Promise<void> {
 
   await startVideoWorker();
   logger.info('Video processing worker started');
+
+  await startAudioWorker();
+  logger.info('Audio processing worker started');
 
   const server = app.listen(config.port, () => {
     logger.info(`Server listening on port ${config.port}`, {
@@ -44,6 +48,13 @@ async function main(): Promise<void> {
       logger.info('Video worker stopped');
     } catch (err) {
       logger.error('Error stopping video worker', { error: err });
+    }
+
+    try {
+      await stopAudioWorker();
+      logger.info('Audio worker stopped');
+    } catch (err) {
+      logger.error('Error stopping audio worker', { error: err });
     }
 
     try {
