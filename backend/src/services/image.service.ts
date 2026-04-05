@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { imageJobRepository } from '../repositories/imageJob.repository';
 import { tokenService } from '../services/token.service';
 import { storageService } from '../services/storage.service';
@@ -16,7 +17,26 @@ import { IImageJobDocument } from '../models/ImageJob.model';
 
 const logger = createLogger('image-service');
 
+function generateShortId(): string {
+  return randomBytes(4).toString('hex');
+}
+
 class ImageService {
+  private async resolveIdentifier(requested?: string): Promise<string> {
+    if (!requested || !requested.trim()) {
+      let candidate = `img-${generateShortId()}`;
+      while (await imageJobRepository.findByIdentifier(candidate)) {
+        candidate = `img-${generateShortId()}`;
+      }
+      return candidate;
+    }
+    const base = requested.trim();
+    if (!await imageJobRepository.findByIdentifier(base)) return base;
+    let counter = 2;
+    while (await imageJobRepository.findByIdentifier(`${base}-${counter}`)) counter++;
+    return `${base}-${counter}`;
+  }
+
   async enqueueJob(
     userId: string,
     params: ImageGenerationRequest,
@@ -61,9 +81,13 @@ class ImageService {
           sceneIndex,
         };
 
+        // Resolve unique identifier for this job
+        const identifier = await this.resolveIdentifier(params.identifier);
+
         // Create DB document
         const imageJob = await imageJobRepository.create({
           userId: userId as any,
+          identifier,
           status: 'queued',
           jobType: jobData.jobType,
           prompt: params.prompt,

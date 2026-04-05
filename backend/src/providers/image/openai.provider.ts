@@ -6,7 +6,74 @@ import { createLogger } from '../../config/logger';
 
 const logger = createLogger('openai-image-provider');
 
-// Predefined style prompts with placeholders {strength} and {userPrompt}
+/**
+ * Descriptive prompt templates for text-to-image generation.
+ * Each template wraps the user's raw prompt with visual style guidance.
+ * Placeholder: {userPrompt}
+ */
+const IMAGE_GENERATION_STYLE_TEMPLATES: Record<string, string> = {
+  cinematic:
+    'Cinematic photograph. Dramatic film-quality lighting, anamorphic lens flare, shallow depth of field, ' +
+    'wide-angle composition, movie-grade color grading, volumetric atmosphere, epic framing. ' +
+    '{userPrompt}',
+
+  photorealistic:
+    'Hyper-realistic photograph. Ultra-sharp 8K detail, studio-quality lighting with realistic shadows, ' +
+    'physically accurate textures and materials, shot on a professional DSLR camera, true-to-life colors. ' +
+    '{userPrompt}',
+
+  anime:
+    'High-quality anime illustration. Bold confident outlines, vibrant cel-shaded colors, ' +
+    'expressive anime-style character proportions, clean lineart, dynamic composition, ' +
+    'inspired by top anime studios such as Ufotable and Kyoto Animation. ' +
+    '{userPrompt}',
+
+  'oil-painting':
+    'Classical oil painting. Rich impasto brushstrokes, deep layered pigments, masterful chiaroscuro lighting, ' +
+    'Renaissance composition, warm varnished palette, museum-quality fine art. ' +
+    '{userPrompt}',
+
+  watercolor:
+    'Delicate watercolor painting. Soft transparent washes of color, gentle wet-on-wet bleeds, ' +
+    'white paper shining through, loose impressionistic linework, dreamy atmospheric light. ' +
+    '{userPrompt}',
+
+  'digital-art':
+    'Professional digital concept art. Vibrant saturated colors, precise clean linework, ' +
+    'dramatic rim lighting and environmental storytelling, highly detailed render, ' +
+    'trending on ArtStation, concept-art studio quality. ' +
+    '{userPrompt}',
+
+  sketch:
+    'Detailed pencil and charcoal sketch. Expressive hand-drawn linework, fine hatching and cross-hatching, ' +
+    'graphite value shading, textured paper grain, raw artistic energy, ' +
+    'in the style of a master draughtsman. ' +
+    '{userPrompt}',
+
+  '3d-render':
+    'Photorealistic 3D render. Ray-traced global illumination, physically based rendering (PBR) materials, ' +
+    'cinematic studio lighting, ultra-high polygon detail, subsurface scattering on organic surfaces, ' +
+    'rendered in Blender / Unreal Engine quality. ' +
+    '{userPrompt}',
+
+  'pixel-art':
+    '16-bit pixel art. Clean pixel-perfect grid, limited retro color palette, ' +
+    'expressive sprite-style illustration, nostalgic SNES / Mega Drive aesthetic, ' +
+    'hand-placed pixels with careful dithering. ' +
+    '{userPrompt}',
+};
+
+/**
+ * Wrap the user prompt with the selected style template.
+ * Falls back to the plain prompt if no template exists for the style.
+ */
+function applyGenerationStyle(style: string, userPrompt: string): string {
+  const template = IMAGE_GENERATION_STYLE_TEMPLATES[style];
+  if (!template) return userPrompt;
+  return template.replace('{userPrompt}', userPrompt).trim();
+}
+
+// Predefined style prompts for style-transfer with placeholders {strength} and {userPrompt}
 const STYLE_PROMPTS: Record<string, string> = {
   'anime':
     'Transform this image into a vibrant anime illustration. ' +
@@ -67,21 +134,26 @@ export class OpenAIImageProvider implements IImageProvider {
 
   async generateImage(request: ImageGenerationRequest): Promise<ImageResult> {
     try {
+      // Build a style-enriched prompt from the predefined template
+      const basePrompt = request.enhancedPrompt ?? request.prompt;
+      const styledPrompt = applyGenerationStyle(request.style, basePrompt);
+
       logger.info('Generating image with DALL-E 3', {
-        prompt: request.prompt.substring(0, 80),
-        size: `${request.width}x${request.height}`,
         style: request.style,
+        size: `${request.width}x${request.height}`,
+        promptPreview: styledPrompt.substring(0, 150),
       });
 
       const size = this.mapSize(request.width, request.height);
-      const style = this.mapStyle(request.style);
+      // 'photorealistic' maps better to 'natural'; all artistic styles use 'vivid'
+      const dalleStyle = request.style === 'photorealistic' ? 'natural' : 'vivid';
 
       const response = await this.client.images.generate({
         model: 'dall-e-3',
-        prompt: request.enhancedPrompt ?? request.prompt,
+        prompt: styledPrompt,
         n: 1,
         size,
-        style,
+        style: dalleStyle,
         response_format: 'url',
       });
 
@@ -186,11 +258,6 @@ export class OpenAIImageProvider implements IImageProvider {
     if (width > height) return '1792x1024';
     if (height > width) return '1024x1792';
     return '1024x1024';
-  }
-
-  private mapStyle(style: string): 'vivid' | 'natural' {
-    if (style === 'natural') return 'natural';
-    return 'vivid';
   }
 
   private async downloadImage(url: string): Promise<Buffer> {

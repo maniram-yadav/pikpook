@@ -2,6 +2,7 @@ import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 
 export interface IImageJob {
   userId: Types.ObjectId;
+  identifier: string;
   status: 'queued' | 'processing' | 'done' | 'failed' | 'cancelled';
   jobType: 'text2image' | 'style-transfer';
   prompt: string;
@@ -48,6 +49,7 @@ const ImageJobSchema = new Schema<IImageJobDocument>(
       enum: ['text2image', 'style-transfer'],
       required: true,
     },
+    identifier: { type: String, unique: true, sparse: true, index: true },
     prompt: { type: String, required: true },
     enhancedPrompt: { type: String, default: null },
     model: { type: String, required: true },

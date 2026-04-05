@@ -1,14 +1,43 @@
 import { storyRepository } from '../repositories/story.repository';
 import { promptService } from '../services/prompt.service';
 import { imageService } from '../services/image.service';
+import { audioService } from '../services/audio.service';
 import { storageService } from '../services/storage.service';
+import { audioJobRepository } from '../repositories/audioJob.repository';
+import { imageJobRepository } from '../repositories/imageJob.repository';
+import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
+import { storyVideoRepository } from '../repositories/storyVideo.repository';
+import { addMergeJob, removeMergeJob } from '../queue/mergeQueue';
+import { addStoryVideoJob, removeStoryVideoJob } from '../queue/storyVideoQueue';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import { IStoryDocument, IImageConfig } from '../models/Story.model';
 import { ImageGenerationRequest } from '../types/image.types';
+import { AudioGenerationRequest } from '../types/audio.types';
+import type { VideoEffect, TransitionEffect } from './ffmpeg.service';
 import { PaginationOptions, PaginatedResult } from '../repositories/base.repository';
 
 const logger = createLogger('story-service');
+
+/** Convert a story title to a safe slug for use in identifiers */
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .substring(0, 35);
+}
+
+/** Resolve a unique identifier against a repository's findByIdentifier method */
+async function resolveUniqueId(
+  base: string,
+  exists: (id: string) => Promise<unknown>,
+): Promise<string> {
+  if (!await exists(base)) return base;
+  let counter = 2;
+  while (await exists(`${base}-${counter}`)) counter++;
+  return `${base}-${counter}`;
+}
 
 class StoryService {
   async createStory(
@@ -80,8 +109,52 @@ class StoryService {
         if (scene.imageUrl) {
           scene.imageUrl = await storageService.getSignedUrlForStoredUrl(scene.imageUrl);
         }
+        if (scene.audioJobId) {
+          const audioJob = await audioJobRepository.findById(scene.audioJobId.toString());
+          if (audioJob) {
+            scene.audioStatus = audioJob.status;
+            if (audioJob.audioUrl) {
+              scene.audioUrl = await storageService.getSignedUrlForStoredUrl(audioJob.audioUrl);
+            }
+          }
+        }
+        if (scene.mergeJobId) {
+          const mergeJob = await sceneMergeRepository.findById(scene.mergeJobId.toString());
+          if (mergeJob) {
+            scene.mergeStatus = mergeJob.status;
+            if (mergeJob.videoUrl) {
+              scene.mergeVideoUrl = await storageService.getSignedUrlForStoredUrl(mergeJob.videoUrl);
+            }
+          }
+        }
       }),
     );
+  }
+
+  /** Append storyVideoStatus/storyVideoUrl onto the story plain object for the API response */
+  async getStoryVideoInitialState(story: IStoryDocument): Promise<{
+    storyVideoJobId: string | null;
+    storyVideoStatus: string | null;
+    storyVideoUrl: string | null;
+    storyVideoProgress: number;
+  }> {
+    if (!story.storyVideoJobId) {
+      return { storyVideoJobId: null, storyVideoStatus: null, storyVideoUrl: null, storyVideoProgress: 0 };
+    }
+    const job = await storyVideoRepository.findById(story.storyVideoJobId);
+    if (!job) {
+      return { storyVideoJobId: story.storyVideoJobId, storyVideoStatus: null, storyVideoUrl: null, storyVideoProgress: 0 };
+    }
+    let storyVideoUrl: string | null = null;
+    if (job.videoUrl) {
+      storyVideoUrl = await storageService.getSignedUrlForStoredUrl(job.videoUrl);
+    }
+    return {
+      storyVideoJobId: job._id.toString(),
+      storyVideoStatus: job.status,
+      storyVideoUrl,
+      storyVideoProgress: job.progress,
+    };
   }
 
   async updateScenePrompt(
@@ -179,6 +252,14 @@ class StoryService {
       outputFormat: params.outputFormat || 'png',
     };
 
+    // Assign story-scoped identifier: {story-slug}-scene-{n}-image
+    const storySlug = slugify(story.title);
+    const imageIdBase = `${storySlug}-scene-${sceneIndex + 1}-image`;
+    generationParams.identifier = await resolveUniqueId(
+      imageIdBase,
+      (id) => imageJobRepository.findByIdentifier(id),
+    );
+
     // Enqueue the image generation job
     const { jobIds } = await imageService.enqueueJob(userId, generationParams, userRole, storyId, sceneIndex);
     const jobId = jobIds[0];
@@ -197,6 +278,289 @@ class StoryService {
     });
 
     return jobId;
+  }
+
+  async generateSceneAudio(
+    storyId: string,
+    sceneIndex: number,
+    userId: string,
+    userRole: string,
+    audioParams: AudioGenerationRequest,
+  ): Promise<{ jobId: string; identifier: string }> {
+    const story = await this.getStory(storyId, userId);
+
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(
+        `Scene index ${sceneIndex} not found`,
+        400,
+        'INVALID_SCENE_INDEX',
+      );
+    }
+
+    // Assign story-scoped identifier: {story-slug}-scene-{n}-audio
+    const storySlug = slugify(story.title);
+    audioParams.identifier = await resolveUniqueId(
+      `${storySlug}-scene-${sceneIndex + 1}-audio`,
+      (id) => audioJobRepository.findByIdentifier(id),
+    );
+
+    const result = await audioService.enqueueJob(userId, audioParams, userRole);
+
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      audioJobId: result.jobId as any,
+      audioStatus: 'queued',
+      audioUrl: null,
+    });
+
+    logger.info('Scene audio generation enqueued', {
+      storyId,
+      sceneIndex,
+      jobId: result.jobId,
+      identifier: result.identifier,
+      userId,
+    });
+
+    return { jobId: result.jobId, identifier: result.identifier };
+  }
+
+  async generateSceneMerge(
+    storyId: string,
+    sceneIndex: number,
+    userId: string,
+    effect: VideoEffect,
+  ): Promise<{ mergeJobId: string }> {
+    const story = await this.getStory(storyId, userId);
+
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(`Scene index ${sceneIndex} not found`, 400, 'INVALID_SCENE_INDEX');
+    }
+
+    // We need raw S3 URLs (not signed) to store in DB — fetch from source records
+    const imageJob = scene.imageJobId
+      ? await imageJobRepository.findById(scene.imageJobId.toString())
+      : null;
+    const audioJob = scene.audioJobId
+      ? await audioJobRepository.findById(scene.audioJobId.toString())
+      : null;
+
+    if (!imageJob?.imageUrl) {
+      throw new AppError('Scene image is not ready', 400, 'IMAGE_NOT_READY');
+    }
+    if (!audioJob?.audioUrl) {
+      throw new AppError('Scene audio is not ready', 400, 'AUDIO_NOT_READY');
+    }
+
+    // Assign story-scoped identifier: {story-slug}-scene-{n}-video
+    const mergeSlug = slugify(story.title);
+    const mergeIdentifier = await resolveUniqueId(
+      `${mergeSlug}-scene-${sceneIndex + 1}-video`,
+      (id) => sceneMergeRepository.findByIdentifier(id),
+    );
+
+    // Create the merge job record
+    const mergeJob = await sceneMergeRepository.create({
+      userId:     userId as any,
+      storyId:    storyId as any,
+      identifier: mergeIdentifier,
+      sceneIndex,
+      imageUrl:   imageJob.imageUrl,
+      audioUrl:   audioJob.audioUrl,
+      effect,
+      status:     'queued',
+      progress:   0,
+    } as any);
+
+    const mergeJobId = mergeJob._id.toString();
+
+    // Enqueue BullMQ job
+    const bullJob = await addMergeJob({
+      mergeJobId,
+      userId,
+      storyId,
+      sceneIndex,
+      imageUrl: imageJob.imageUrl,
+      audioUrl: audioJob.audioUrl,
+      effect,
+    });
+
+    await sceneMergeRepository.updateStatus(mergeJobId, { bullJobId: bullJob.id });
+
+    // Write mergeJobId back to scene subdoc
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      mergeJobId,
+      mergeStatus:   'queued',
+      mergeVideoUrl: null,
+    } as any);
+
+    logger.info('Scene merge enqueued', { mergeJobId, storyId, sceneIndex, effect, userId });
+
+    return { mergeJobId };
+  }
+
+  async getMergeJobStatus(mergeJobId: string, userId: string) {
+    const job = await sceneMergeRepository.findById(mergeJobId);
+    if (!job) throw new AppError('Merge job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+
+    let videoUrl: string | undefined;
+    if (job.videoUrl) {
+      videoUrl = await storageService.getSignedUrlForStoredUrl(job.videoUrl);
+    }
+
+    return {
+      mergeJobId: job._id.toString(),
+      status:      job.status,
+      progress:    job.progress,
+      videoUrl,
+      errorMessage: job.errorMessage,
+    };
+  }
+
+  async getMergeVideoStream(mergeJobId: string, userId: string) {
+    const job = await sceneMergeRepository.findById(mergeJobId);
+    if (!job) throw new AppError('Merge job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    if (!job.videoUrl) throw new AppError('Video not ready', 404, 'VIDEO_NOT_READY');
+
+    const stream = await storageService.getObjectStream(job.videoUrl);
+    const filename = `${job.identifier ?? `scene-${job.sceneIndex + 1}-merged`}.mp4`;
+    return { stream, filename };
+  }
+
+  async cancelSceneMerge(mergeJobId: string, userId: string): Promise<void> {
+    const job = await sceneMergeRepository.findById(mergeJobId);
+    if (!job) throw new AppError('Merge job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    if (job.status !== 'queued' && job.status !== 'processing') {
+      throw new AppError('Job is not cancellable', 400, 'NOT_CANCELLABLE');
+    }
+
+    await sceneMergeRepository.updateStatus(mergeJobId, { status: 'cancelled' });
+
+    if (job.bullJobId) {
+      await removeMergeJob(job.bullJobId).catch(() => { /* ignore if already active */ });
+    }
+
+    // Clear scene merge fields so user can re-merge
+    await storyRepository.updateScene(job.storyId.toString(), job.sceneIndex, {
+      mergeStatus: 'cancelled',
+    } as any);
+
+    logger.info('Scene merge job cancelled', { mergeJobId, userId });
+  }
+
+  async cancelStoryVideo(storyVideoJobId: string, userId: string): Promise<void> {
+    const job = await storyVideoRepository.findById(storyVideoJobId);
+    if (!job) throw new AppError('Story video job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    if (job.status !== 'queued' && job.status !== 'processing') {
+      throw new AppError('Job is not cancellable', 400, 'NOT_CANCELLABLE');
+    }
+
+    await storyVideoRepository.updateStatus(storyVideoJobId, { status: 'cancelled' });
+
+    if (job.bullJobId) {
+      await removeStoryVideoJob(job.bullJobId).catch(() => { /* ignore if already active */ });
+    }
+
+    logger.info('Story video job cancelled', { storyVideoJobId, userId });
+  }
+
+  async generateStoryVideo(
+    storyId: string,
+    userId: string,
+    transition: TransitionEffect,
+    transitionDuration: number,
+  ): Promise<{ storyVideoJobId: string }> {
+    const story = await this.getStory(storyId, userId);
+
+    const readyScenes = story.scenes.filter(
+      (s) => s.mergeStatus === 'done' && s.mergeVideoUrl,
+    );
+
+    if (readyScenes.length < 2) {
+      throw new AppError(
+        'At least 2 scenes with merged videos are required',
+        400,
+        'NOT_ENOUGH_SCENES',
+      );
+    }
+
+    // Assign story-scoped identifier: {story-slug}-video
+    const videoSlug = slugify(story.title);
+    const videoIdentifier = await resolveUniqueId(
+      `${videoSlug}-video`,
+      (id) => storyVideoRepository.findByIdentifier(id),
+    );
+
+    const storyVideoJob = await storyVideoRepository.create({
+      userId:             userId as any,
+      storyId:            storyId as any,
+      identifier:         videoIdentifier,
+      transition,
+      transitionDuration,
+      sceneCount:         readyScenes.length,
+      status:             'queued',
+      progress:           0,
+    } as any);
+
+    const storyVideoJobId = storyVideoJob._id.toString();
+
+    const bullJob = await addStoryVideoJob({
+      storyVideoJobId,
+      userId,
+      storyId,
+      transition,
+      transitionDuration,
+    });
+
+    await storyVideoRepository.updateStatus(storyVideoJobId, { bullJobId: bullJob.id });
+
+    // Write back to story so we can restore state on reload
+    await storyRepository.setStoryVideoJobId(storyId, storyVideoJobId);
+
+    logger.info('Story video job enqueued', {
+      storyVideoJobId,
+      storyId,
+      transition,
+      sceneCount: readyScenes.length,
+      userId,
+    });
+
+    return { storyVideoJobId };
+  }
+
+  async getStoryVideoStatus(storyVideoJobId: string, userId: string) {
+    const job = await storyVideoRepository.findById(storyVideoJobId);
+    if (!job) throw new AppError('Story video job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+
+    let videoUrl: string | undefined;
+    if (job.videoUrl) {
+      videoUrl = await storageService.getSignedUrlForStoredUrl(job.videoUrl);
+    }
+
+    return {
+      storyVideoJobId: job._id.toString(),
+      status:          job.status,
+      progress:        job.progress,
+      videoUrl,
+      sceneCount:      job.sceneCount,
+      errorMessage:    job.errorMessage,
+    };
+  }
+
+  async getStoryVideoStream(storyVideoJobId: string, userId: string) {
+    const job = await storyVideoRepository.findById(storyVideoJobId);
+    if (!job) throw new AppError('Story video job not found', 404, 'JOB_NOT_FOUND');
+    if (job.userId.toString() !== userId) throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    if (!job.videoUrl) throw new AppError('Video not ready', 404, 'VIDEO_NOT_READY');
+
+    const stream = await storageService.getObjectStream(job.videoUrl);
+    const filename = `${job.identifier ?? `story-${job.storyId}-video`}.mp4`;
+    return { stream, filename };
   }
 }
 

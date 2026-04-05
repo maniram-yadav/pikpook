@@ -8,6 +8,12 @@ export interface IScene {
   imageJobId: Types.ObjectId | null;
   imageUrl: string | null;
   status: 'pending' | 'generating' | 'done' | 'failed';
+  audioJobId: Types.ObjectId | null;
+  audioUrl: string | null;
+  audioStatus: string | null;
+  mergeJobId: string | null;
+  mergeVideoUrl: string | null;
+  mergeStatus: string | null;
 }
 
 export interface ICharacter {
@@ -29,6 +35,7 @@ export interface IStory {
   scenes: IScene[];
   characters: ICharacter[];
   imageConfig: IImageConfig;
+  storyVideoJobId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,6 +63,12 @@ const SceneSchema = new Schema<IScene>(
       enum: ['pending', 'generating', 'done', 'failed'],
       default: 'pending',
     },
+    audioJobId:    { type: Schema.Types.ObjectId, default: null },
+    audioUrl:      { type: String, default: null },
+    audioStatus:   { type: String, default: null },
+    mergeJobId:    { type: String, default: null },
+    mergeVideoUrl: { type: String, default: null },
+    mergeStatus:   { type: String, default: null },
   },
   { _id: false },
 );
@@ -72,6 +85,7 @@ const StorySchema = new Schema<IStoryDocument>(
     rawText: { type: String, required: true },
     scenes: { type: [SceneSchema], default: [] },
     characters: { type: [CharacterSchema], default: [] },
+    storyVideoJobId: { type: String, default: null },
     imageConfig: {
       type: new Schema<IImageConfig>(
         {
