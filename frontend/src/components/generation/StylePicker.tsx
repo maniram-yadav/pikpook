@@ -11,7 +11,9 @@ const styles = [
   { id: 'digital-art', label: 'Digital Art', color: 'from-violet-500 to-indigo-700' },
   { id: 'sketch', label: 'Sketch', color: 'from-gray-300 to-gray-500' },
   { id: '3d-render', label: '3D Render', color: 'from-teal-400 to-emerald-600' },
-  { id: 'pixel-art', label: 'Pixel Art', color: 'from-green-400 to-lime-600' },
+  { id: 'pixel-art',       label: 'Pixel Art',       color: 'from-green-400 to-lime-600' },
+  { id: 'graphite-sketch', label: 'Graphite Sketch',  color: 'from-zinc-400 to-zinc-700' },
+  { id: 'graphite-sketch-1', label: 'Graphite Sketch 1',  color: 'from-zinc-400 to-zinc-700' },
 ];
 
 interface StylePickerProps {
