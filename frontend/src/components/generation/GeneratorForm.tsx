@@ -100,6 +100,25 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
         )}
       />
 
+      {/* Optional identifier */}
+      <div>
+        <label className="block text-xs font-medium text-dark-300 mb-1">
+          Identifier <span className="text-dark-500">(optional — used as filename on download)</span>
+        </label>
+        <Controller
+          name="identifier"
+          control={control}
+          render={({ field }) => (
+            <input
+              {...field}
+              type="text"
+              placeholder="e.g. my-hero-portrait (auto-assigned if blank)"
+              className="w-full rounded-lg border border-dark-500 bg-dark-700 px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-primary-500 focus:outline-none"
+            />
+          )}
+        />
+      </div>
+
       <Controller
         name="model"
         control={control}

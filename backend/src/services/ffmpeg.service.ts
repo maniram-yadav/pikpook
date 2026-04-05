@@ -210,8 +210,12 @@ export async function concatenateVideos(opts: {
         '-movflags +faststart',
       ])
       .output(outputPath)
+      .on('start', (cmd) => {
+        logger.info('[FFMPEG CMD] concatenate', { cmd });
+      })
       .on('progress', (info) => {
-        if (onProgress && info.percent != null) {
+        // info.percent is NaN for complex filtergraphs — guard before passing upstream
+        if (onProgress && typeof info.percent === 'number' && !isNaN(info.percent)) {
           onProgress(Math.min(99, Math.round(info.percent)));
         }
       })
@@ -261,8 +265,11 @@ export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
           `-t ${duration}`,
         ])
         .output(outputPath)
+        .on('start', (cmd) => {
+          logger.info('[FFMPEG CMD] merge', { cmd });
+        })
         .on('progress', (info) => {
-          if (onProgress && info.percent != null) {
+          if (onProgress && typeof info.percent === 'number' && !isNaN(info.percent)) {
             onProgress(Math.min(99, Math.round(info.percent)));
           }
         })

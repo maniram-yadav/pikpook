@@ -27,6 +27,10 @@ export class ImageJobRepository extends BaseRepository<IImageJobDocument> {
     await this.model.findByIdAndUpdate(jobId, { $set: update }).exec();
   }
 
+  async findByIdentifier(identifier: string): Promise<IImageJobDocument | null> {
+    return this.model.findOne({ identifier }).exec();
+  }
+
   async findByBullJobId(bullJobId: string): Promise<IImageJobDocument | null> {
     return this.model.findOne({ bullJobId }).exec();
   }

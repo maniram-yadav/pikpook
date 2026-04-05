@@ -6,6 +6,10 @@ export class StoryVideoRepository extends BaseRepository<IStoryVideoDocument> {
     super(StoryVideo);
   }
 
+  async findByIdentifier(identifier: string): Promise<IStoryVideoDocument | null> {
+    return this.model.findOne({ identifier }).exec();
+  }
+
   async findByStoryId(storyId: string): Promise<IStoryVideoDocument[]> {
     return this.model.find({ storyId }).sort({ createdAt: -1 }).exec();
   }

@@ -6,6 +6,10 @@ export class SceneMergeRepository extends BaseRepository<ISceneMergeDocument> {
     super(SceneMerge);
   }
 
+  async findByIdentifier(identifier: string): Promise<ISceneMergeDocument | null> {
+    return this.model.findOne({ identifier }).exec();
+  }
+
   async updateStatus(
     jobId: string,
     update: Partial<{

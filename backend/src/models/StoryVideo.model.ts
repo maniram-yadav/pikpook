@@ -6,6 +6,7 @@ export interface IStoryVideoDocument extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   storyId: mongoose.Types.ObjectId;
+  identifier: string;
   transition: string;
   transitionDuration: number;
   sceneCount: number;
@@ -23,6 +24,7 @@ const StoryVideoSchema = new Schema<IStoryVideoDocument>(
   {
     userId:             { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     storyId:            { type: Schema.Types.ObjectId, ref: 'Story', required: true, index: true },
+    identifier:         { type: String, unique: true, sparse: true, index: true },
     transition:         { type: String, default: 'fade' },
     transitionDuration: { type: Number, default: 1 },
     sceneCount:         { type: Number, required: true },

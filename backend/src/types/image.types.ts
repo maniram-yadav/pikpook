@@ -1,6 +1,7 @@
 export interface ImageGenerationRequest {
   prompt: string;
   enhancedPrompt?: string;
+  identifier?: string;
   model: string;
   style: string;
   width: number;

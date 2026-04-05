@@ -19,6 +19,26 @@ import { PaginationOptions, PaginatedResult } from '../repositories/base.reposit
 
 const logger = createLogger('story-service');
 
+/** Convert a story title to a safe slug for use in identifiers */
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .substring(0, 35);
+}
+
+/** Resolve a unique identifier against a repository's findByIdentifier method */
+async function resolveUniqueId(
+  base: string,
+  exists: (id: string) => Promise<unknown>,
+): Promise<string> {
+  if (!await exists(base)) return base;
+  let counter = 2;
+  while (await exists(`${base}-${counter}`)) counter++;
+  return `${base}-${counter}`;
+}
+
 class StoryService {
   async createStory(
     userId: string,
@@ -232,6 +252,14 @@ class StoryService {
       outputFormat: params.outputFormat || 'png',
     };
 
+    // Assign story-scoped identifier: {story-slug}-scene-{n}-image
+    const storySlug = slugify(story.title);
+    const imageIdBase = `${storySlug}-scene-${sceneIndex + 1}-image`;
+    generationParams.identifier = await resolveUniqueId(
+      imageIdBase,
+      (id) => imageJobRepository.findByIdentifier(id),
+    );
+
     // Enqueue the image generation job
     const { jobIds } = await imageService.enqueueJob(userId, generationParams, userRole, storyId, sceneIndex);
     const jobId = jobIds[0];
@@ -269,6 +297,13 @@ class StoryService {
         'INVALID_SCENE_INDEX',
       );
     }
+
+    // Assign story-scoped identifier: {story-slug}-scene-{n}-audio
+    const storySlug = slugify(story.title);
+    audioParams.identifier = await resolveUniqueId(
+      `${storySlug}-scene-${sceneIndex + 1}-audio`,
+      (id) => audioJobRepository.findByIdentifier(id),
+    );
 
     const result = await audioService.enqueueJob(userId, audioParams, userRole);
 
@@ -317,10 +352,18 @@ class StoryService {
       throw new AppError('Scene audio is not ready', 400, 'AUDIO_NOT_READY');
     }
 
+    // Assign story-scoped identifier: {story-slug}-scene-{n}-video
+    const mergeSlug = slugify(story.title);
+    const mergeIdentifier = await resolveUniqueId(
+      `${mergeSlug}-scene-${sceneIndex + 1}-video`,
+      (id) => sceneMergeRepository.findByIdentifier(id),
+    );
+
     // Create the merge job record
     const mergeJob = await sceneMergeRepository.create({
       userId:     userId as any,
       storyId:    storyId as any,
+      identifier: mergeIdentifier,
       sceneIndex,
       imageUrl:   imageJob.imageUrl,
       audioUrl:   audioJob.audioUrl,
@@ -382,7 +425,7 @@ class StoryService {
     if (!job.videoUrl) throw new AppError('Video not ready', 404, 'VIDEO_NOT_READY');
 
     const stream = await storageService.getObjectStream(job.videoUrl);
-    const filename = `scene-${job.sceneIndex + 1}-merged.mp4`;
+    const filename = `${job.identifier ?? `scene-${job.sceneIndex + 1}-merged`}.mp4`;
     return { stream, filename };
   }
 
@@ -445,9 +488,17 @@ class StoryService {
       );
     }
 
+    // Assign story-scoped identifier: {story-slug}-video
+    const videoSlug = slugify(story.title);
+    const videoIdentifier = await resolveUniqueId(
+      `${videoSlug}-video`,
+      (id) => storyVideoRepository.findByIdentifier(id),
+    );
+
     const storyVideoJob = await storyVideoRepository.create({
       userId:             userId as any,
       storyId:            storyId as any,
+      identifier:         videoIdentifier,
       transition,
       transitionDuration,
       sceneCount:         readyScenes.length,
@@ -508,7 +559,7 @@ class StoryService {
     if (!job.videoUrl) throw new AppError('Video not ready', 404, 'VIDEO_NOT_READY');
 
     const stream = await storageService.getObjectStream(job.videoUrl);
-    const filename = `story-${job.storyId}-full-video.mp4`;
+    const filename = `${job.identifier ?? `story-${job.storyId}-video`}.mp4`;
     return { stream, filename };
   }
 }

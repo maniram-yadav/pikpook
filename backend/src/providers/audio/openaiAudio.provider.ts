@@ -23,8 +23,8 @@ export class OpenAIAudioProvider implements IAudioProvider {
   }
 
   async generateAudio(request: AudioGenerationRequest): Promise<AudioResult> {
-    const prefix = EMOTION_PREFIXES[request.emotion ?? 'neutral'] ?? '';
-    const input = prefix ? `${prefix}${request.text}` : request.text;
+    // const prefix = EMOTION_PREFIXES[request.emotion ?? 'neutral'] ?? '';
+    const input = request.text;
 
     logger.info('OpenAI TTS request', { model: request.model, voice: request.voiceId, speed: request.speed });
 

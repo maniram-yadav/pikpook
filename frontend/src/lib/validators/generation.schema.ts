@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const generationSchema = z.object({
   prompt: z.string().min(1, 'Prompt is required').max(2000, 'Prompt must be 2000 characters or less'),
+  identifier: z.string().max(60).optional(),
   model: z.string().min(1, 'Model is required'),
   style: z.string().optional(),
   width: z.number().min(256).max(2048).default(1024),

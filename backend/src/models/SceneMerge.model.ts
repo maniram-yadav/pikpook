@@ -7,6 +7,7 @@ export interface ISceneMergeDocument extends Document {
   _id: Types.ObjectId;
   userId: Types.ObjectId;
   storyId: Types.ObjectId;
+  identifier: string;
   sceneIndex: number;
   imageUrl: string;    // raw S3 URL (not signed)
   audioUrl: string;    // raw S3 URL (not signed)
@@ -25,6 +26,7 @@ const SceneMergeSchema = new Schema<ISceneMergeDocument>(
   {
     userId:       { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     storyId:      { type: Schema.Types.ObjectId, ref: 'Story', required: true, index: true },
+    identifier:   { type: String, unique: true, sparse: true, index: true },
     sceneIndex:   { type: Number, required: true },
     imageUrl:     { type: String, required: true },
     audioUrl:     { type: String, required: true },

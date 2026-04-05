@@ -110,7 +110,8 @@ const downloadImage = asyncHandler(async (req: Request, res: Response) => {
   const ext = job.format ?? 'png';
   const mime = ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png';
 
-  res.setHeader('Content-Disposition', `attachment; filename="image-${job._id}.${ext}"`);
+  const name = job.identifier ?? job._id.toString();
+  res.setHeader('Content-Disposition', `attachment; filename="${name}.${ext}"`);
   res.setHeader('Content-Type', mime);
   stream.pipe(res);
 });

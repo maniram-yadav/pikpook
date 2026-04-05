@@ -68,17 +68,32 @@ async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
     const outputPath = path.join(os.tmpdir(), `story-${storyVideoJobId}.mp4`);
 
     try {
-      await concatenateVideos({
-        videoPaths: tempFiles,
-        transition,
-        transitionDuration,
-        outputPath,
-        onProgress: async (pct) => {
-          const scaled = Math.round(45 + pct * 0.45); // 45%–90%
-          await storyVideoRepository.updateStatus(storyVideoJobId, { progress: scaled });
-          await job.updateProgress(scaled);
-        },
-      });
+      // FFmpeg complex filtergraph doesn't report percent — drive a time-based heartbeat
+      let ffmpegProgress = 45;
+      const heartbeat = setInterval(async () => {
+        if (ffmpegProgress < 88) {
+          ffmpegProgress = Math.min(88, ffmpegProgress + 3);
+          await storyVideoRepository.updateStatus(storyVideoJobId, { progress: ffmpegProgress }).catch(() => {});
+          await job.updateProgress(ffmpegProgress).catch(() => {});
+        }
+      }, 3000);
+
+      try {
+        await concatenateVideos({
+          videoPaths: tempFiles,
+          transition,
+          transitionDuration,
+          outputPath,
+          onProgress: async (pct) => {
+            const scaled = Math.round(45 + pct * 0.45); // 45%–90% if percent is available
+            ffmpegProgress = scaled;
+            await storyVideoRepository.updateStatus(storyVideoJobId, { progress: scaled }).catch(() => {});
+            await job.updateProgress(scaled).catch(() => {});
+          },
+        });
+      } finally {
+        clearInterval(heartbeat);
+      }
 
       await storyVideoRepository.updateStatus(storyVideoJobId, { progress: 92 });
       await job.updateProgress(92);
