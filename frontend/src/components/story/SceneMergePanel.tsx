@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Film, Download, Play, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/utils/cn';
+import { formatDuration } from '@/utils/formatDuration';
+import { POLL_INTERVAL_MS } from '@/lib/config';
 import apiClient from '@/lib/apiClient';
 
 export type VideoEffect =
@@ -33,7 +35,6 @@ const EFFECTS: { value: VideoEffect; label: string; desc: string }[] = [
   { value: 'none',       label: 'Static',       desc: 'No motion effect' },
 ];
 
-const POLL_INTERVAL = 2500;
 
 interface SceneMergePanelProps {
   storyId: string;
@@ -64,6 +65,8 @@ export default function SceneMergePanel({
   const [downloading, setDownloading] = useState(false);
   const [cancelling, setCancelling]   = useState(false);
   const [showEffects, setShowEffects] = useState(false);
+  const [videoDuration, setVideoDuration] = useState<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const isActive = status === 'queued' || status === 'processing';
 
@@ -83,7 +86,7 @@ export default function SceneMergePanel({
           }
         }
       } catch { /* ignore */ }
-    }, POLL_INTERVAL);
+    }, POLL_INTERVAL_MS);
 
     return () => clearInterval(id);
   }, [mergeJobId, isActive]);
@@ -155,7 +158,24 @@ export default function SceneMergePanel({
               {status}
             </Badge>
           )}
+          {status === 'done' && videoDuration != null && (
+            <span className="text-[10px] text-dark-400 font-normal">
+              {formatDuration(videoDuration)}
+            </span>
+          )}
         </p>
+        {/* Hidden video to probe duration */}
+        {videoUrl && (
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            preload="metadata"
+            className="hidden"
+            onLoadedMetadata={() => {
+              if (videoRef.current) setVideoDuration(videoRef.current.duration);
+            }}
+          />
+        )}
 
         {!imageReady || !audioReady ? (
           <p className="text-[10px] text-dark-500">

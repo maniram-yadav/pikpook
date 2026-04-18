@@ -16,12 +16,18 @@ const logger = createLogger('story-video-worker');
 
 const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
 
-async function downloadToTemp(url: string, ext: string): Promise<string> {
+async function downloadToTemp(url: string, ext: string, onDownloadProgress?: (progress: number) => void): Promise<string> {
   const dest = path.join(
     os.tmpdir(),
     `svid-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`,
   );
-  const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 120000 });
+  const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 120000, 
+    onDownloadProgress: (progressEvent) => {
+    if (onDownloadProgress) {
+      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+      onDownloadProgress(pct);
+    }}
+  });
   fs.writeFileSync(dest, Buffer.from(response.data));
   return dest;
 }
@@ -31,7 +37,7 @@ async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
 
   await storyVideoRepository.updateStatus(storyVideoJobId, { status: 'processing', progress: 5 });
   await job.updateProgress(5);
-
+  logger.info('Started processing story video job', { storyVideoJobId, storyId, userId });
   // Fetch story to get all scene mergeVideoUrls
   const story = await storyRepository.findById(storyId);
   if (!story) throw new Error(`Story ${storyId} not found`);
@@ -56,8 +62,26 @@ async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
     const progressPerDownload = 40 / sceneVideoUrls.length;
     for (let i = 0; i < sceneVideoUrls.length; i++) {
       const signedUrl = await storageService.getSignedUrlForStoredUrl(sceneVideoUrls[i]);
-      const tmpPath = await downloadToTemp(signedUrl, 'mp4');
+      logger.info('Downloading scene video', { url: sceneVideoUrls[i], signedUrl });
+      // register a logger whcih logs continusly the download progress of the video, since some videos can be large and take a while to download
+      const onDownloadProgress = (progressEvent: any) => {
+        const pct = Math.round((progressEvent.loaded / progressEvent.total) * progressPerDownload);
+        const overallPct = 5 + i * progressPerDownload + pct;
+        job.updateProgress(overallPct).catch(() => {});
+        storyVideoRepository.updateStatus(storyVideoJobId, { progress: overallPct }).catch(() => {});
+      };
+
+      // const response = await axios.get(signedUrl, {
+      //   responseType: 'arraybuffer',
+      //   timeout: 120000,
+      //   onDownloadProgress,
+      // });
+      const ext = path.extname(sceneVideoUrls[i]).slice(1) || 'mp4';
+      // pass onDownloadProgress to downloadToTemp via axios config and emit progress events from there since downloadToTemp is where the actual download happens
+
+      const tmpPath = await downloadToTemp(signedUrl, ext,onDownloadProgress);
       tempFiles.push(tmpPath);
+      logger.info('Downloaded scene video', { url: sceneVideoUrls[i], tempPath: tmpPath });
       const dlProgress = Math.round(5 + (i + 1) * progressPerDownload);
       await storyVideoRepository.updateStatus(storyVideoJobId, { progress: dlProgress });
       await job.updateProgress(dlProgress);

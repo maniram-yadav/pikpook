@@ -10,7 +10,7 @@ interface SizeSelectorProps {
 }
 
 export default function SizeSelector({ width, height, onChange }: SizeSelectorProps) {
-  const selected = presetSizes.find((s) => s.width === width && s.height === height);
+  const selected = presetSizes.find((s) => s.width === Number(width) && s.height === Number(height));
 
   return (
     <div>
@@ -24,7 +24,7 @@ export default function SizeSelector({ width, height, onChange }: SizeSelectorPr
             className={cn(
               'rounded-lg px-3 py-2 text-xs font-medium border transition-colors',
               selected?.name === size.name
-                ? 'border-primary-500 bg-primary-600/10 text-primary-400'
+                ? 'border-primary-500 bg-primary-600/30 text-primary-300 ring-1 ring-primary-500'
                 : 'border-dark-500 text-dark-200 hover:border-dark-300',
             )}
           >

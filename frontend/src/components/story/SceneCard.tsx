@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause, X } from 'lucide-react';
+import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause, X, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -9,6 +9,8 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import SceneAudioModal from './SceneAudioModal';
 import SceneMergePanel from './SceneMergePanel';
 import apiClient from '@/lib/apiClient';
+import { formatDuration } from '@/utils/formatDuration';
+import { POLL_INTERVAL_MS } from '@/lib/config';
 
 export interface Scene {
   sceneIndex: number;
@@ -16,6 +18,7 @@ export interface Scene {
   description: string;
   imagePrompt: string;
   imageUrl?: string;
+  images?: string[];
   status: 'pending' | 'generating' | 'done' | 'failed';
   progress?: number;
   // audio
@@ -35,13 +38,23 @@ interface SceneCardProps {
   onGenerate: () => void;
   onCancelGenerate?: () => void;
   onDescriptionChange?: (description: string) => void;
+  onImageDeleted?: (imageIndex: number) => void;
 }
 
-const POLL_INTERVAL = 2500;
 
-export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, onCancelGenerate, onDescriptionChange }: SceneCardProps) {
+export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, onCancelGenerate, onDescriptionChange, onImageDeleted }: SceneCardProps) {
   const [editing, setEditing]           = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
+
+  // Carousel state
+  const images = scene.images ?? (scene.imageUrl ? [scene.imageUrl] : []);
+  const [carouselIndex, setCarouselIndex] = useState(() => Math.max(0, (scene.images?.length ?? 1) - 1));
+  const [deletingImage, setDeletingImage] = useState(false);
+
+  // Keep carousel pointing at last image when new images arrive
+  useEffect(() => {
+    if (images.length > 0) setCarouselIndex(images.length - 1);
+  }, [images.length]);
 
   // Local audio state
   const [audioJobId, setAudioJobId]     = useState<string | null>(scene.audioJobId ?? null);
@@ -50,22 +63,26 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
   const [audioProgress, setAudioProgress] = useState(0);
 
   const audioRef              = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying]         = useState(false);
+  const [audioDuration, setAudioDuration] = useState<number | null>(null);
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    const onPlay  = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
-    const onEnded = () => setPlaying(false);
-    el.addEventListener('play',  onPlay);
-    el.addEventListener('pause', onPause);
-    el.addEventListener('ended', onEnded);
+    const onPlay     = () => setPlaying(true);
+    const onPause    = () => setPlaying(false);
+    const onEnded    = () => setPlaying(false);
+    const onMetadata = () => setAudioDuration(el.duration);
+    el.addEventListener('play',             onPlay);
+    el.addEventListener('pause',            onPause);
+    el.addEventListener('ended',            onEnded);
+    el.addEventListener('loadedmetadata',   onMetadata);
     return () => {
-      el.removeEventListener('play',  onPlay);
-      el.removeEventListener('pause', onPause);
-      el.removeEventListener('ended', onEnded);
+      el.removeEventListener('play',            onPlay);
+      el.removeEventListener('pause',           onPause);
+      el.removeEventListener('ended',           onEnded);
+      el.removeEventListener('loadedmetadata',  onMetadata);
     };
   }, []);
 
@@ -82,7 +99,7 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
           if (job.status === 'done' && job.audioUrl) setAudioUrl(job.audioUrl);
         }
       } catch { /* ignore */ }
-    }, POLL_INTERVAL);
+    }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
   }, [audioJobId, audioStatus]);
 
@@ -118,6 +135,16 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
     }
   };
 
+  const handleDeleteImage = async () => {
+    if (!storyId || deletingImage) return;
+    setDeletingImage(true);
+    try {
+      await apiClient.delete(`/api/story/${storyId}/scenes/${scene.sceneIndex}/images/${carouselIndex}`);
+      onImageDeleted?.(carouselIndex);
+    } catch { /* ignore — parent will refresh on next poll */ }
+    finally { setDeletingImage(false); }
+  };
+
   const isAudioActive = audioStatus === 'queued' || audioStatus === 'processing';
   const imageReady    = scene.status === 'done' && !!scene.imageUrl;
   const audioReady    = audioStatus === 'done';
@@ -125,14 +152,57 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
   return (
     <>
       <Card className="overflow-hidden">
-        {/* Image section */}
+        {/* Image / carousel section */}
         <div className="relative w-full aspect-video bg-dark-700">
-          {scene.status === 'done' && scene.imageUrl ? (
+          {images.length > 0 ? (
             <>
-              <img src={scene.imageUrl} alt={scene.title} className="w-full h-full object-cover" />
+              <img
+                src={images[carouselIndex]}
+                alt={`${scene.title} – ${carouselIndex + 1} of ${images.length}`}
+                className="w-full h-full object-cover"
+              />
+
+              {/* Scene label */}
               <span className="absolute top-2 left-2 bg-black/60 text-white text-xs font-bold px-2 py-0.5 rounded">
                 Scene {scene.sceneIndex + 1}
               </span>
+
+              {/* Counter */}
+              {images.length > 1 && (
+                <span className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded">
+                  {carouselIndex + 1} / {images.length}
+                </span>
+              )}
+
+              {/* Prev / Next arrows */}
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setCarouselIndex((i) => (i - 1 + images.length) % images.length)}
+                    className="absolute left-1 top-1/2 -translate-y-1/2 p-1 rounded-full bg-black/50 hover:bg-black/80 transition-colors"
+                  >
+                    <ChevronLeft className="h-4 w-4 text-white" />
+                  </button>
+                  <button
+                    onClick={() => setCarouselIndex((i) => (i + 1) % images.length)}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded-full bg-black/50 hover:bg-black/80 transition-colors"
+                  >
+                    <ChevronRight className="h-4 w-4 text-white" />
+                  </button>
+                </>
+              )}
+
+              {/* Delete current image button */}
+              {storyId && images.length > 0 && (
+                <button
+                  onClick={handleDeleteImage}
+                  disabled={deletingImage}
+                  className="absolute bottom-2 right-2 p-1.5 rounded-full bg-red-600/80 hover:bg-red-600 transition-colors disabled:opacity-50"
+                  title="Delete this image"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-white" />
+                </button>
+              )}
             </>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-dark-500">
@@ -231,6 +301,11 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
               >
                 {audioStatus}
               </Badge>
+              {audioStatus === 'done' && audioDuration != null && (
+                <span className="text-[10px] text-dark-400 font-normal">
+                  {formatDuration(audioDuration)}
+                </span>
+              )}
             </p>
 
             {isAudioActive && (

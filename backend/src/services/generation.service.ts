@@ -93,12 +93,9 @@ class GenerationService {
         await tokenService.confirmDeduction(data.userId, data.tokenCost);
       }
 
-      // 8b. Write imageUrl back to the story scene if this job belongs to one
+      // 8b. Push the generated image onto the story scene's image history
       if (data.storyId && data.sceneIndex !== undefined) {
-        await storyRepository.updateScene(data.storyId, data.sceneIndex, {
-          imageUrl,
-          status: 'done',
-        });
+        await storyRepository.pushSceneImage(data.storyId, data.sceneIndex, imageUrl);
       }
 
       // 9. Emit done event and report 100%

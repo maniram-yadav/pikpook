@@ -231,6 +231,127 @@ export async function concatenateVideos(opts: {
   });
 }
 
+interface MultiMergeOptions {
+  imageUrls: string[];  // signed HTTP URLs — rendered in order
+  audioUrl: string;
+  effect: VideoEffect;
+  outputPath: string;
+  onProgress?: (pct: number) => void;
+}
+
+/**
+ * Render a single still image to a silent MP4 clip of the given duration.
+ * Uses the same video effect as the single-image path.
+ */
+async function renderStillToClip(opts: {
+  imagePath: string;
+  duration: number;
+  effect: VideoEffect;
+  outputPath: string;
+}): Promise<void> {
+  const { imagePath, duration, effect, outputPath } = opts;
+  const vf = buildVideoFilter(effect, duration);
+  return new Promise<void>((resolve, reject) => {
+    ffmpeg()
+      .input(imagePath)
+      .inputOptions(['-loop 1'])
+      .outputOptions([
+        `-vf ${vf},setsar=1`,
+        '-c:v libx264',
+        '-preset fast',
+        '-crf 22',
+        '-pix_fmt yuv420p',
+        '-r 25',
+        '-an',
+        `-t ${duration.toFixed(3)}`,
+      ])
+      .output(outputPath)
+      .on('start', (c) => logger.info('[FFMPEG CMD] still-to-clip', { cmd: c }))
+      .on('end', () => resolve())
+      .on('error', reject)
+      .run();
+  });
+}
+
+/**
+ * Merge multiple images with a single audio track. Each image gets an equal
+ * share of the total audio duration. Approach: render each image to a silent
+ * clip first, then concat all clips and mux in the audio. This is more
+ * reliable than a single complex filtergraph when zoompan/concat interact.
+ */
+export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<void> {
+  const { imageUrls, audioUrl, effect, outputPath, onProgress } = opts;
+
+  if (imageUrls.length === 0) throw new Error('At least one image is required');
+  if (imageUrls.length === 1) {
+    return mergeImageAndAudio({ imageUrl: imageUrls[0], audioUrl, effect, outputPath, onProgress });
+  }
+
+  logger.info('Downloading assets for multi-image merge', { imageCount: imageUrls.length, effect });
+  const imagePaths = await Promise.all(imageUrls.map((u) => downloadToTemp(u, 'jpg')));
+  const audioPath  = await downloadToTemp(audioUrl, 'mp3');
+  const clipPaths: string[] = [];
+
+  try {
+    const totalDuration = await getAudioDuration(audioPath);
+    const perImage = totalDuration / imageUrls.length;
+    logger.info('Multi-image merge timing', { totalDuration, perImage, imageCount: imageUrls.length });
+
+    // Pass 1 — render each image to a silent clip
+    for (let i = 0; i < imagePaths.length; i++) {
+      const clipPath = path.join(
+        os.tmpdir(),
+        `clip-${Date.now()}-${Math.random().toString(36).slice(2)}-${i}.mp4`,
+      );
+      await renderStillToClip({ imagePath: imagePaths[i], duration: perImage, effect, outputPath: clipPath });
+      clipPaths.push(clipPath);
+      // Spread 5 % → 65 % across per-clip rendering
+      onProgress?.(Math.round(5 + ((i + 1) / imagePaths.length) * 60));
+    }
+
+    // Pass 2 — concat all clips and mux audio
+    await new Promise<void>((resolve, reject) => {
+      const cmd = ffmpeg();
+      clipPaths.forEach((p) => cmd.input(p));
+      cmd.input(audioPath);
+
+      const n = clipPaths.length;
+      const concatInputs = clipPaths.map((_, i) => `[${i}:v]`).join('');
+      const filterComplex = `${concatInputs}concat=n=${n}:v=1:a=0[vout]`;
+
+      cmd
+        .complexFilter(filterComplex)
+        .outputOptions([
+          '-map [vout]',
+          `-map ${n}:a`,
+          '-c:v libx264',
+          '-preset fast',
+          '-crf 22',
+          '-c:a aac',
+          '-b:a 192k',
+          '-pix_fmt yuv420p',
+          '-movflags +faststart',
+          `-t ${totalDuration.toFixed(3)}`,
+        ])
+        .output(outputPath)
+        .on('start', (c) => logger.info('[FFMPEG CMD] multi-merge concat+audio', { cmd: c }))
+        .on('progress', (info) => {
+          if (onProgress && typeof info.percent === 'number' && !isNaN(info.percent)) {
+            // Map ffmpeg 0–100 % into 65 %–95 % range
+            onProgress(Math.round(65 + (info.percent / 100) * 30));
+          }
+        })
+        .on('end', () => { logger.info('FFmpeg multi-image merge complete', { outputPath }); resolve(); })
+        .on('error', (err) => { logger.error('FFmpeg multi-image merge error', { error: err.message }); reject(err); })
+        .run();
+    });
+  } finally {
+    for (const f of [...imagePaths, ...clipPaths, audioPath]) {
+      try { fs.unlinkSync(f); } catch { /* ignore */ }
+    }
+  }
+}
+
 export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
   const { imageUrl, audioUrl, effect, outputPath, onProgress } = opts;
 

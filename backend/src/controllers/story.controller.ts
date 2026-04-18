@@ -70,6 +70,17 @@ const deleteStory = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json({ success: true });
 });
 
+const deleteSceneImage = asyncHandler(async (req: Request, res: Response) => {
+  const { storyId, sceneIndex, imageIndex } = req.params;
+  const data = await storyService.deleteSceneImage(
+    storyId,
+    parseInt(sceneIndex, 10),
+    parseInt(imageIndex, 10),
+    req.user!.id,
+  );
+  res.status(200).json({ success: true, data });
+});
+
 const cancelSceneImage = asyncHandler(async (req: Request, res: Response) => {
   const { storyId, sceneIndex } = req.params;
   await storyService.cancelSceneImage(
@@ -167,6 +178,7 @@ const downloadStoryVideo = asyncHandler(async (req: Request, res: Response) => {
 
 export {
   getMyStories, analyse, getStory, updateScenePrompt, generateScene, cancelSceneImage,
+  deleteSceneImage,
   updateImageConfig, generateSceneAudio, mergeScene, getMergeStatus, downloadMergeVideo,
   cancelSceneMerge,
   generateStoryVideo, getStoryVideoStatus, downloadStoryVideo, cancelStoryVideo,
