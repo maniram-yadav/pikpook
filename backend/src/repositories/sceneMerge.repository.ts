@@ -10,6 +10,15 @@ export class SceneMergeRepository extends BaseRepository<ISceneMergeDocument> {
     return this.model.findOne({ identifier }).exec();
   }
 
+  async findByStoryId(storyId: string): Promise<ISceneMergeDocument[]> {
+    return this.model.find({ storyId } as any).exec();
+  }
+
+  async deleteByStoryId(storyId: string): Promise<number> {
+    const result = await this.model.deleteMany({ storyId } as any).exec();
+    return result.deletedCount ?? 0;
+  }
+
   async updateStatus(
     jobId: string,
     update: Partial<{

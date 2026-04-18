@@ -18,3 +18,8 @@ export const audioQueue = new Queue<AudioJobData>('audio-generation', {
 export async function addAudioJob(data: AudioJobData): Promise<Job<AudioJobData>> {
   return audioQueue.add('generate', data);
 }
+
+export async function removeAudioJob(bullJobId: string): Promise<void> {
+  const job = await audioQueue.getJob(bullJobId);
+  if (job) await job.remove().catch(() => { /* already active/completed */ });
+}

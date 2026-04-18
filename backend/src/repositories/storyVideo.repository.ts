@@ -14,6 +14,11 @@ export class StoryVideoRepository extends BaseRepository<IStoryVideoDocument> {
     return this.model.find({ storyId }).sort({ createdAt: -1 }).exec();
   }
 
+  async deleteByStoryId(storyId: string): Promise<number> {
+    const result = await this.model.deleteMany({ storyId } as any).exec();
+    return result.deletedCount ?? 0;
+  }
+
   async updateStatus(
     jobId: string,
     update: Partial<{

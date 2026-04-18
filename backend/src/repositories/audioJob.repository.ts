@@ -2,6 +2,7 @@ import AudioJob, { IAudioJobDocument } from '../models/AudioJob.model';
 import { BaseRepository, PaginationOptions, PaginatedResult } from './base.repository';
 import { AudioStatus } from '../types/audio.types';
 
+// @ts-expect-error IAudioJobDocument.model conflicts with Document.model - known Mongoose limitation
 export class AudioJobRepository extends BaseRepository<IAudioJobDocument> {
   constructor() {
     super(AudioJob);
@@ -26,6 +27,17 @@ export class AudioJobRepository extends BaseRepository<IAudioJobDocument> {
 
   async findByIdentifier(identifier: string): Promise<IAudioJobDocument | null> {
     return this.model.findOne({ identifier }).exec();
+  }
+
+  async findByIds(ids: string[]): Promise<IAudioJobDocument[]> {
+    if (ids.length === 0) return [];
+    return this.model.find({ _id: { $in: ids } } as any).exec();
+  }
+
+  async deleteByIds(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const result = await this.model.deleteMany({ _id: { $in: ids } } as any).exec();
+    return result.deletedCount ?? 0;
   }
 
   async searchByIdentifier(
