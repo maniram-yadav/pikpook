@@ -21,7 +21,7 @@ async function downloadToTemp(url: string, ext: string, onDownloadProgress?: (pr
     os.tmpdir(),
     `svid-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`,
   );
-  const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 120000, 
+  const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 180000, 
     onDownloadProgress: (progressEvent) => {
     if (onDownloadProgress) {
       const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100);
@@ -68,17 +68,12 @@ async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
         const pct = Math.round((progressEvent.loaded / progressEvent.total) * progressPerDownload);
         const overallPct = 5 + i * progressPerDownload + pct;
         job.updateProgress(overallPct).catch(() => {});
+        logger.info("still downloading video")
         storyVideoRepository.updateStatus(storyVideoJobId, { progress: overallPct }).catch(() => {});
       };
 
-      // const response = await axios.get(signedUrl, {
-      //   responseType: 'arraybuffer',
-      //   timeout: 120000,
-      //   onDownloadProgress,
-      // });
+     
       const ext = path.extname(sceneVideoUrls[i]).slice(1) || 'mp4';
-      // pass onDownloadProgress to downloadToTemp via axios config and emit progress events from there since downloadToTemp is where the actual download happens
-
       const tmpPath = await downloadToTemp(signedUrl, ext,onDownloadProgress);
       tempFiles.push(tmpPath);
       logger.info('Downloaded scene video', { url: sceneVideoUrls[i], tempPath: tmpPath });
