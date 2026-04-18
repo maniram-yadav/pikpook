@@ -76,7 +76,6 @@ class ImageService {
           userId,
           tokenCost: costPerImage,
           isAdminJob: isAdmin,
-          jobType: params.enhancedPrompt ? 'text2image' : 'text2image',
           storyId,
           sceneIndex,
         };
@@ -89,7 +88,7 @@ class ImageService {
           userId: userId as any,
           identifier,
           status: 'queued',
-          jobType: jobData.jobType,
+          jobType: jobData.jobType ? jobData.jobType : 'text2image' as 'text2image',
           prompt: params.prompt,
           enhancedPrompt: params.enhancedPrompt ?? null,
           model: params.model,

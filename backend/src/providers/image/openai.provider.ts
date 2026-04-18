@@ -217,43 +217,45 @@ export class OpenAIImageProvider implements IImageProvider {
       const prompt = buildStylePrompt(params.style, params.strength, params.prompt, params.negativePrompt);
       logger.info('Built style prompt', { prompt });
 
-      const mappedSize = this.mapSize(params.width, params.height) as '256x256' | '512x512' | '1024x1024';
+      const mappedSize = this.mapEditSize(params.width, params.height);
       logger.debug('Sending request to OpenAI images.edit', {
-        model: 'dall-e-2',
+        model: 'gpt-image-1',
         size: mappedSize,
         promptLength: prompt.length,
       });
 
       const response = await this.client.images.edit({
-        model: 'dall-e-2',
+        model: 'gpt-image-1',
         image: imageFile,
         prompt,
         n: 1,
         size: mappedSize,
-        response_format: 'url',
       });
 
       logger.debug('OpenAI images.edit response received', {
         resultCount: response.data?.length ?? 0,
       });
 
-      const imageUrl = response.data?.[0]?.url;
-      if (!imageUrl) {
-        logger.error('No image URL in OpenAI style transfer response', { response: JSON.stringify(response) });
-        throw new Error('No image URL returned from OpenAI style transfer');
+      const item = response.data?.[0];
+      if (!item) {
+        logger.error('No data in OpenAI style transfer response');
+        throw new Error('No image returned from OpenAI style transfer');
       }
 
-      logger.info('Style transfer image URL received', { imageUrl });
+      let buffer: Buffer;
+      let imageUrl: string;
 
-      logger.debug('Downloading styled image from OpenAI URL');
-      const buffer = await this.downloadImage(imageUrl);
-      logger.debug('Styled image downloaded', { bytes: buffer.byteLength });
+      if (item.b64_json) {
+        buffer = Buffer.from(item.b64_json, 'base64');
+        imageUrl = `data:image/png;base64,${item.b64_json}`;
+      } else if (item.url) {
+        imageUrl = item.url;
+        buffer = await this.downloadImage(imageUrl);
+      } else {
+        throw new Error('No image URL or base64 in OpenAI style transfer response');
+      }
 
-      logger.info('Style transfer completed successfully', {
-        style: params.style,
-        strength: params.strength,
-        imageUrl,
-      });
+      logger.info('Style transfer completed successfully', { style: params.style, strength: params.strength });
 
       return { imageUrl, buffer };
     } catch (error: unknown) {
@@ -274,6 +276,12 @@ export class OpenAIImageProvider implements IImageProvider {
 
   supportedStyles(): string[] {
     return ['vivid', 'natural'];
+  }
+
+  private mapEditSize(width: number, height: number): '1024x1024' | '1024x1536' | '1536x1024' {
+    if (width > height) return '1536x1024';
+    if (height > width) return '1024x1536';
+    return '1024x1024';
   }
 
   private mapSize(width: number, height: number): '1024x1024' | '1024x1792' | '1792x1024' {

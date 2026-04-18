@@ -6,6 +6,7 @@ export interface ImageGenerationRequest {
   style: string;
   width: number;
   height: number;
+  jobType: 'text2image' | 'style-transfer';
   format: 'png' | 'jpeg' | 'webp';
   steps: number;
   cfgScale: number;

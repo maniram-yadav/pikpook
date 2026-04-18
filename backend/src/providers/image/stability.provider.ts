@@ -125,7 +125,7 @@ export class StabilityProvider implements IImageProvider {
         {
           text_prompts: textPrompts,
           init_image: initImageBase64,
-          image_strength: params.strength,
+          image_strength: 1 - params.strength,
           cfg_scale: 7,
           steps: 30,
           samples: 1,
