@@ -9,6 +9,9 @@ import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
 import { storyVideoRepository } from '../repositories/storyVideo.repository';
 import { addMergeJob, removeMergeJob } from '../queue/mergeQueue';
 import { addStoryVideoJob, removeStoryVideoJob } from '../queue/storyVideoQueue';
+import { removeImageJob } from '../queue/imageQueue';
+import { removeAudioJob } from '../queue/audioQueue';
+import { tokenService } from '../services/token.service';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import { IStoryDocument, IImageConfig } from '../models/Story.model';
@@ -190,6 +193,89 @@ class StoryService {
     return updated;
   }
 
+  async updateTitle(
+    storyId: string,
+    userId: string,
+    title: string,
+  ): Promise<IStoryDocument> {
+    await this.getStory(storyId, userId); // ownership check
+
+    const trimmed = title.trim();
+    if (!trimmed) {
+      throw new AppError('Title cannot be empty', 400, 'INVALID_TITLE');
+    }
+
+    const updated = await storyRepository.updateById(storyId, { title: trimmed } as any);
+    if (!updated) {
+      throw new AppError('Failed to update title', 500, 'UPDATE_FAILED');
+    }
+
+    logger.info('Story title updated', { storyId, userId });
+    return updated;
+  }
+
+  async deleteStory(storyId: string, userId: string): Promise<void> {
+    const story = await this.getStory(storyId, userId);
+
+    // Collect audio job IDs from scenes
+    const audioJobIds = story.scenes
+      .map((s) => s.audioJobId?.toString())
+      .filter((id): id is string => !!id);
+
+    // Load related jobs (we need their URLs and bullJobIds)
+    const [imageJobs, audioJobs, mergeJobs, storyVideos] = await Promise.all([
+      imageJobRepository.findByStoryId(storyId),
+      audioJobRepository.findByIds(audioJobIds),
+      sceneMergeRepository.findByStoryId(storyId),
+      storyVideoRepository.findByStoryId(storyId),
+    ]);
+
+    // Cancel any active bull jobs — ignore failures (may already be running/completed)
+    await Promise.all([
+      ...imageJobs
+        .filter((j) => j.bullJobId && (j.status === 'queued' || j.status === 'processing'))
+        .map((j) => removeImageJob(j.bullJobId!).catch(() => undefined)),
+      ...audioJobs
+        .filter((j) => j.bullJobId && (j.status === 'queued' || j.status === 'processing'))
+        .map((j) => removeAudioJob(j.bullJobId!).catch(() => undefined)),
+      ...mergeJobs
+        .filter((j) => j.bullJobId && (j.status === 'queued' || j.status === 'processing'))
+        .map((j) => removeMergeJob(j.bullJobId!).catch(() => undefined)),
+      ...storyVideos
+        .filter((j) => j.bullJobId && (j.status === 'queued' || j.status === 'processing'))
+        .map((j) => removeStoryVideoJob(j.bullJobId!).catch(() => undefined)),
+    ]);
+
+    // Collect all S3 URLs to delete
+    const s3Urls: string[] = [];
+    imageJobs.forEach((j) => { if (j.imageUrl) s3Urls.push(j.imageUrl); });
+    audioJobs.forEach((j) => { if (j.audioUrl) s3Urls.push(j.audioUrl); });
+    mergeJobs.forEach((j) => { if (j.videoUrl) s3Urls.push(j.videoUrl); });
+    storyVideos.forEach((j) => { if (j.videoUrl) s3Urls.push(j.videoUrl); });
+
+    // Delete S3 objects in parallel (deleteByUrl already catches its own errors)
+    await Promise.all(s3Urls.map((url) => storageService.deleteByUrl(url)));
+
+    // Delete DB records
+    await Promise.all([
+      imageJobRepository.deleteByStoryId(storyId),
+      audioJobRepository.deleteByIds(audioJobIds),
+      sceneMergeRepository.deleteByStoryId(storyId),
+      storyVideoRepository.deleteByStoryId(storyId),
+      storyRepository.deleteById(storyId),
+    ]);
+
+    logger.info('Story and all resources deleted', {
+      storyId,
+      userId,
+      imageJobs: imageJobs.length,
+      audioJobs: audioJobs.length,
+      mergeJobs: mergeJobs.length,
+      storyVideos: storyVideos.length,
+      s3Objects: s3Urls.length,
+    });
+  }
+
   async updateImageConfig(
     storyId: string,
     userId: string,
@@ -280,6 +366,53 @@ class StoryService {
     return jobId;
   }
 
+  async cancelSceneImage(
+    storyId: string,
+    sceneIndex: number,
+    userId: string,
+  ): Promise<void> {
+    const story = await this.getStory(storyId, userId);
+
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(`Scene index ${sceneIndex} not found`, 400, 'INVALID_SCENE_INDEX');
+    }
+
+    if (scene.status !== 'generating') {
+      throw new AppError(
+        `Scene image is not in generating state (current: ${scene.status})`,
+        400,
+        'NOT_CANCELLABLE',
+      );
+    }
+
+    if (!scene.imageJobId) {
+      throw new AppError('No active image job for this scene', 400, 'NO_JOB');
+    }
+
+    const imageJob = await imageJobRepository.findById(scene.imageJobId.toString());
+    if (imageJob && imageJob.status !== 'done' && imageJob.status !== 'failed' && imageJob.status !== 'cancelled') {
+      await imageJobRepository.updateById(imageJob._id.toString(), { status: 'cancelled' });
+
+      if (imageJob.bullJobId) {
+        await removeImageJob(imageJob.bullJobId).catch(() => { /* already active */ });
+      }
+
+      // Refund tokens (only if we had deducted them — non-admin)
+      if (imageJob.tokenCost > 0) {
+        await tokenService.refund(userId, imageJob.tokenCost);
+      }
+    }
+
+    // Reset scene back to pending so user can regenerate
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      status: 'pending',
+      imageJobId: null,
+    } as any);
+
+    logger.info('Scene image generation cancelled', { storyId, sceneIndex, userId });
+  }
+
   async generateSceneAudio(
     storyId: string,
     sceneIndex: number,
@@ -311,6 +444,7 @@ class StoryService {
       audioJobId: result.jobId as any,
       audioStatus: 'queued',
       audioUrl: null,
+      description: audioParams.text,
     });
 
     logger.info('Scene audio generation enqueued', {

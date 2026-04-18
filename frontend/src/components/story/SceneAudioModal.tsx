@@ -29,7 +29,7 @@ interface SceneAudioModalProps {
   sceneIndex: number;
   initialText: string;
   onClose: () => void;
-  onQueued: (jobId: string) => void;
+  onQueued: (jobId: string, text: string) => void;
 }
 
 export default function SceneAudioModal({
@@ -120,7 +120,7 @@ export default function SceneAudioModal({
       );
       if (data.success) {
         addToast('Audio generation queued!', 'success');
-        onQueued(data.data.jobId);
+        onQueued(data.data.jobId, text.trim());
         onClose();
       }
     } catch (err: any) {

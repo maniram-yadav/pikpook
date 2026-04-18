@@ -29,12 +29,19 @@ const imageConfigSchema = z.object({
   height: z.number().int().min(256).max(2048),
 });
 
+const titleSchema = z.object({
+  title: z.string().min(1).max(200),
+});
+
 router.get('/', authenticate, storyController.getMyStories);
 router.post('/analyse', authenticate, validate(analyseSchema), storyController.analyse);
 router.get('/:storyId', authenticate, storyController.getStory);
+router.patch('/:storyId/title', authenticate, validate(titleSchema), storyController.updateTitle);
+router.delete('/:storyId', authenticate, storyController.deleteStory);
 router.patch('/:storyId/config', authenticate, validate(imageConfigSchema), storyController.updateImageConfig);
 router.patch('/:storyId/scenes/:sceneIndex', authenticate, storyController.updateScenePrompt);
 router.post('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.generateScene);
+router.delete('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.cancelSceneImage);
 router.post('/:storyId/scenes/:sceneIndex/audio',    authenticate, validate(sceneAudioSchema), storyController.generateSceneAudio);
 router.post('/:storyId/scenes/:sceneIndex/merge',    authenticate, storyController.mergeScene);
 router.get('/merge/:mergeJobId',                          authenticate, storyController.getMergeStatus);

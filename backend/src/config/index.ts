@@ -11,6 +11,8 @@ const envSchema = z.object({
 
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  ACCESS_TOKEN_EXPIRES_IN: z.string().default('24h'),
+  REFRESH_TOKEN_EXPIRES_IN: z.string().default('7d'),
 
   IMAGE_PROVIDER: z.enum(['openai', 'stability', 'replicate']).default('openai'),
   OPENAI_API_KEY: z.string().optional(),
@@ -41,6 +43,13 @@ const envSchema = z.object({
   MIN_RECHARGE_USD: z.string().default('5'),
 
   FRONTEND_URL: z.string().default('http://localhost:3000'),
+
+  RATE_LIMIT_GENERAL_WINDOW_MS: z.string().default(String(15 * 60 * 1000)),
+  RATE_LIMIT_GENERAL_MAX:       z.string().default('2000'),
+  RATE_LIMIT_AUTH_WINDOW_MS:    z.string().default(String(15 * 60 * 1000)),
+  RATE_LIMIT_AUTH_MAX:          z.string().default('20'),
+  RATE_LIMIT_GENERATION_WINDOW_MS: z.string().default(String(60 * 1000)),
+  RATE_LIMIT_GENERATION_MAX:       z.string().default('60'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -67,6 +76,8 @@ export const config = {
 
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
+  accessTokenExpiresIn: env.ACCESS_TOKEN_EXPIRES_IN,
+  refreshTokenExpiresIn: env.REFRESH_TOKEN_EXPIRES_IN,
 
   imageProvider: env.IMAGE_PROVIDER,
   openaiApiKey: env.OPENAI_API_KEY,
@@ -97,6 +108,12 @@ export const config = {
   minRechargeUsd: parseFloat(env.MIN_RECHARGE_USD),
 
   frontendUrl: env.FRONTEND_URL,
+
+  rateLimit: {
+    general:    { windowMs: parseInt(env.RATE_LIMIT_GENERAL_WINDOW_MS, 10),    max: parseInt(env.RATE_LIMIT_GENERAL_MAX, 10) },
+    auth:       { windowMs: parseInt(env.RATE_LIMIT_AUTH_WINDOW_MS, 10),       max: parseInt(env.RATE_LIMIT_AUTH_MAX, 10) },
+    generation: { windowMs: parseInt(env.RATE_LIMIT_GENERATION_WINDOW_MS, 10), max: parseInt(env.RATE_LIMIT_GENERATION_MAX, 10) },
+  },
 } as const;
 
 export type Config = typeof config;

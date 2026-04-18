@@ -34,6 +34,15 @@ export class ImageJobRepository extends BaseRepository<IImageJobDocument> {
   async findByBullJobId(bullJobId: string): Promise<IImageJobDocument | null> {
     return this.model.findOne({ bullJobId }).exec();
   }
+
+  async findByStoryId(storyId: string): Promise<IImageJobDocument[]> {
+    return this.model.find({ storyId } as any).exec();
+  }
+
+  async deleteByStoryId(storyId: string): Promise<number> {
+    const result = await this.model.deleteMany({ storyId } as any).exec();
+    return result.deletedCount ?? 0;
+  }
 }
 
 export const imageJobRepository = new ImageJobRepository();

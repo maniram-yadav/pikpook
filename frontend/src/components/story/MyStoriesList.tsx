@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2 } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
@@ -26,15 +26,22 @@ interface Story {
 
 interface StoryItemProps {
   story: Story;
+  onDeleted: (storyId: string) => void;
+  onTitleChanged: (storyId: string, title: string) => void;
 }
 
-function StoryItem({ story }: StoryItemProps) {
+function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
   const [open, setOpen]           = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
+  const [rawOpen, setRawOpen]     = useState(false);
   const [scenes, setScenes]       = useState<Scene[]>(story.scenes);
   const [imageConfig, setImageConfig] = useState<ImageConfig>(story.imageConfig ?? DEFAULT_IMAGE_CONFIG);
   const [savingConfig, setSavingConfig] = useState(false);
   const [copied, setCopied]       = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft]     = useState(story.title);
+  const [savingTitle, setSavingTitle]   = useState(false);
+  const [deleting, setDeleting]         = useState(false);
   const { generateScene }         = useSceneGeneration();
 
   const handleCopy = () => {
@@ -42,6 +49,38 @@ function StoryItem({ story }: StoryItemProps) {
     navigator.clipboard.writeText(story.rawText);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
+  };
+
+  const handleSaveTitle = async () => {
+    const next = titleDraft.trim();
+    if (!next || next === story.title) {
+      setEditingTitle(false);
+      setTitleDraft(story.title);
+      return;
+    }
+    setSavingTitle(true);
+    try {
+      await apiClient.patch(`/api/story/${story._id}/title`, { title: next });
+      onTitleChanged(story._id, next);
+      setEditingTitle(false);
+    } catch {
+      setTitleDraft(story.title);
+    } finally {
+      setSavingTitle(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${story.title}" and all its images, audio, and videos? This cannot be undone.`)) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await apiClient.delete(`/api/story/${story._id}`);
+      onDeleted(story._id);
+    } catch {
+      setDeleting(false);
+    }
   };
 
   const handleConfigChange = useCallback(
@@ -53,6 +92,22 @@ function StoryItem({ story }: StoryItemProps) {
       } finally {
         setSavingConfig(false);
       }
+    },
+    [story._id],
+  );
+
+  const handleCancelGenerate = useCallback(
+    async (sceneIndex: number) => {
+      try {
+        await apiClient.delete(`/api/story/${story._id}/scenes/${sceneIndex}/generate`);
+      } catch {
+        // ignore — we'll still reset UI optimistically
+      }
+      setScenes((prev) =>
+        prev.map((s) =>
+          s.sceneIndex === sceneIndex ? { ...s, status: 'pending', progress: 0 } : s,
+        ),
+      );
     },
     [story._id],
   );
@@ -90,21 +145,69 @@ function StoryItem({ story }: StoryItemProps) {
     <Card className="overflow-hidden">
       {/* Story header row */}
       <div className="w-full flex items-center justify-between p-4 hover:bg-dark-750 transition-colors">
-        <button
-          className="flex items-center gap-3 flex-1 text-left min-w-0"
-          onClick={() => setOpen((o) => !o)}
-        >
-          <BookOpen className="h-4 w-4 text-primary-400 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold truncate">{story.title}</p>
-            <p className="text-xs text-dark-400 mt-0.5">
-              {new Date(story.createdAt).toLocaleDateString()} &middot; {scenes.length} scenes
-            </p>
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <button
+            className="shrink-0"
+            onClick={() => setOpen((o) => !o)}
+            title={open ? 'Collapse' : 'Expand'}
+          >
+            <BookOpen className="h-4 w-4 text-primary-400" />
+          </button>
+          <div className="min-w-0 flex-1">
+            {editingTitle ? (
+              <input
+                type="text"
+                value={titleDraft}
+                autoFocus
+                disabled={savingTitle}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={handleSaveTitle}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); handleSaveTitle(); }
+                  if (e.key === 'Escape') { setEditingTitle(false); setTitleDraft(story.title); }
+                }}
+                className="w-full bg-dark-800 border border-dark-500 rounded px-2 py-1 text-sm font-semibold text-dark-50 focus:border-primary-500 focus:outline-none"
+                maxLength={200}
+              />
+            ) : (
+              <button
+                className="block w-full text-left"
+                onClick={() => setOpen((o) => !o)}
+              >
+                <p className="text-sm font-semibold truncate">{story.title}</p>
+                <p className="text-xs text-dark-400 mt-0.5">
+                  {new Date(story.createdAt).toLocaleDateString()} &middot; {scenes.length} scenes
+                </p>
+              </button>
+            )}
           </div>
-        </button>
+        </div>
 
         <div className="flex items-center gap-2 shrink-0 ml-3">
           <Badge variant="success">{doneCount}/{scenes.length} done</Badge>
+
+          {/* Edit title */}
+          {!editingTitle && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setTitleDraft(story.title); setEditingTitle(true); }}
+              className="p-1.5 rounded hover:bg-dark-600 transition-colors"
+              title="Rename story"
+            >
+              <Pencil className="h-4 w-4 text-dark-400 hover:text-dark-100" />
+            </button>
+          )}
+
+          {/* Delete story */}
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); handleDelete(); }}
+            disabled={deleting}
+            className="p-1.5 rounded hover:bg-red-900/40 transition-colors disabled:opacity-50"
+            title="Delete story and all resources"
+          >
+            <Trash2 className="h-4 w-4 text-red-400 hover:text-red-300" />
+          </button>
 
           {/* Copy story text */}
           <button
@@ -149,6 +252,31 @@ function StoryItem({ story }: StoryItemProps) {
       {/* Scenes */}
       {open && (
         <>
+          {/* Original story (collapsible) */}
+          {story.rawText && (
+            <div className="border-t border-dark-600 bg-dark-800">
+              <button
+                type="button"
+                onClick={() => setRawOpen((o) => !o)}
+                className="w-full flex items-center justify-between px-4 py-2 hover:bg-dark-750 transition-colors"
+              >
+                <span className="text-xs font-semibold text-dark-200">
+                  Original story
+                </span>
+                {rawOpen
+                  ? <ChevronUp   className="h-4 w-4 text-dark-400" />
+                  : <ChevronDown className="h-4 w-4 text-dark-400" />}
+              </button>
+              {rawOpen && (
+                <div className="px-4 pb-4">
+                  <p className="text-sm text-dark-200 whitespace-pre-wrap leading-relaxed">
+                    {story.rawText}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="border-t border-dark-600 p-4 space-y-4">
             {[...scenes]
               .sort((a, b) => a.sceneIndex - b.sceneIndex)
@@ -158,6 +286,14 @@ function StoryItem({ story }: StoryItemProps) {
                   scene={scene}
                   storyId={story._id}
                   onGenerate={() => handleGenerate(scene.sceneIndex)}
+                  onCancelGenerate={() => handleCancelGenerate(scene.sceneIndex)}
+                  onDescriptionChange={(description) =>
+                    setScenes((prev) =>
+                      prev.map((s) =>
+                        s.sceneIndex === scene.sceneIndex ? { ...s, description } : s,
+                      ),
+                    )
+                  }
                 />
               ))}
           </div>
@@ -209,7 +345,14 @@ export default function MyStoriesList() {
   return (
     <div className="space-y-3">
       {stories.map((story) => (
-        <StoryItem key={story._id} story={story} />
+        <StoryItem
+          key={story._id}
+          story={story}
+          onDeleted={(id) => setStories((prev) => prev.filter((s) => s._id !== id))}
+          onTitleChanged={(id, title) =>
+            setStories((prev) => prev.map((s) => (s._id === id ? { ...s, title } : s)))
+          }
+        />
       ))}
     </div>
   );

@@ -80,6 +80,20 @@ class StorageService {
     logger.info('Object deleted from S3', { key });
   }
 
+  async deleteByUrl(s3Url: string): Promise<void> {
+    try {
+      const urlObj = new URL(s3Url);
+      const key = decodeURIComponent(urlObj.pathname.replace(/^\//, ''));
+      if (!key) return;
+      await this.deleteObject(key);
+    } catch (err) {
+      logger.warn('Failed to delete S3 object by URL', {
+        s3Url,
+        error: (err as Error).message,
+      });
+    }
+  }
+
   async getObjectStream(s3Url: string): Promise<Readable> {
     const urlObj = new URL(s3Url);
     const key = urlObj.pathname.replace(/^\//, '');

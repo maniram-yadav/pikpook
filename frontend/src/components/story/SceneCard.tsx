@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause } from 'lucide-react';
+import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -33,11 +33,13 @@ interface SceneCardProps {
   storyId?: string;
   onPromptChange?: (prompt: string) => void;
   onGenerate: () => void;
+  onCancelGenerate?: () => void;
+  onDescriptionChange?: (description: string) => void;
 }
 
 const POLL_INTERVAL = 2500;
 
-export default function SceneCard({ scene, storyId, onPromptChange, onGenerate }: SceneCardProps) {
+export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, onCancelGenerate, onDescriptionChange }: SceneCardProps) {
   const [editing, setEditing]           = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
 
@@ -84,11 +86,12 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate }
     return () => clearInterval(id);
   }, [audioJobId, audioStatus]);
 
-  const handleAudioQueued = (jobId: string) => {
+  const handleAudioQueued = (jobId: string, text: string) => {
     setAudioJobId(jobId);
     setAudioStatus('queued');
     setAudioUrl(null);
     setAudioProgress(0);
+    onDescriptionChange?.(text);
   };
 
   const togglePlay = () => {
@@ -190,6 +193,12 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate }
               <Button size="sm" onClick={onGenerate}>
                 <Sparkles className="h-3.5 w-3.5 mr-1" />
                 Generate Image
+              </Button>
+            )}
+            {scene.status === 'generating' && onCancelGenerate && (
+              <Button size="sm" variant="outline" onClick={onCancelGenerate}>
+                <X className="h-3.5 w-3.5 mr-1" />
+                Cancel
               </Button>
             )}
             {scene.status === 'done' && (

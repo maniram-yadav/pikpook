@@ -27,3 +27,8 @@ export async function addImageJob(
 ): Promise<Job<ImageJobData>> {
   return imageQueue.add('generate', data);
 }
+
+export async function removeImageJob(bullJobId: string): Promise<void> {
+  const job = await imageQueue.getJob(bullJobId);
+  if (job) await job.remove().catch(() => { /* already active/completed */ });
+}
