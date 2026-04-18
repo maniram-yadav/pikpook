@@ -3,6 +3,7 @@ import axios from 'axios';
 import { IImageProvider } from './IImageProvider';
 import { ImageGenerationRequest, ImageResult, StyleTransferParams } from '../../types/image.types';
 import { createLogger } from '../../config/logger';
+import sharp from 'sharp';
 
 const logger = createLogger('openai-image-provider');
 
@@ -61,6 +62,27 @@ const IMAGE_GENERATION_STYLE_TEMPLATES: Record<string, string> = {
     'expressive sprite-style illustration, nostalgic SNES / Mega Drive aesthetic, ' +
     'hand-placed pixels with careful dithering. ' +
     '{userPrompt}',
+  'graphite-sketch':
+    'Ultra-realistic graphite pencil portrait , highly detailed  features,   '+
+    'drawn in fine pencil sketch style, smooth shading, soft gradients, cross-hatching, ' +
+    'studio lighting with gentle shadows, high contrast but natural tones, ' +
+    'sharp focus, realistic proportions, professional sketch illustration' + 
+    '{userPrompt}',
+    'graphite-sketch-1':`
+    clean geometric structure, well-defined forms, modern minimalist design, 
+studio lighting with gentle shadows, high contrast but natural tones,
+    drawn in monochrome line art style, precise CAD-style outlines, 
+    fine thin lines, subtle soft shading, ambient occlusion, 
+    technical illustration aesthetic, 
+
+    front or three-quarter view, balanced composition, 
+    isolated subject, minimal background, light gray or white backdrop, 
+    with optional subtle environmental elements in soft sketch style, 
+
+    sharp focus, realistic proportions, professional sketch illustration
+    ultra-detailed, high resolution, clean and elegant, 
+    realistic proportions, sharp focus, professional visualization
+    Highly detailed illustration of scene : {userPrompt}`,
 };
 
 /**
