@@ -43,6 +43,13 @@ const envSchema = z.object({
   MIN_RECHARGE_USD: z.string().default('5'),
 
   FRONTEND_URL: z.string().default('http://localhost:3000'),
+
+  RATE_LIMIT_GENERAL_WINDOW_MS: z.string().default(String(15 * 60 * 1000)),
+  RATE_LIMIT_GENERAL_MAX:       z.string().default('2000'),
+  RATE_LIMIT_AUTH_WINDOW_MS:    z.string().default(String(15 * 60 * 1000)),
+  RATE_LIMIT_AUTH_MAX:          z.string().default('20'),
+  RATE_LIMIT_GENERATION_WINDOW_MS: z.string().default(String(60 * 1000)),
+  RATE_LIMIT_GENERATION_MAX:       z.string().default('60'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -101,6 +108,12 @@ export const config = {
   minRechargeUsd: parseFloat(env.MIN_RECHARGE_USD),
 
   frontendUrl: env.FRONTEND_URL,
+
+  rateLimit: {
+    general:    { windowMs: parseInt(env.RATE_LIMIT_GENERAL_WINDOW_MS, 10),    max: parseInt(env.RATE_LIMIT_GENERAL_MAX, 10) },
+    auth:       { windowMs: parseInt(env.RATE_LIMIT_AUTH_WINDOW_MS, 10),       max: parseInt(env.RATE_LIMIT_AUTH_MAX, 10) },
+    generation: { windowMs: parseInt(env.RATE_LIMIT_GENERATION_WINDOW_MS, 10), max: parseInt(env.RATE_LIMIT_GENERATION_MAX, 10) },
+  },
 } as const;
 
 export type Config = typeof config;

@@ -1,10 +1,13 @@
 import rateLimit from 'express-rate-limit';
+import { config } from '../config';
 
 export const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,
+  windowMs: config.rateLimit.general.windowMs,
+  max:      config.rateLimit.general.max,
   standardHeaders: true,
   legacyHeaders: false,
+  // Don't rate-limit polling reads — they dominate traffic on the dashboard
+  skip: (req) => req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS',
   message: {
     success: false,
     error: {
@@ -15,8 +18,8 @@ export const generalLimiter = rateLimit({
 });
 
 export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,
+  windowMs: config.rateLimit.auth.windowMs,
+  max:      config.rateLimit.auth.max,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -29,8 +32,8 @@ export const authLimiter = rateLimit({
 });
 
 export const generationLimiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minute
-  max: 30,
+  windowMs: config.rateLimit.generation.windowMs,
+  max:      config.rateLimit.generation.max,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
