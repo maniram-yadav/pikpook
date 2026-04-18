@@ -56,6 +56,16 @@ const generateScene = asyncHandler(async (req: Request, res: Response) => {
   res.status(202).json({ success: true, data: { jobId } });
 });
 
+const cancelSceneImage = asyncHandler(async (req: Request, res: Response) => {
+  const { storyId, sceneIndex } = req.params;
+  await storyService.cancelSceneImage(
+    storyId,
+    parseInt(sceneIndex, 10),
+    req.user!.id,
+  );
+  res.status(200).json({ success: true });
+});
+
 const updateImageConfig = asyncHandler(async (req: Request, res: Response) => {
   const story = await storyService.updateImageConfig(
     req.params.storyId,
@@ -142,7 +152,7 @@ const downloadStoryVideo = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export {
-  getMyStories, analyse, getStory, updateScenePrompt, generateScene,
+  getMyStories, analyse, getStory, updateScenePrompt, generateScene, cancelSceneImage,
   updateImageConfig, generateSceneAudio, mergeScene, getMergeStatus, downloadMergeVideo,
   cancelSceneMerge,
   generateStoryVideo, getStoryVideoStatus, downloadStoryVideo, cancelStoryVideo,

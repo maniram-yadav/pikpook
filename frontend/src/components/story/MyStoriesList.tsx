@@ -31,6 +31,7 @@ interface StoryItemProps {
 function StoryItem({ story }: StoryItemProps) {
   const [open, setOpen]           = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
+  const [rawOpen, setRawOpen]     = useState(false);
   const [scenes, setScenes]       = useState<Scene[]>(story.scenes);
   const [imageConfig, setImageConfig] = useState<ImageConfig>(story.imageConfig ?? DEFAULT_IMAGE_CONFIG);
   const [savingConfig, setSavingConfig] = useState(false);
@@ -53,6 +54,22 @@ function StoryItem({ story }: StoryItemProps) {
       } finally {
         setSavingConfig(false);
       }
+    },
+    [story._id],
+  );
+
+  const handleCancelGenerate = useCallback(
+    async (sceneIndex: number) => {
+      try {
+        await apiClient.delete(`/api/story/${story._id}/scenes/${sceneIndex}/generate`);
+      } catch {
+        // ignore — we'll still reset UI optimistically
+      }
+      setScenes((prev) =>
+        prev.map((s) =>
+          s.sceneIndex === sceneIndex ? { ...s, status: 'pending', progress: 0 } : s,
+        ),
+      );
     },
     [story._id],
   );
@@ -149,6 +166,31 @@ function StoryItem({ story }: StoryItemProps) {
       {/* Scenes */}
       {open && (
         <>
+          {/* Original story (collapsible) */}
+          {story.rawText && (
+            <div className="border-t border-dark-600 bg-dark-800">
+              <button
+                type="button"
+                onClick={() => setRawOpen((o) => !o)}
+                className="w-full flex items-center justify-between px-4 py-2 hover:bg-dark-750 transition-colors"
+              >
+                <span className="text-xs font-semibold text-dark-200">
+                  Original story
+                </span>
+                {rawOpen
+                  ? <ChevronUp   className="h-4 w-4 text-dark-400" />
+                  : <ChevronDown className="h-4 w-4 text-dark-400" />}
+              </button>
+              {rawOpen && (
+                <div className="px-4 pb-4">
+                  <p className="text-sm text-dark-200 whitespace-pre-wrap leading-relaxed">
+                    {story.rawText}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="border-t border-dark-600 p-4 space-y-4">
             {[...scenes]
               .sort((a, b) => a.sceneIndex - b.sceneIndex)
@@ -158,6 +200,14 @@ function StoryItem({ story }: StoryItemProps) {
                   scene={scene}
                   storyId={story._id}
                   onGenerate={() => handleGenerate(scene.sceneIndex)}
+                  onCancelGenerate={() => handleCancelGenerate(scene.sceneIndex)}
+                  onDescriptionChange={(description) =>
+                    setScenes((prev) =>
+                      prev.map((s) =>
+                        s.sceneIndex === scene.sceneIndex ? { ...s, description } : s,
+                      ),
+                    )
+                  }
                 />
               ))}
           </div>

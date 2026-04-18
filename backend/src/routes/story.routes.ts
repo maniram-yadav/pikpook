@@ -35,6 +35,7 @@ router.get('/:storyId', authenticate, storyController.getStory);
 router.patch('/:storyId/config', authenticate, validate(imageConfigSchema), storyController.updateImageConfig);
 router.patch('/:storyId/scenes/:sceneIndex', authenticate, storyController.updateScenePrompt);
 router.post('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.generateScene);
+router.delete('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.cancelSceneImage);
 router.post('/:storyId/scenes/:sceneIndex/audio',    authenticate, validate(sceneAudioSchema), storyController.generateSceneAudio);
 router.post('/:storyId/scenes/:sceneIndex/merge',    authenticate, storyController.mergeScene);
 router.get('/merge/:mergeJobId',                          authenticate, storyController.getMergeStatus);

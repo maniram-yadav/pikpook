@@ -9,6 +9,8 @@ import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
 import { storyVideoRepository } from '../repositories/storyVideo.repository';
 import { addMergeJob, removeMergeJob } from '../queue/mergeQueue';
 import { addStoryVideoJob, removeStoryVideoJob } from '../queue/storyVideoQueue';
+import { removeImageJob } from '../queue/imageQueue';
+import { tokenService } from '../services/token.service';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import { IStoryDocument, IImageConfig } from '../models/Story.model';
@@ -280,6 +282,53 @@ class StoryService {
     return jobId;
   }
 
+  async cancelSceneImage(
+    storyId: string,
+    sceneIndex: number,
+    userId: string,
+  ): Promise<void> {
+    const story = await this.getStory(storyId, userId);
+
+    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(`Scene index ${sceneIndex} not found`, 400, 'INVALID_SCENE_INDEX');
+    }
+
+    if (scene.status !== 'generating') {
+      throw new AppError(
+        `Scene image is not in generating state (current: ${scene.status})`,
+        400,
+        'NOT_CANCELLABLE',
+      );
+    }
+
+    if (!scene.imageJobId) {
+      throw new AppError('No active image job for this scene', 400, 'NO_JOB');
+    }
+
+    const imageJob = await imageJobRepository.findById(scene.imageJobId.toString());
+    if (imageJob && imageJob.status !== 'done' && imageJob.status !== 'failed' && imageJob.status !== 'cancelled') {
+      await imageJobRepository.updateById(imageJob._id.toString(), { status: 'cancelled' });
+
+      if (imageJob.bullJobId) {
+        await removeImageJob(imageJob.bullJobId).catch(() => { /* already active */ });
+      }
+
+      // Refund tokens (only if we had deducted them — non-admin)
+      if (imageJob.tokenCost > 0) {
+        await tokenService.refund(userId, imageJob.tokenCost);
+      }
+    }
+
+    // Reset scene back to pending so user can regenerate
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      status: 'pending',
+      imageJobId: null,
+    } as any);
+
+    logger.info('Scene image generation cancelled', { storyId, sceneIndex, userId });
+  }
+
   async generateSceneAudio(
     storyId: string,
     sceneIndex: number,
@@ -311,6 +360,7 @@ class StoryService {
       audioJobId: result.jobId as any,
       audioStatus: 'queued',
       audioUrl: null,
+      description: audioParams.text,
     });
 
     logger.info('Scene audio generation enqueued', {

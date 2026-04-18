@@ -17,8 +17,6 @@ import { IUserDocument } from '../models/User.model';
 const logger = createLogger('auth-service');
 
 const BCRYPT_ROUNDS = 12;
-const ACCESS_TOKEN_EXPIRY = '15m';
-const REFRESH_TOKEN_EXPIRY = '7d';
 const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
 
 class AuthService {
@@ -162,11 +160,11 @@ class AuthService {
     };
 
     const accessToken = jwt.sign(payload, config.jwtSecret, {
-      expiresIn: ACCESS_TOKEN_EXPIRY,
+      expiresIn: config.accessTokenExpiresIn as jwt.SignOptions['expiresIn'],
     });
 
     const refreshToken = jwt.sign(payload, config.jwtSecret, {
-      expiresIn: REFRESH_TOKEN_EXPIRY,
+      expiresIn: config.refreshTokenExpiresIn as jwt.SignOptions['expiresIn'],
     });
 
     await userRepository.setRefreshToken(user.id, refreshToken);

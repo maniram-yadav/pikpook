@@ -19,18 +19,26 @@ Rules:
 
 const STORY_SYSTEM_PROMPT = `You are a visual storytelling expert. Your task is to break down the given story text into distinct visual scenes suitable for AI image generation.
 
+CRITICAL RULE — VERBATIM PRESERVATION:
+- The "description" field of each scene MUST be a VERBATIM copy of one or more CONSECUTIVE sentences from the original story.
+- DO NOT paraphrase, summarize, rewrite, translate, or alter the original sentences in any way — copy them exactly, including original punctuation, capitalization, spelling, and whitespace.
+- EVERY sentence from the original story MUST appear in the description of EXACTLY ONE scene. No sentence may be omitted or duplicated.
+- If you concatenate all scene descriptions in order, the result must equal the original story text (whitespace may be normalized).
+- You MAY group multiple consecutive sentences into a single scene description when they describe the same moment.
+- The "imagePrompt" field is where you add your own creative visual detail — NOT the "description".
+
 For each scene, provide:
 - sceneIndex: sequential number starting from 0
-- title: a short title for the scene
-- description: actual scene description picked from the original story sentence
-- imagePrompt: a detailed image generation prompt capturing the visual elements
+- title: a short title for the scene (your own words)
+- description: VERBATIM consecutive sentences copied from the original story (the voiceover text)
+- imagePrompt: a detailed image generation prompt capturing the visual elements (your own words)
 
 Return your response as a valid JSON array of scene objects. Example:
 [
   {
     "sceneIndex": 0,
     "title": "Scene Title",
-    "description": "actual scene description picked from the original story sentence",
+    "description": "Exact original sentence copied verbatim from the story.",
     "imagePrompt": "Detailed visual prompt for image generation"
   }
 ]
@@ -159,13 +167,13 @@ class PromptService {
       Your task is to:
 
       1. Break the entire script into individual sentences.
-      2. Treat EACH sentence as a separate scene.
-      3. For every sentence, generate:
+      2. Treat EACH sentence as a separate scene (or group a few consecutive sentences describing the same moment into one scene).
+      3. For every scene, generate:
 
         - Scene Number
-        - Original Sentence as description (this will be used as voiceover)
-        - Title for the scene (a few words summarizing the scene)
-        - Image Prompt (high-quality AI image generation prompt)
+        - description: the ORIGINAL sentence(s) copied VERBATIM from the story (this will be used as voiceover — it MUST match the source exactly)
+        - Title for the scene (a few words summarizing the scene, your own words)
+        - Image Prompt (high-quality AI image generation prompt, your own words)
 
       4. The image prompt must:
         - Be highly detailed and cinematic
@@ -183,7 +191,7 @@ class PromptService {
       5. Maintain continuity across scenes (same characters, setting consistency).
 
       6. If characters appear:
-        - Describe them consistently (age, clothing, appearance)
+        - Describe them consistently (age, clothing, appearance) in the imagePrompt only.
 
       7. Use varied cinematic shots:
         - close-up
@@ -203,13 +211,21 @@ class PromptService {
 
       11. Keep prompts optimized for 16:9 aspect ratio video.
       Make sure the visuals feel like a movie storyboard, not random images.
-      =========
+
+      ==========
+      ABSOLUTE REQUIREMENTS FOR "description" FIELD:
+      - Must be a VERBATIM copy of one or more CONSECUTIVE sentences from the story below.
+      - Do NOT paraphrase, summarize, rewrite, shorten, translate, or alter the text in ANY way.
+      - Preserve original punctuation, capitalization, spelling, and internal whitespace.
+      - Every sentence from the story must appear in the description of EXACTLY ONE scene — none skipped, none duplicated.
+      - Concatenating all descriptions in order must reproduce the full original story text.
+      ==========
       return your response as a JSON array of scene objects with this format:
       [
-        {  
+        {
           "sceneIndex": 0,
           "title": "Scene Title",
-          "description": "actual scene description picked from the original story sentence",  
+          "description": "Exact verbatim sentence(s) from the original story.",
           "imagePrompt": "Detailed visual prompt for image generation"
         },
         ...
@@ -236,12 +252,94 @@ class PromptService {
       }
     }
 
+    // Validate that every sentence from the original story is preserved in the scene descriptions.
+    // If any sentences are missing, ask the LLM to repair its output.
+    let missing = this.findMissingSentences(storyText, scenes);
+    if (missing.length > 0) {
+      logger.warn('Scene descriptions missing sentences from original story — requesting repair', {
+        missingCount: missing.length,
+      });
+
+      const repairPrompt = `${userPrompt}\n\nYour previous response was:\n${JSON.stringify(scenes, null, 2)}\n\nThese sentences from the original story are MISSING from the scene descriptions:\n${missing.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nReturn the CORRECTED full JSON array so every original sentence appears verbatim in exactly one scene's "description" field. Insert the missing sentences into the appropriate scenes (merge with adjacent scene descriptions, or add new scenes) while preserving the original order. Return ONLY the JSON array.`;
+      const repaired = await llm.complete(STORY_SYSTEM_PROMPT, repairPrompt);
+      const repairedScenes = this.parseScenes(repaired);
+
+      if (repairedScenes) {
+        const stillMissing = this.findMissingSentences(storyText, repairedScenes);
+        if (stillMissing.length === 0) {
+          scenes = repairedScenes;
+          missing = [];
+        } else {
+          logger.warn('Repair pass still missing sentences — falling back to local patch', {
+            stillMissingCount: stillMissing.length,
+          });
+          scenes = repairedScenes;
+          missing = stillMissing;
+        }
+      }
+
+      // Final safety net: if sentences are still missing after LLM repair, append them
+      // verbatim as dedicated scenes so nothing is lost for audio generation.
+      if (missing.length > 0) {
+        for (const sentence of missing) {
+          scenes.push({
+            sceneIndex: scenes.length,
+            title: 'Additional Scene',
+            description: sentence,
+            sentence,
+            imagePrompt: sentence,
+          });
+        }
+        logger.info('Appended missing sentences as fallback scenes', {
+          appended: missing.length,
+        });
+      }
+    }
+
+    // Ensure sequential sceneIndex and populate the `sentence` field with the verbatim description.
+    scenes = scenes.map((s, i) => ({
+      ...s,
+      sceneIndex: i,
+      sentence: s.description,
+    }));
+
     logger.info('Story scenes generated', {
       storyLength: storyText.length,
       sceneCount: scenes.length,
     });
 
     return scenes;
+  }
+
+  /**
+   * Splits the original story into sentences and returns those that do NOT appear
+   * verbatim (case-insensitive, whitespace-normalized) in any scene's description.
+   */
+  private findMissingSentences(storyText: string, scenes: StoryScene[]): string[] {
+    const sentences = this.splitIntoSentences(storyText);
+    const joinedDescriptions = this.normalizeForCompare(
+      scenes.map(s => s.description).join(' '),
+    );
+    return sentences.filter(
+      sentence => !joinedDescriptions.includes(this.normalizeForCompare(sentence)),
+    );
+  }
+
+  private splitIntoSentences(text: string): string[] {
+    // Split on sentence-terminating punctuation while keeping the terminator with the sentence.
+    const matches = text.match(/[^.!?\n]+[.!?]+["')\]]*|[^.!?\n]+$/g) || [];
+    return matches
+      .map(s => s.trim())
+      .filter(s => s.length > 0 && /\S/.test(s));
+  }
+
+  private normalizeForCompare(text: string): string {
+    return text
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .trim();
   }
 
   async extractCharacters(storyText: string): Promise<StoryCharacter[]> {
@@ -272,10 +370,12 @@ class PromptService {
 
     for (const scene of parsed) {
       if (
-        typeof scene.sceneIndex !== 'number' ||
-        typeof scene.title !== 'string' ||
-        typeof scene.description !== 'string' ||
-        typeof scene.imagePrompt !== 'string'
+        scene === null ||
+        typeof scene !== 'object' ||
+        typeof (scene as Record<string, unknown>).sceneIndex !== 'number' ||
+        typeof (scene as Record<string, unknown>).title !== 'string' ||
+        typeof (scene as Record<string, unknown>).description !== 'string' ||
+        typeof (scene as Record<string, unknown>).imagePrompt !== 'string'
       ) {
         return null;
       }

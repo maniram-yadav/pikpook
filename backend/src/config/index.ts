@@ -11,6 +11,8 @@ const envSchema = z.object({
 
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
+  ACCESS_TOKEN_EXPIRES_IN: z.string().default('24h'),
+  REFRESH_TOKEN_EXPIRES_IN: z.string().default('7d'),
 
   IMAGE_PROVIDER: z.enum(['openai', 'stability', 'replicate']).default('openai'),
   OPENAI_API_KEY: z.string().optional(),
@@ -67,6 +69,8 @@ export const config = {
 
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
+  accessTokenExpiresIn: env.ACCESS_TOKEN_EXPIRES_IN,
+  refreshTokenExpiresIn: env.REFRESH_TOKEN_EXPIRES_IN,
 
   imageProvider: env.IMAGE_PROVIDER,
   openaiApiKey: env.OPENAI_API_KEY,
