@@ -2,6 +2,7 @@ export interface StoryScene {
   sceneIndex: number;
   title: string;
   description: string;
+  sentence: string;
   imagePrompt: string;
 }
 

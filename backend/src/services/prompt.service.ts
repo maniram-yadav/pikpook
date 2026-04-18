@@ -22,7 +22,7 @@ const STORY_SYSTEM_PROMPT = `You are a visual storytelling expert. Your task is 
 For each scene, provide:
 - sceneIndex: sequential number starting from 0
 - title: a short title for the scene
-- description: a brief narrative description of what happens
+- description: actual scene description picked from the original story sentence
 - imagePrompt: a detailed image generation prompt capturing the visual elements
 
 Return your response as a valid JSON array of scene objects. Example:
@@ -30,7 +30,7 @@ Return your response as a valid JSON array of scene objects. Example:
   {
     "sceneIndex": 0,
     "title": "Scene Title",
-    "description": "What happens in this scene",
+    "description": "actual scene description picked from the original story sentence",
     "imagePrompt": "Detailed visual prompt for image generation"
   }
 ]
@@ -140,12 +140,87 @@ class PromptService {
   ): Promise<StoryScene[]> {
     const llm = LLMProviderFactory.getProvider('openai');
 
-    const userPrompt = maxScenes
-      ? `Break this story into at most ${maxScenes} visual scenes:\n\n${storyText}`
-      : `Break this story into visual scenes:\n\n${storyText}`;
+    // const userPrompt = maxScenes
+    //   ? `provided this story text divide it into distinct visual scenes suitable for AI image generation. Each scene should have a title, description, and detailed image prompt. \n\n
+    //   each and every the sentences in the story should be included in scene description in sequntial fashion or moment should be grouped together into the same scene, non of sentences of the given should be missed from image description \n\n
+    //   description should be picked as original text from the story that best captures the scene, and the image prompt should be a vivid, detailed description of the visual elements needed to generate an image for that scene. \n\n
+    //   every sentence in the story should be included in the description of one of the scenes, if some sentences are describing the same moment or scene they can be grouped together into the same scene description, but no sentence from the story should be missed from the scene descriptions, and the
+    //   Break this story into at most ${maxScenes} visual scenes : \n\n${storyText}`
+    //   :
+    //   `provided this story text divide it into distinct visual scenes suitable for AI image generation. Each scene should have a title, description, and detailed image prompt. \n\n
+    //   description should be picked as original text from the story that best captures the scene, and the image prompt should be a vivid, detailed description of the visual elements needed to generate an image for that scene. \n\n
+    //   each and every the sentences in the story should be included in scene description in sequntial fashion or moment should be grouped together into the same scene, non of sentences of the given should be missed from image description \n\n
+    //   every sentence in the story should be included in the description of one of the scenes, if some sentences are describing the same moment or scene they can be grouped together into the same scene description, but no sentence from the story should be missed from the scene descriptions, and the
+    //   number of scenes should be determined by the content of the story, use as much as needed and each scene should include at least . \n\n
+    //   Break this story into visual scenes visual scenes : ${storyText}` ;
 
+     const userPrompt = `You are an expert cinematic storyboard artist and AI image prompt engineer.
+      I will provide you with a story / narration script.
+      Your task is to:
+
+      1. Break the entire script into individual sentences.
+      2. Treat EACH sentence as a separate scene.
+      3. For every sentence, generate:
+
+        - Scene Number
+        - Original Sentence as description (this will be used as voiceover)
+        - Title for the scene (a few words summarizing the scene)
+        - Image Prompt (high-quality AI image generation prompt)
+
+      4. The image prompt must:
+        - Be highly detailed and cinematic
+        - Match the emotion, tone, and context of the sentence
+        - Include:
+          • environment
+          • subject
+          • lighting
+          • camera angle
+          • mood
+          • style (realistic / cinematic / 3D / illustration based on context)
+          • color tone
+        - Be optimized for AI image generation (Midjourney / DALL·E / SDXL)
+
+      5. Maintain continuity across scenes (same characters, setting consistency).
+
+      6. If characters appear:
+        - Describe them consistently (age, clothing, appearance)
+
+      7. Use varied cinematic shots:
+        - close-up
+        - wide shot
+        - aerial view
+        - over-the-shoulder
+        - dramatic angle
+
+      8. Keep each image prompt concise but visually rich.
+
+      9. Add cinematic consistency:
+        - Use same color grading style across scenes (e.g., teal-orange, moody dark, warm cinematic)
+        - Add realistic lighting (volumetric light, shadows, reflections)
+
+      10. Add motion feel in prompts:
+        - wind, particles, moving elements, depth
+
+      11. Keep prompts optimized for 16:9 aspect ratio video.
+      Make sure the visuals feel like a movie storyboard, not random images.
+      =========
+      return your response as a JSON array of scene objects with this format:
+      [
+        {  
+          "sceneIndex": 0,
+          "title": "Scene Title",
+          "description": "actual scene description picked from the original story sentence",  
+          "imagePrompt": "Detailed visual prompt for image generation"
+        },
+        ...
+      ]
+
+      Here is the story text to break into scenes and generate prompts for =>
+
+      ${storyText}
+      `
     let response = await llm.complete(STORY_SYSTEM_PROMPT, userPrompt);
-
+    logger.debug('Raw LLM response for story scenes', response);
     let scenes = this.parseScenes(response);
 
     // If parsing fails, retry once with a cleaner instruction
