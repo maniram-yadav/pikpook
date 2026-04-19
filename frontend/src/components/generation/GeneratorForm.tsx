@@ -153,6 +153,7 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
         control={control}
         render={({ field }) => (
           <AdvancedOptions
+            model={watchedValues.model}
             format={field.value}
             steps={watchedValues.steps}
             cfgScale={watchedValues.cfgScale}

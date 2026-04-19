@@ -12,6 +12,7 @@ import { ImageProviderFactory } from './providers/image/ImageProviderFactory';
 import { OpenAIImageProvider } from './providers/image/openai.provider';
 import { StabilityProvider } from './providers/image/stability.provider';
 import { ReplicateProvider } from './providers/image/replicate.provider';
+import { GoogleImagenProvider } from './providers/image/google.provider';
 import { LLMProviderFactory } from './providers/llm/LLMProviderFactory';
 import { OpenAILLMProvider } from './providers/llm/openai-llm.provider';
 import { AnthropicProvider } from './providers/llm/anthropic.provider';
@@ -58,6 +59,10 @@ if (config.stabilityApiKey) {
 if (config.replicateApiToken) {
   ImageProviderFactory.register('replicate', new ReplicateProvider(config.replicateApiToken));
   logger.info('Registered Replicate image provider');
+}
+if (config.googleAiApiKey) {
+  ImageProviderFactory.register('google', new GoogleImagenProvider(config.googleAiApiKey));
+  logger.info('Registered Google Imagen provider');
 }
 
 // Register LLM providers based on config
