@@ -2,7 +2,6 @@ import AudioJob, { IAudioJobDocument } from '../models/AudioJob.model';
 import { BaseRepository, PaginationOptions, PaginatedResult } from './base.repository';
 import { AudioStatus } from '../types/audio.types';
 
-// @ts-expect-error IAudioJobDocument.model conflicts with Document.model - known Mongoose limitation
 export class AudioJobRepository extends BaseRepository<IAudioJobDocument> {
   constructor() {
     super(AudioJob);

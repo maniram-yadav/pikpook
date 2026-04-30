@@ -54,6 +54,13 @@ export class ElevenLabsProvider implements IAudioProvider {
     };
     logger.debug('ElevenLabs TTS request body', { requestBody, requestConfig: { ...requestConfig, responseType: undefined } });
     // print curl request equivalent for debugging (without the actual API key)
+    const curlCommand = `curl -X POST "${ELEVENLABS_BASE}/text-to-speech/${request.voiceId}" \\
+  -H "xi-api-key: [REDACTED]" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: audio/mpeg" \\
+  -d '${JSON.stringify(requestBody)}'`;
+    logger.debug('ElevenLabs TTS curl command', { curlCommand }); 
+
 
     const response = await axios.post(
       `${ELEVENLABS_BASE}/text-to-speech/${request.voiceId}`,

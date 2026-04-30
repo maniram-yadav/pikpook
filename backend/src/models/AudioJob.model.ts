@@ -1,7 +1,7 @@
 import { Schema, model, Document, Types } from 'mongoose';
 import type { AudioStatus } from '../types/audio.types';
 
-export interface IAudioJobDocument extends Document {
+export interface IAudioJobDocument extends Omit<Document, 'model'> {
   _id: Types.ObjectId;
   userId: Types.ObjectId;
   identifier: string;
