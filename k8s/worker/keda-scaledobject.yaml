@@ -1,0 +1,32 @@
+# KEDA ScaledObject — scales workers based on BullMQ Redis queue depth
+# Install KEDA first: https://keda.sh/docs/latest/deploy/
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker-scaledobject
+  namespace: ai-image-generator
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: worker
+  minReplicaCount: 2
+  maxReplicaCount: 20
+  pollingInterval: 15
+  cooldownPeriod: 60
+  triggers:
+    - type: redis
+      metadata:
+        address: "ELASTICACHE_ENDPOINT:6379"
+        listName: "bull:image-generation:wait"
+        listLength: "5"
+    - type: redis
+      metadata:
+        address: "ELASTICACHE_ENDPOINT:6379"
+        listName: "bull:video-generation:wait"
+        listLength: "3"
+    - type: redis
+      metadata:
+        address: "ELASTICACHE_ENDPOINT:6379"
+        listName: "bull:audio-generation:wait"
+        listLength: "5"
