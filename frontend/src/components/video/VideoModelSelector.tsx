@@ -4,7 +4,7 @@ import { cn } from '@/utils/cn';
 
 export const VIDEO_MODELS = [
   { value: 'openai/sora-1.0-hd',  label: 'OpenAI Sora 1.0 HD',        durations: [5, 10, 15, 20],               supportsImage: false },
-  { value: 'google/veo-2',        label: 'Google Veo 2',               durations: [5, 6, 7, 8],                  supportsImage: true  },
+  { value: 'google/veo-3',        label: 'Google Veo 3',               durations: [5, 6, 7, 8],                  supportsImage: true  },
   { value: 'grokai/aurora',       label: 'xAI Grok Aurora',            durations: [5, 10],                       supportsImage: true  },
   { value: 'runway/gen-3-alpha',  label: 'Runway Gen-3 Alpha',         durations: [5, 10],                       supportsImage: true  },
   { value: 'kling/v1.5-pro',      label: 'Kling v1.5 Pro',             durations: [5, 10],                       supportsImage: true  },
