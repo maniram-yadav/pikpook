@@ -8,7 +8,7 @@ import ToastProvider from '@/providers/ToastProvider';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'AI Image Generator',
+  title: 'PikPook',
   description: 'Generate stunning AI images with text prompts, story mode, and style transfer',
 };
 

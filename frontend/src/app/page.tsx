@@ -35,7 +35,7 @@ export default function LandingPage() {
       <nav className="flex items-center justify-between px-6 py-4 border-b border-dark-600">
         <div className="flex items-center gap-2">
           <Sparkles className="h-6 w-6 text-primary-500" />
-          <span className="text-xl font-bold">AI Image Generator</span>
+          <span className="text-xl font-bold">PikPook</span>
         </div>
         <div className="flex items-center gap-3">
           <Link href="/login">
@@ -103,7 +103,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="px-6 py-6 text-center text-sm text-dark-300 border-t border-dark-600">
-        AI Image Generator &copy; {new Date().getFullYear()}
+        PikPook &copy; {new Date().getFullYear()}
       </footer>
     </div>
   );
