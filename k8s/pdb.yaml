@@ -1,9 +1,9 @@
-# PodDisruptionBudgets — ensure minimum availability during node drains/upgrades
+﻿# PodDisruptionBudgets — ensure minimum availability during node drains/upgrades
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: backend-pdb
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   minAvailable: 2
   selector:
@@ -14,7 +14,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: frontend-pdb
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   minAvailable: 1
   selector:
@@ -25,7 +25,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: worker-pdb
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   minAvailable: 1
   selector:

@@ -1,17 +1,17 @@
-# AWS Load Balancer Controller Ingress
+﻿# AWS Load Balancer Controller Ingress
 # Requires: AWS Load Balancer Controller installed in the cluster
 # Install: https://kubernetes-sigs.github.io/aws-load-balancer-controller/
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: app-ingress
-  namespace: ai-image-generator
+  namespace: pikpook
   annotations:
     # AWS Load Balancer Controller annotations
     kubernetes.io/ingress.class: alb
     alb.ingress.kubernetes.io/scheme: internet-facing
     alb.ingress.kubernetes.io/target-type: ip
-    alb.ingress.kubernetes.io/load-balancer-name: ai-image-generator-alb
+    alb.ingress.kubernetes.io/load-balancer-name: pikpook-alb
 
     # SSL/TLS - Replace with your ACM certificate ARN
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
@@ -31,7 +31,7 @@ metadata:
     # Access logs (optional)
     alb.ingress.kubernetes.io/load-balancer-attributes: >
       access_logs.s3.enabled=true,
-      access_logs.s3.bucket=ai-image-generator-alb-logs,
+      access_logs.s3.bucket=pikpook-alb-logs,
       idle_timeout.timeout_seconds=60
 
 spec:

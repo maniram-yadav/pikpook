@@ -1,10 +1,10 @@
-# KEDA ScaledObject — scales workers based on BullMQ Redis queue depth
+﻿# KEDA ScaledObject — scales workers based on BullMQ Redis queue depth
 # Install KEDA first: https://keda.sh/docs/latest/deploy/
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
   name: worker-scaledobject
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   scaleTargetRef:
     apiVersion: apps/v1

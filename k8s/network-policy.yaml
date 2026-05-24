@@ -1,9 +1,9 @@
-# Restrict inter-pod communication: frontend can only call backend, backend can't be called from outside
+﻿# Restrict inter-pod communication: frontend can only call backend, backend can't be called from outside
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: backend-network-policy
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   podSelector:
     matchLabels:
@@ -37,7 +37,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: frontend-network-policy
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   podSelector:
     matchLabels:

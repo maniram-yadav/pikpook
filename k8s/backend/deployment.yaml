@@ -1,8 +1,8 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  namespace: ai-image-generator
+  namespace: pikpook
   labels:
     app: backend
     tier: api
@@ -30,7 +30,7 @@ spec:
       terminationGracePeriodSeconds: 60
       containers:
         - name: backend
-          image: ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/ai-image-generator/backend:latest
+          image: ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/pikpook/backend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 4000

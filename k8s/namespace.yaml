@@ -1,7 +1,7 @@
-apiVersion: v1
+﻿apiVersion: v1
 kind: Namespace
 metadata:
-  name: ai-image-generator
+  name: pikpook
   labels:
-    name: ai-image-generator
+    name: pikpook
     environment: production

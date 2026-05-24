@@ -1,9 +1,9 @@
-# Prometheus ServiceMonitor for backend metrics
+﻿# Prometheus ServiceMonitor for backend metrics
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: backend-metrics
-  namespace: ai-image-generator
+  namespace: pikpook
   labels:
     release: prometheus
 spec:
@@ -17,4 +17,4 @@ spec:
       scrapeTimeout: 10s
   namespaceSelector:
     matchNames:
-      - ai-image-generator
+      - pikpook

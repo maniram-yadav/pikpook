@@ -1,8 +1,8 @@
-apiVersion: autoscaling/v2
+﻿apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: frontend-hpa
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
