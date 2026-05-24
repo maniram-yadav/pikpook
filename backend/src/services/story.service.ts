@@ -336,6 +336,7 @@ class StoryService {
       style: cfg.style || 'cinematic',
       width: cfg.width || 1024,
       height: cfg.height || 1024,
+      jobType: 'text2image',
       format: params.format || 'png',
       steps: params.steps || 30,
       cfgScale: params.cfgScale || 7,

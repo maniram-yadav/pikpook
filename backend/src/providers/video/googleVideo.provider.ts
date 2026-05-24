@@ -111,7 +111,8 @@ export class GoogleVideoProvider implements IVideoProvider {
         // arraybuffer responseType, or as a plain string — parse defensively.
         let data: unknown = error.response?.data;
         if (Buffer.isBuffer(data)) {
-          try { data = JSON.parse(data.toString()); } catch { data = data.toString(); }
+          const buf = data;
+          try { data = JSON.parse(buf.toString()); } catch { data = buf.toString(); }
         } else if (typeof data === 'string') {
           try { data = JSON.parse(data); } catch { /* keep as string */ }
         }
