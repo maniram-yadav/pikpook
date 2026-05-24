@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 5 — Delete ECR repositories and ALL container images inside them.
 set -euo pipefail
 
@@ -7,8 +7,8 @@ RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 REPOS=(
-  "ai-image-generator/backend"
-  "ai-image-generator/frontend"
+  "pikpook/backend"
+  "pikpook/frontend"
 )
 
 echo -e "${CYAN}[05] Deleting ECR repositories and all images...${NC}"

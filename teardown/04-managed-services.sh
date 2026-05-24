@@ -1,14 +1,14 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 4 — Delete ElastiCache Redis and DocumentDB clusters.
 set -euo pipefail
 
 GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
 AWS_REGION="${AWS_REGION:-us-east-1}"
-REDIS_CLUSTER_ID="ai-image-generator-redis"
-REDIS_RG_ID="ai-image-generator-redis-rg"
-DOCDB_CLUSTER_ID="ai-image-generator-db"
-DOCDB_INSTANCE_ID="ai-image-generator-db-instance"
+REDIS_CLUSTER_ID="pikpook-redis"
+REDIS_RG_ID="pikpook-redis-rg"
+DOCDB_CLUSTER_ID="pikpook-db"
+DOCDB_INSTANCE_ID="pikpook-db-instance"
 
 echo -e "${CYAN}[04] Deleting managed services (Redis, DocumentDB)...${NC}"
 
@@ -52,7 +52,7 @@ fi
 # Delete Redis subnet group
 echo "Deleting Redis subnet group..."
 aws elasticache delete-cache-subnet-group \
-  --cache-subnet-group-name ai-image-generator-redis-subnet \
+  --cache-subnet-group-name pikpook-redis-subnet \
   --region "$AWS_REGION" 2>/dev/null || true
 
 # ── DocumentDB ───────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ if aws docdb describe-db-clusters \
 
   echo "Deleting DocumentDB subnet group..."
   aws docdb delete-db-subnet-group \
-    --db-subnet-group-name ai-image-generator-docdb-subnet \
+    --db-subnet-group-name pikpook-docdb-subnet \
     --region "$AWS_REGION" 2>/dev/null || true
 
 else

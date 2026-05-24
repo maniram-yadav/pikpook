@@ -1,11 +1,11 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 9 — Delete AWS Secrets Manager secrets and CloudWatch log groups.
 set -euo pipefail
 
 GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
 AWS_REGION="${AWS_REGION:-us-east-1}"
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 
 echo -e "${CYAN}[09] Deleting Secrets Manager secrets and CloudWatch log groups...${NC}"
 
@@ -18,8 +18,8 @@ fi
 
 echo "Deleting Secrets Manager secrets..."
 SECRET_NAMES=(
-  "ai-image-generator/production"
-  "ai-image-generator/staging"
+  "pikpook/production"
+  "pikpook/staging"
 )
 
 for secret in "${SECRET_NAMES[@]}"; do
@@ -46,7 +46,7 @@ echo "Deleting CloudWatch log groups..."
 LOG_GROUP_PREFIXES=(
   "/aws/containerinsights/${CLUSTER_NAME}"
   "/aws/eks/${CLUSTER_NAME}"
-  "/ai-image-generator"
+  "/pikpook"
 )
 
 for prefix in "${LOG_GROUP_PREFIXES[@]}"; do

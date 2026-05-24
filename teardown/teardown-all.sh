@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Master teardown script — destroys ALL resources in correct dependency order.
 # Run individual scripts in teardown/ for selective cleanup.
 set -euo pipefail
@@ -13,7 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo -e "${RED}"
 echo "╔══════════════════════════════════════════════════════════╗"
-echo "║         AI IMAGE GENERATOR — FULL TEARDOWN               ║"
+echo "║         PikPook — FULL TEARDOWN               ║"
 echo "║   This will DELETE ALL AWS resources permanently.        ║"
 echo "╚══════════════════════════════════════════════════════════╝"
 echo -e "${NC}"
@@ -83,6 +83,6 @@ echo -e "${NC}"
 echo "All resources deleted at $(date)."
 echo ""
 echo "Verify nothing remains:"
-echo "  aws ec2 describe-vpcs --filters 'Name=tag:project,Values=ai-image-generator'"
+echo "  aws ec2 describe-vpcs --filters 'Name=tag:project,Values=pikpook'"
 echo "  aws eks list-clusters"
 echo "  aws ecr describe-repositories"

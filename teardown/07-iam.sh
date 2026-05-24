@@ -1,11 +1,11 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 7 — Delete IAM roles, policies, and service users created for this project.
 set -euo pipefail
 
 GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 echo -e "${CYAN}[07] Deleting IAM resources...${NC}"
@@ -93,7 +93,7 @@ delete_policy "AmazonEKSClusterAutoscalerPolicy"
 delete_policy "AIImageGeneratorBackendPolicy"
 
 # Deploy IAM user (created in Phase 2 of deployment guide)
-DEPLOY_USER="ai-image-generator-deploy"
+DEPLOY_USER="pikpook-deploy"
 if aws iam get-user --user-name "$DEPLOY_USER" &>/dev/null; then
   echo "Deleting deploy IAM user: $DEPLOY_USER"
 

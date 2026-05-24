@@ -1,12 +1,12 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 1 — Delete all Kubernetes resources.
 # Must run BEFORE deleting the EKS cluster so the ALB/ingress is cleanly removed.
 set -euo pipefail
 
 YELLOW='\033[1;33m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; RED='\033[0;31m'; NC='\033[0m'
 
-NAMESPACE="ai-image-generator"
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+NAMESPACE="pikpook"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 echo -e "${CYAN}[01] Deleting Kubernetes resources in namespace: $NAMESPACE${NC}"

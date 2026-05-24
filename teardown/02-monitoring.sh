@@ -1,10 +1,10 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 2 — Remove monitoring stack (Prometheus, Grafana, CloudWatch agents).
 set -euo pipefail
 
 GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 echo -e "${CYAN}[02] Removing monitoring stack...${NC}"
@@ -46,6 +46,6 @@ echo "Removing CloudWatch Container Insights agents..."
 kubectl delete namespace amazon-cloudwatch 2>/dev/null || true
 
 # Remove ServiceMonitors if namespace still exists
-kubectl delete servicemonitor --all -n ai-image-generator 2>/dev/null || true
+kubectl delete servicemonitor --all -n pikpook 2>/dev/null || true
 
 echo -e "${GREEN}[02] Monitoring stack removed.${NC}"

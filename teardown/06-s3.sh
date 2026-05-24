@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 6 — Empty and delete S3 bucket (all generated images/videos are lost).
 set -euo pipefail
 
@@ -7,8 +7,8 @@ RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC
 AWS_REGION="${AWS_REGION:-us-east-1}"
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
 
-BUCKET_NAME="ai-image-generator-outputs-${AWS_ACCOUNT_ID}"
-ALB_LOGS_BUCKET="ai-image-generator-alb-logs"
+BUCKET_NAME="pikpook-outputs-${AWS_ACCOUNT_ID}"
+ALB_LOGS_BUCKET="pikpook-alb-logs"
 
 echo -e "${CYAN}[06] Deleting S3 buckets...${NC}"
 

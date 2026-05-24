@@ -1,4 +1,4 @@
-# AI Image Generator — Teardown Guide
+﻿# PikPook — Teardown Guide
 
 This directory contains scripts to bring down all AWS infrastructure safely, in the correct dependency order.
 
@@ -29,7 +29,7 @@ Set these env vars before running any script:
 ```bash
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION=us-east-1
-export CLUSTER_NAME=ai-image-generator-cluster
+export CLUSTER_NAME=pikpook-cluster
 export DOMAIN=yourdomain.com
 ```
 
@@ -83,7 +83,7 @@ Deletes: ElastiCache Redis cluster (or replication group), DocumentDB instance a
 ```bash
 ./teardown/05-ecr.sh
 ```
-Deletes: ECR repositories `ai-image-generator/backend` and `ai-image-generator/frontend`, including all container images.
+Deletes: ECR repositories `pikpook/backend` and `pikpook/frontend`, including all container images.
 
 ### Step 6 — S3 Buckets
 ```bash
@@ -95,7 +95,7 @@ Deletes: the generated content S3 bucket (all images/videos/audio) and the ALB a
 ```bash
 ./teardown/07-iam.sh
 ```
-Deletes: all IRSA roles created by eksctl, `AmazonEKSLoadBalancerControllerRole`, all custom IAM policies, and the `ai-image-generator-deploy` IAM user.
+Deletes: all IRSA roles created by eksctl, `AmazonEKSLoadBalancerControllerRole`, all custom IAM policies, and the `pikpook-deploy` IAM user.
 
 ### Step 8 — DNS & SSL
 ```bash
@@ -108,7 +108,7 @@ Deletes: Route 53 A records for `app.*`, `api.*`, `grafana.*` subdomains, ACM ce
 ```bash
 ./teardown/09-secrets-logs.sh
 ```
-Deletes: AWS Secrets Manager secrets (`ai-image-generator/production`), all CloudWatch log groups matching the cluster prefix.
+Deletes: AWS Secrets Manager secrets (`pikpook/production`), all CloudWatch log groups matching the cluster prefix.
 
 ---
 
@@ -142,42 +142,42 @@ aws eks list-clusters --region $AWS_REGION
 
 # EC2 instances with project tag
 aws ec2 describe-instances \
-  --filters "Name=tag:project,Values=ai-image-generator" \
+  --filters "Name=tag:project,Values=pikpook" \
             "Name=instance-state-name,Values=running,stopped" \
   --query 'Reservations[].Instances[].InstanceId'
 
 # ElastiCache
 aws elasticache describe-cache-clusters \
-  --query "CacheClusters[?contains(CacheClusterId,'ai-image-generator')]"
+  --query "CacheClusters[?contains(CacheClusterId,'pikpook')]"
 
 # DocumentDB
 aws docdb describe-db-clusters \
-  --query "DBClusters[?contains(DBClusterIdentifier,'ai-image-generator')]"
+  --query "DBClusters[?contains(DBClusterIdentifier,'pikpook')]"
 
 # ECR repositories
 aws ecr describe-repositories \
-  --query "repositories[?contains(repositoryName,'ai-image-generator')]"
+  --query "repositories[?contains(repositoryName,'pikpook')]"
 
 # S3 buckets
-aws s3 ls | grep ai-image-generator
+aws s3 ls | grep pikpook
 
 # Load balancers (should be none after ingress deletion)
 aws elbv2 describe-load-balancers \
-  --query "LoadBalancers[?contains(LoadBalancerName,'ai-image-generator')]"
+  --query "LoadBalancers[?contains(LoadBalancerName,'pikpook')]"
 
 # CloudFormation stacks
 aws cloudformation list-stacks \
   --stack-status-filter CREATE_COMPLETE \
-  --query "StackSummaries[?contains(StackName,'eksctl-ai-image-generator')]"
+  --query "StackSummaries[?contains(StackName,'eksctl-pikpook')]"
 
 # Secrets
 aws secretsmanager list-secrets \
   --region $AWS_REGION \
-  --query "SecretList[?contains(Name,'ai-image-generator')]"
+  --query "SecretList[?contains(Name,'pikpook')]"
 
 # IAM roles
 aws iam list-roles \
-  --query "Roles[?contains(RoleName,'ai-image-generator') || contains(RoleName,'eksctl-ai-image')].RoleName"
+  --query "Roles[?contains(RoleName,'pikpook') || contains(RoleName,'eksctl-ai-image')].RoleName"
 ```
 
 ---

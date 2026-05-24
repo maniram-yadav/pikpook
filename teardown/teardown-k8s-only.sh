@@ -1,12 +1,12 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Quick script — remove only Kubernetes workloads without touching AWS managed services.
 # Use this during development to redeploy a clean slate without re-provisioning infrastructure.
 set -euo pipefail
 
 CYAN='\033[0;36m'; GREEN='\033[0;32m'; NC='\033[0m'
 
-NAMESPACE="ai-image-generator"
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+NAMESPACE="pikpook"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 echo -e "${CYAN}Removing K8s workloads only (EKS cluster and AWS services remain)...${NC}"

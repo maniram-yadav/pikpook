@@ -1,11 +1,11 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Step 3 — Delete EKS cluster, node groups, and IRSA service accounts.
 # This terminates all EC2 worker nodes and the control plane.
 set -euo pipefail
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
 

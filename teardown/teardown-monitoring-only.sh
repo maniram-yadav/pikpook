@@ -1,10 +1,10 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Quick script — remove only the monitoring stack (Prometheus + Grafana + CloudWatch).
 set -euo pipefail
 
 CYAN='\033[0;36m'; GREEN='\033[0;32m'; NC='\033[0m'
 
-CLUSTER_NAME="${CLUSTER_NAME:-ai-image-generator-cluster}"
+CLUSTER_NAME="${CLUSTER_NAME:-pikpook-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 echo -e "${CYAN}Removing monitoring stack only...${NC}"
