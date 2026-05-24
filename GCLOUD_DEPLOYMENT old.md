@@ -1,6 +1,6 @@
-# Google Cloud Run — Deployment Guide
+﻿# Google Cloud Run — Deployment Guide
 
-This guide deploys the AI Image Generator as two Cloud Run services:
+This guide deploys the PikPook as two Cloud Run services:
 - **backend** — Express API (port 4000)
 - **frontend** — Next.js (port 3000)
 
@@ -49,10 +49,10 @@ gcloud services enable \
 ## 2. Create Artifact Registry Repository
 
 ```bash
-gcloud artifacts repositories create ai-image-generator \
+gcloud artifacts repositories create pikpook \
   --repository-format=docker \
   --location=$REGION \
-  --description="AI Image Generator Docker images"
+  --description="PikPook Docker images"
 
 # Authenticate Docker to push to Artifact Registry
 gcloud auth configure-docker $REGION-docker.pkg.dev
@@ -61,7 +61,7 @@ gcloud auth configure-docker $REGION-docker.pkg.dev
 Set the image base path for convenience:
 
 ```bash
-export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/ai-image-generator"
+export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/pikpook"
 ```
 
 ---
@@ -72,7 +72,7 @@ Store each sensitive value as a secret so Cloud Run can inject them at runtime:
 
 ```bash
 # MongoDB
-echo -n "mongodb+srv://user:pass@cluster.mongodb.net/ai-image-generator" | \
+echo -n "mongodb+srv://user:pass@cluster.mongodb.net/pikpook" | \
   gcloud secrets create MONGODB_URI --data-file=-
 
 # Redis
@@ -127,7 +127,7 @@ echo -n "AKIAIOSFODNN7EXAMPLE" | \
 echo -n "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" | \
   gcloud secrets create AWS_SECRET_ACCESS_KEY --data-file=-
 
-echo -n "ai-image-generator-outputs" | \
+echo -n "pikpook-outputs" | \
   gcloud secrets create S3_BUCKET_NAME --data-file=-
 ```
 
@@ -136,10 +136,10 @@ echo -n "ai-image-generator-outputs" | \
 ## 4. Create a Service Account for Cloud Run
 
 ```bash
-gcloud iam service-accounts create ai-image-generator-sa \
-  --display-name="AI Image Generator Cloud Run SA"
+gcloud iam service-accounts create pikpook-sa \
+  --display-name="PikPook Cloud Run SA"
 
-export SA_EMAIL="ai-image-generator-sa@$PROJECT_ID.iam.gserviceaccount.com"
+export SA_EMAIL="pikpook-sa@$PROJECT_ID.iam.gserviceaccount.com"
 
 # Grant Secret Manager access
 gcloud projects add-iam-policy-binding $PROJECT_ID \
@@ -331,7 +331,7 @@ gcloud run services delete backend --region=$REGION --quiet
 gcloud run services delete frontend --region=$REGION --quiet
 
 # Delete Artifact Registry repository
-gcloud artifacts repositories delete ai-image-generator \
+gcloud artifacts repositories delete pikpook \
   --location=$REGION --quiet
 
 # Delete secrets (run for each secret name)

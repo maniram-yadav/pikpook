@@ -1,4 +1,4 @@
-{
+﻿{
   "Version": "2012-10-17",
   "Statement": [
 
@@ -106,8 +106,8 @@
         "s3:AbortMultipartUpload"
       ],
       "Resource": [
-        "arn:aws:s3:::ai-image-generator-*",
-        "arn:aws:s3:::ai-image-generator-*/*"
+        "arn:aws:s3:::pikpook-*",
+        "arn:aws:s3:::pikpook-*/*"
       ]
     },
 
@@ -146,7 +146,7 @@
         "secretsmanager:UpdateSecret",
         "secretsmanager:RotateSecret"
       ],
-      "Resource": "arn:aws:secretsmanager:*:*:secret:ai-image-generator/*"
+      "Resource": "arn:aws:secretsmanager:*:*:secret:pikpook/*"
     },
 
     {
@@ -293,7 +293,7 @@
         "iam:DetachUserPolicy",
         "iam:ListAttachedUserPolicies"
       ],
-      "Resource": "arn:aws:iam::*:user/ai-image-generator-*"
+      "Resource": "arn:aws:iam::*:user/pikpook-*"
     },
 
     {

@@ -1,4 +1,4 @@
-name: Build, Push & Deploy to EKS
+﻿name: Build, Push & Deploy to EKS
 
 on:
   push:
@@ -18,10 +18,10 @@ on:
 env:
   AWS_REGION: us-east-1
   ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.us-east-1.amazonaws.com
-  BACKEND_IMAGE: ai-image-generator/backend
-  FRONTEND_IMAGE: ai-image-generator/frontend
-  EKS_CLUSTER: ai-image-generator-cluster
-  K8S_NAMESPACE: ai-image-generator
+  BACKEND_IMAGE: pikpook/backend
+  FRONTEND_IMAGE: pikpook/frontend
+  EKS_CLUSTER: pikpook-cluster
+  K8S_NAMESPACE: pikpook
 
 jobs:
   test:

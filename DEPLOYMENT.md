@@ -1,6 +1,6 @@
-# AI Image Generator — AWS EKS Deployment Guide
+﻿# PikPook — AWS EKS Deployment Guide
 
-Production deployment guide for the AI Image Generator SaaS on AWS using Docker, Kubernetes (EKS), ALB, auto-scaling, and full observability.
+Production deployment guide for the PikPook SaaS on AWS using Docker, Kubernetes (EKS), ALB, auto-scaling, and full observability.
 
 ---
 
@@ -27,7 +27,7 @@ Production deployment guide for the AI Image Generator SaaS on AWS using Docker,
                           │
               ┌───────────▼──────────────────┐
               │   EKS Cluster                │
-              │   (ai-image-generator-ns)    │
+              │   (pikpook-ns)    │
               │                              │
               │  ┌──────────┐ ┌──────────┐  │
               │  │ Frontend │ │ Backend  │  │
@@ -144,23 +144,23 @@ aws sts get-caller-identity
 
 ```bash
 # Create deployment user
-aws iam create-user --user-name ai-image-generator-deploy
+aws iam create-user --user-name pikpook-deploy
 
 # Attach policies
 aws iam attach-user-policy \
-  --user-name ai-image-generator-deploy \
+  --user-name pikpook-deploy \
   --policy-arn arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
 
 aws iam attach-user-policy \
-  --user-name ai-image-generator-deploy \
+  --user-name pikpook-deploy \
   --policy-arn arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryFullAccess
 
 aws iam attach-user-policy \
-  --user-name ai-image-generator-deploy \
+  --user-name pikpook-deploy \
   --policy-arn arn:aws:iam::aws:policy/AmazonS3FullAccess
 
 # Create access keys (save these for GitHub Actions)
-aws iam create-access-key --user-name ai-image-generator-deploy
+aws iam create-access-key --user-name pikpook-deploy
 ```
 
 ### Set Variables (use throughout this guide)
@@ -168,7 +168,7 @@ aws iam create-access-key --user-name ai-image-generator-deploy
 ```bash
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION=us-east-1
-export CLUSTER_NAME=ai-image-generator-cluster
+export CLUSTER_NAME=pikpook-cluster
 export ECR_REGISTRY=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com
 export DOMAIN=yourdomain.com
 export APP_DOMAIN=app.${DOMAIN}
@@ -205,11 +205,11 @@ apiVersion: eksctl.io/v1alpha5
 kind: ClusterConfig
 
 metadata:
-  name: ai-image-generator-cluster
+  name: pikpook-cluster
   region: us-east-1
   version: "1.30"
   tags:
-    project: ai-image-generator
+    project: pikpook
     environment: production
 
 iam:
@@ -227,7 +227,7 @@ managedNodeGroups:
       role: general
     tags:
       k8s.io/cluster-autoscaler/enabled: "true"
-      k8s.io/cluster-autoscaler/ai-image-generator-cluster: "owned"
+      k8s.io/cluster-autoscaler/pikpook-cluster: "owned"
     iam:
       withAddonPolicies:
         autoScaler: true
@@ -249,7 +249,7 @@ managedNodeGroups:
         effect: NoSchedule
     tags:
       k8s.io/cluster-autoscaler/enabled: "true"
-      k8s.io/cluster-autoscaler/ai-image-generator-cluster: "owned"
+      k8s.io/cluster-autoscaler/pikpook-cluster: "owned"
     iam:
       withAddonPolicies:
         autoScaler: true
@@ -348,20 +348,20 @@ kubectl get deployment cluster-autoscaler -n kube-system
 ```bash
 # Create repositories
 aws ecr create-repository \
-  --repository-name ai-image-generator/backend \
+  --repository-name pikpook/backend \
   --region $AWS_REGION
 
 aws ecr create-repository \
-  --repository-name ai-image-generator/frontend \
+  --repository-name pikpook/frontend \
   --region $AWS_REGION
 
 # Enable image scanning on push (security)
 aws ecr put-image-scanning-configuration \
-  --repository-name ai-image-generator/backend \
+  --repository-name pikpook/backend \
   --image-scanning-configuration scanOnPush=true
 
 aws ecr put-image-scanning-configuration \
-  --repository-name ai-image-generator/frontend \
+  --repository-name pikpook/frontend \
   --image-scanning-configuration scanOnPush=true
 
 # Set lifecycle policy (keep only last 10 images to save storage costs)
@@ -383,15 +383,15 @@ cat > ecr-lifecycle.json << 'EOF'
 EOF
 
 aws ecr put-lifecycle-policy \
-  --repository-name ai-image-generator/backend \
+  --repository-name pikpook/backend \
   --lifecycle-policy-text file://ecr-lifecycle.json
 
 aws ecr put-lifecycle-policy \
-  --repository-name ai-image-generator/frontend \
+  --repository-name pikpook/frontend \
   --lifecycle-policy-text file://ecr-lifecycle.json
 
-echo "Backend ECR: $ECR_REGISTRY/ai-image-generator/backend"
-echo "Frontend ECR: $ECR_REGISTRY/ai-image-generator/frontend"
+echo "Backend ECR: $ECR_REGISTRY/pikpook/backend"
+echo "Frontend ECR: $ECR_REGISTRY/pikpook/frontend"
 ```
 
 ---
@@ -419,31 +419,31 @@ PRIVATE_SUBNETS=$(aws ec2 describe-subnets \
   --query 'Subnets[].SubnetId' --output text | tr '\t' ',')
 
 aws docdb create-db-subnet-group \
-  --db-subnet-group-name ai-image-generator-docdb-subnet \
-  --db-subnet-group-description "DocDB subnet group for AI Image Generator" \
+  --db-subnet-group-name pikpook-docdb-subnet \
+  --db-subnet-group-description "DocDB subnet group for PikPook" \
   --subnet-ids $(echo $PRIVATE_SUBNETS | tr ',' ' ')
 
 # Create DocumentDB cluster
 aws docdb create-db-cluster \
-  --db-cluster-identifier ai-image-generator-db \
+  --db-cluster-identifier pikpook-db \
   --engine docdb \
   --master-username admin \
   --master-user-password "STRONG_PASSWORD_HERE" \
-  --db-subnet-group-name ai-image-generator-docdb-subnet \
+  --db-subnet-group-name pikpook-docdb-subnet \
   --vpc-security-group-ids $VPC_ID \
   --engine-version 6.0.0 \
   --storage-encrypted
 
 # Create DocumentDB instance
 aws docdb create-db-instance \
-  --db-instance-identifier ai-image-generator-db-instance \
-  --db-cluster-identifier ai-image-generator-db \
+  --db-instance-identifier pikpook-db-instance \
+  --db-cluster-identifier pikpook-db \
   --db-instance-class db.r6g.large \
   --engine docdb
 
 # Get connection endpoint (takes a few minutes)
 aws docdb describe-db-clusters \
-  --db-cluster-identifier ai-image-generator-db \
+  --db-cluster-identifier pikpook-db \
   --query 'DBClusters[0].Endpoint'
 ```
 
@@ -452,35 +452,35 @@ aws docdb describe-db-clusters \
 ```bash
 # Create ElastiCache subnet group (private subnets)
 aws elasticache create-cache-subnet-group \
-  --cache-subnet-group-name ai-image-generator-redis-subnet \
+  --cache-subnet-group-name pikpook-redis-subnet \
   --cache-subnet-group-description "Redis subnet group" \
   --subnet-ids $(echo $PRIVATE_SUBNETS | tr ',' ' ')
 
 # Create Redis cluster (single node for cost; use replication group for HA)
 aws elasticache create-cache-cluster \
-  --cache-cluster-id ai-image-generator-redis \
+  --cache-cluster-id pikpook-redis \
   --cache-node-type cache.t3.medium \
   --engine redis \
   --engine-version 7.0 \
   --num-cache-nodes 1 \
-  --cache-subnet-group-name ai-image-generator-redis-subnet \
+  --cache-subnet-group-name pikpook-redis-subnet \
   --port 6379
 
 # For production HA — use Replication Group instead:
 aws elasticache create-replication-group \
-  --replication-group-id ai-image-generator-redis-rg \
-  --replication-group-description "AI Image Generator Redis HA" \
+  --replication-group-id pikpook-redis-rg \
+  --replication-group-description "PikPook Redis HA" \
   --cache-node-type cache.t3.medium \
   --engine redis \
   --engine-version 7.0 \
   --num-cache-clusters 2 \
-  --cache-subnet-group-name ai-image-generator-redis-subnet \
+  --cache-subnet-group-name pikpook-redis-subnet \
   --automatic-failover-enabled \
   --multi-az-enabled
 
 # Get Redis endpoint
 aws elasticache describe-cache-clusters \
-  --cache-cluster-id ai-image-generator-redis \
+  --cache-cluster-id pikpook-redis \
   --show-cache-node-info \
   --query 'CacheClusters[0].CacheNodes[0].Endpoint'
 ```
@@ -490,24 +490,24 @@ aws elasticache describe-cache-clusters \
 ```bash
 # Create S3 bucket
 aws s3api create-bucket \
-  --bucket ai-image-generator-outputs-${AWS_ACCOUNT_ID} \
+  --bucket pikpook-outputs-${AWS_ACCOUNT_ID} \
   --region $AWS_REGION \
   --create-bucket-configuration LocationConstraint=$AWS_REGION
 
 # Block public access (backend serves via signed URLs)
 aws s3api put-public-access-block \
-  --bucket ai-image-generator-outputs-${AWS_ACCOUNT_ID} \
+  --bucket pikpook-outputs-${AWS_ACCOUNT_ID} \
   --public-access-block-configuration \
     "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
 
 # Enable versioning
 aws s3api put-bucket-versioning \
-  --bucket ai-image-generator-outputs-${AWS_ACCOUNT_ID} \
+  --bucket pikpook-outputs-${AWS_ACCOUNT_ID} \
   --versioning-configuration Status=Enabled
 
 # Enable server-side encryption
 aws s3api put-bucket-encryption \
-  --bucket ai-image-generator-outputs-${AWS_ACCOUNT_ID} \
+  --bucket pikpook-outputs-${AWS_ACCOUNT_ID} \
   --server-side-encryption-configuration \
     '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
 
@@ -526,10 +526,10 @@ cat > s3-cors.json << 'EOF'
 EOF
 
 aws s3api put-bucket-cors \
-  --bucket ai-image-generator-outputs-${AWS_ACCOUNT_ID} \
+  --bucket pikpook-outputs-${AWS_ACCOUNT_ID} \
   --cors-configuration file://s3-cors.json
 
-echo "S3 Bucket: ai-image-generator-outputs-${AWS_ACCOUNT_ID}"
+echo "S3 Bucket: pikpook-outputs-${AWS_ACCOUNT_ID}"
 ```
 
 ### 6.4 IAM Role for Backend (IRSA — IAM Roles for Service Accounts)
@@ -549,8 +549,8 @@ cat > backend-iam-policy.json << EOF
         "s3:ListBucket"
       ],
       "Resource": [
-        "arn:aws:s3:::ai-image-generator-outputs-${AWS_ACCOUNT_ID}",
-        "arn:aws:s3:::ai-image-generator-outputs-${AWS_ACCOUNT_ID}/*"
+        "arn:aws:s3:::pikpook-outputs-${AWS_ACCOUNT_ID}",
+        "arn:aws:s3:::pikpook-outputs-${AWS_ACCOUNT_ID}/*"
       ]
     },
     {
@@ -559,7 +559,7 @@ cat > backend-iam-policy.json << EOF
         "secretsmanager:GetSecretValue",
         "secretsmanager:DescribeSecret"
       ],
-      "Resource": "arn:aws:secretsmanager:${AWS_REGION}:${AWS_ACCOUNT_ID}:secret:ai-image-generator/*"
+      "Resource": "arn:aws:secretsmanager:${AWS_REGION}:${AWS_ACCOUNT_ID}:secret:pikpook/*"
     }
   ]
 }
@@ -572,7 +572,7 @@ aws iam create-policy \
 # Create IRSA service account for backend pods
 eksctl create iamserviceaccount \
   --cluster=$CLUSTER_NAME \
-  --namespace=ai-image-generator \
+  --namespace=pikpook \
   --name=backend-sa \
   --attach-policy-arn=arn:aws:iam::${AWS_ACCOUNT_ID}:policy/AIImageGeneratorBackendPolicy \
   --override-existing-serviceaccounts \
@@ -593,18 +593,18 @@ aws ecr get-login-password --region $AWS_REGION | \
 cd backend
 
 # Build
-docker build -t ai-image-generator/backend:latest .
+docker build -t pikpook/backend:latest .
 
 # Tag
-docker tag ai-image-generator/backend:latest \
-  $ECR_REGISTRY/ai-image-generator/backend:latest
+docker tag pikpook/backend:latest \
+  $ECR_REGISTRY/pikpook/backend:latest
 
-docker tag ai-image-generator/backend:latest \
-  $ECR_REGISTRY/ai-image-generator/backend:$(git rev-parse --short HEAD)
+docker tag pikpook/backend:latest \
+  $ECR_REGISTRY/pikpook/backend:$(git rev-parse --short HEAD)
 
 # Push
-docker push $ECR_REGISTRY/ai-image-generator/backend:latest
-docker push $ECR_REGISTRY/ai-image-generator/backend:$(git rev-parse --short HEAD)
+docker push $ECR_REGISTRY/pikpook/backend:latest
+docker push $ECR_REGISTRY/pikpook/backend:$(git rev-parse --short HEAD)
 
 cd ..
 ```
@@ -618,18 +618,18 @@ cd frontend
 docker build \
   --build-arg NEXT_PUBLIC_API_URL=https://api.yourdomain.com \
   --build-arg NEXT_PUBLIC_APP_URL=https://app.yourdomain.com \
-  -t ai-image-generator/frontend:latest .
+  -t pikpook/frontend:latest .
 
 # Tag
-docker tag ai-image-generator/frontend:latest \
-  $ECR_REGISTRY/ai-image-generator/frontend:latest
+docker tag pikpook/frontend:latest \
+  $ECR_REGISTRY/pikpook/frontend:latest
 
-docker tag ai-image-generator/frontend:latest \
-  $ECR_REGISTRY/ai-image-generator/frontend:$(git rev-parse --short HEAD)
+docker tag pikpook/frontend:latest \
+  $ECR_REGISTRY/pikpook/frontend:$(git rev-parse --short HEAD)
 
 # Push
-docker push $ECR_REGISTRY/ai-image-generator/frontend:latest
-docker push $ECR_REGISTRY/ai-image-generator/frontend:$(git rev-parse --short HEAD)
+docker push $ECR_REGISTRY/pikpook/frontend:latest
+docker push $ECR_REGISTRY/pikpook/frontend:$(git rev-parse --short HEAD)
 
 cd ..
 ```
@@ -640,11 +640,11 @@ cd ..
 # Quick local test before deploying
 docker run --rm -p 4000:4000 \
   --env-file backend/.env \
-  $ECR_REGISTRY/ai-image-generator/backend:latest
+  $ECR_REGISTRY/pikpook/backend:latest
 
 docker run --rm -p 3000:3000 \
   -e NEXT_PUBLIC_API_URL=http://localhost:4000 \
-  $ECR_REGISTRY/ai-image-generator/frontend:latest
+  $ECR_REGISTRY/pikpook/frontend:latest
 ```
 
 ---
@@ -667,14 +667,14 @@ find k8s/ -name "*.yaml" -exec \
 
 ```bash
 kubectl apply -f k8s/namespace.yaml
-kubectl get namespace ai-image-generator
+kubectl get namespace pikpook
 ```
 
 ### 8.3 Apply ConfigMap
 
 ```bash
 kubectl apply -f k8s/configmap.yaml
-kubectl describe configmap app-config -n ai-image-generator
+kubectl describe configmap app-config -n pikpook
 ```
 
 ### 8.4 Create Secrets
@@ -685,7 +685,7 @@ kubectl describe configmap app-config -n ai-image-generator
 # Create a .env.production file with all secrets, then:
 kubectl create secret generic app-secrets \
   --from-env-file=backend/.env.production \
-  -n ai-image-generator \
+  -n pikpook \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
@@ -694,8 +694,8 @@ kubectl create secret generic app-secrets \
 ```bash
 # 1. Store all secrets in AWS Secrets Manager
 aws secretsmanager create-secret \
-  --name ai-image-generator/production \
-  --description "AI Image Generator production secrets" \
+  --name pikpook/production \
+  --description "PikPook production secrets" \
   --secret-string file://secrets.json  # json file with key:value pairs
 
 # 2. Install External Secrets Operator
@@ -710,7 +710,7 @@ apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
 metadata:
   name: aws-secretsmanager
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   provider:
     aws:
@@ -728,7 +728,7 @@ apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
   name: app-secrets
-  namespace: ai-image-generator
+  namespace: pikpook
 spec:
   refreshInterval: 1h
   secretStoreRef:
@@ -739,7 +739,7 @@ spec:
     creationPolicy: Owner
   dataFrom:
     - extract:
-        key: ai-image-generator/production
+        key: pikpook/production
 EOF
 
 kubectl apply -f k8s/secretstore.yaml
@@ -762,11 +762,11 @@ kubectl apply -f k8s/backend/service.yaml
 kubectl apply -f k8s/backend/hpa.yaml
 
 # Watch rollout
-kubectl rollout status deployment/backend -n ai-image-generator
+kubectl rollout status deployment/backend -n pikpook
 
 # Verify pods
-kubectl get pods -n ai-image-generator -l app=backend
-kubectl logs -n ai-image-generator -l app=backend --tail=50
+kubectl get pods -n pikpook -l app=backend
+kubectl logs -n pikpook -l app=backend --tail=50
 ```
 
 ### 8.6 Deploy Frontend
@@ -776,8 +776,8 @@ kubectl apply -f k8s/frontend/deployment.yaml
 kubectl apply -f k8s/frontend/service.yaml
 kubectl apply -f k8s/frontend/hpa.yaml
 
-kubectl rollout status deployment/frontend -n ai-image-generator
-kubectl get pods -n ai-image-generator -l app=frontend
+kubectl rollout status deployment/frontend -n pikpook
+kubectl get pods -n pikpook -l app=frontend
 ```
 
 ### 8.7 Deploy Workers
@@ -788,8 +788,8 @@ kubectl apply -f k8s/worker/deployment.yaml
 # KEDA (install first — see Phase 12)
 kubectl apply -f k8s/worker/keda-scaledobject.yaml
 
-kubectl rollout status deployment/worker -n ai-image-generator
-kubectl get pods -n ai-image-generator -l app=worker
+kubectl rollout status deployment/worker -n pikpook
+kubectl get pods -n pikpook -l app=worker
 ```
 
 ### 8.8 Apply Pod Disruption Budgets & Network Policies
@@ -868,10 +868,10 @@ sed -i "s/CERT_ID/${CERT_ID}/g" k8s/ingress.yaml
 kubectl apply -f k8s/ingress.yaml
 
 # Watch ALB provisioning (takes 2-3 minutes)
-kubectl get ingress -n ai-image-generator -w
+kubectl get ingress -n pikpook -w
 
 # Get the ALB DNS name
-ALB_DNS=$(kubectl get ingress app-ingress -n ai-image-generator \
+ALB_DNS=$(kubectl get ingress app-ingress -n pikpook \
   -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 echo "ALB DNS: $ALB_DNS"
 ```
@@ -895,10 +895,10 @@ curl -H "Host: app.${DOMAIN}" http://$ALB_DNS/
 ```bash
 # Create the main secrets bundle
 aws secretsmanager create-secret \
-  --name "ai-image-generator/production" \
-  --description "AI Image Generator production API keys" \
+  --name "pikpook/production" \
+  --description "PikPook production API keys" \
   --secret-string '{
-    "MONGODB_URI": "mongodb+srv://user:pass@cluster.mongodb.net/ai-image-generator",
+    "MONGODB_URI": "mongodb+srv://user:pass@cluster.mongodb.net/pikpook",
     "REDIS_URL": "redis://your-elasticache-endpoint:6379",
     "JWT_SECRET": "your-min-32-char-secret",
     "NEXTAUTH_SECRET": "your-nextauth-secret",
@@ -909,17 +909,17 @@ aws secretsmanager create-secret \
     "STRIPE_WEBHOOK_SECRET": "whsec_...",
     "AWS_ACCESS_KEY_ID": "...",
     "AWS_SECRET_ACCESS_KEY": "...",
-    "S3_BUCKET_NAME": "ai-image-generator-outputs-'${AWS_ACCOUNT_ID}'"
+    "S3_BUCKET_NAME": "pikpook-outputs-'${AWS_ACCOUNT_ID}'"
   }'
 
 # Rotate a specific secret
 aws secretsmanager update-secret \
-  --secret-id "ai-image-generator/production" \
+  --secret-id "pikpook/production" \
   --secret-string '{"OPENAI_API_KEY": "sk-new-key"}'
 
 # Verify
 aws secretsmanager get-secret-value \
-  --secret-id "ai-image-generator/production" | jq '.SecretString | fromjson | keys'
+  --secret-id "pikpook/production" | jq '.SecretString | fromjson | keys'
 ```
 
 ---
@@ -1003,7 +1003,7 @@ kubectl get pods -n keda
 # Apply KEDA ScaledObject for workers
 # First update ElastiCache endpoint in keda-scaledobject.yaml
 REDIS_ENDPOINT=$(aws elasticache describe-cache-clusters \
-  --cache-cluster-id ai-image-generator-redis \
+  --cache-cluster-id pikpook-redis \
   --show-cache-node-info \
   --query 'CacheClusters[0].CacheNodes[0].Endpoint.Address' --output text)
 
@@ -1015,23 +1015,23 @@ kubectl apply -f k8s/worker/keda-scaledobject.yaml
 
 ```bash
 # Watch all pods
-kubectl get pods -n ai-image-generator -w
+kubectl get pods -n pikpook -w
 
 # Check resource usage (requires metrics-server)
-kubectl top pods -n ai-image-generator
+kubectl top pods -n pikpook
 kubectl top nodes
 
 # Check HPA status
-kubectl get hpa -n ai-image-generator
-kubectl describe hpa backend-hpa -n ai-image-generator
+kubectl get hpa -n pikpook
+kubectl describe hpa backend-hpa -n pikpook
 
 # Check worker scaling
-kubectl get scaledobject -n ai-image-generator
+kubectl get scaledobject -n pikpook
 
 # View application logs (last 100 lines, follow)
-kubectl logs -n ai-image-generator -l app=backend -f --tail=100
-kubectl logs -n ai-image-generator -l app=worker -f --tail=100
-kubectl logs -n ai-image-generator -l app=frontend -f --tail=100
+kubectl logs -n pikpook -l app=backend -f --tail=100
+kubectl logs -n pikpook -l app=worker -f --tail=100
+kubectl logs -n pikpook -l app=frontend -f --tail=100
 ```
 
 ---
@@ -1057,21 +1057,21 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 
 # Verify
 kubectl top nodes
-kubectl top pods -n ai-image-generator
+kubectl top pods -n pikpook
 ```
 
 ### 12.3 Test Horizontal Scaling
 
 ```bash
 # Simulate load to trigger backend HPA scale-up
-kubectl run load-generator --image=busybox -n ai-image-generator \
+kubectl run load-generator --image=busybox -n pikpook \
   --restart=Never -- /bin/sh -c "while true; do wget -q -O- http://backend-svc/health; done"
 
 # Watch HPA react
-kubectl get hpa backend-hpa -n ai-image-generator -w
+kubectl get hpa backend-hpa -n pikpook -w
 
 # Clean up
-kubectl delete pod load-generator -n ai-image-generator
+kubectl delete pod load-generator -n pikpook
 ```
 
 ---
@@ -1106,16 +1106,16 @@ gh workflow run deploy.yml --ref main
 
 ```bash
 # Rollback to previous revision
-kubectl rollout undo deployment/backend -n ai-image-generator
-kubectl rollout undo deployment/frontend -n ai-image-generator
-kubectl rollout undo deployment/worker -n ai-image-generator
+kubectl rollout undo deployment/backend -n pikpook
+kubectl rollout undo deployment/frontend -n pikpook
+kubectl rollout undo deployment/worker -n pikpook
 
 # Rollback to specific revision
-kubectl rollout history deployment/backend -n ai-image-generator
-kubectl rollout undo deployment/backend --to-revision=3 -n ai-image-generator
+kubectl rollout history deployment/backend -n pikpook
+kubectl rollout undo deployment/backend --to-revision=3 -n pikpook
 
 # Verify
-kubectl rollout status deployment/backend -n ai-image-generator
+kubectl rollout status deployment/backend -n pikpook
 ```
 
 ---
@@ -1132,7 +1132,7 @@ kubectl apply -f k8s/network-policy.yaml
 
 ```bash
 # Label namespace to enforce restricted pod security
-kubectl label namespace ai-image-generator \
+kubectl label namespace pikpook \
   pod-security.kubernetes.io/enforce=baseline \
   pod-security.kubernetes.io/warn=restricted
 ```
@@ -1143,7 +1143,7 @@ kubectl label namespace ai-image-generator \
 # ECR scans on push (enabled in Phase 5)
 # View scan results
 aws ecr describe-image-scan-findings \
-  --repository-name ai-image-generator/backend \
+  --repository-name pikpook/backend \
   --image-id imageTag=latest \
   --query 'imageScanFindings.findings[?severity==`HIGH` || severity==`CRITICAL`]'
 ```
@@ -1159,11 +1159,11 @@ aws guardduty create-detector --enable
 ```bash
 # Update a secret value (triggers External Secrets Operator refresh on next cycle)
 aws secretsmanager update-secret \
-  --secret-id "ai-image-generator/production" \
+  --secret-id "pikpook/production" \
   --secret-string '{"JWT_SECRET":"new-rotated-secret-value"}'
 
 # Force refresh in cluster
-kubectl annotate externalsecret app-secrets -n ai-image-generator \
+kubectl annotate externalsecret app-secrets -n pikpook \
   force-sync=$(date +%s) --overwrite
 ```
 
@@ -1190,7 +1190,7 @@ aws route53 list-hosted-zones-by-name --dns-name ${DOMAIN} \
 
 ```bash
 # Get your ALB DNS name
-ALB_DNS=$(kubectl get ingress app-ingress -n ai-image-generator \
+ALB_DNS=$(kubectl get ingress app-ingress -n pikpook \
   -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 
 HOSTED_ZONE_ID=$(aws route53 list-hosted-zones-by-name \
@@ -1328,10 +1328,10 @@ aws acm describe-certificate --certificate-arn $CERT_ARN \
 
 ```bash
 # Describe the pod for events
-kubectl describe pod <pod-name> -n ai-image-generator
+kubectl describe pod <pod-name> -n pikpook
 
 # Check logs
-kubectl logs <pod-name> -n ai-image-generator --previous  # crashed container logs
+kubectl logs <pod-name> -n pikpook --previous  # crashed container logs
 
 # Check resource constraints
 kubectl describe node <node-name> | grep -A 10 "Allocated resources"
@@ -1345,17 +1345,17 @@ aws ecr get-login-password --region $AWS_REGION | \
   docker login --username AWS --password-stdin $ECR_REGISTRY
 
 # Check the image exists
-aws ecr list-images --repository-name ai-image-generator/backend
+aws ecr list-images --repository-name pikpook/backend
 
 # Check node IAM role has ECR access
-kubectl describe pod <pod-name> -n ai-image-generator | grep Image
+kubectl describe pod <pod-name> -n pikpook | grep Image
 ```
 
 ### Backend Cannot Connect to MongoDB
 
 ```bash
 # Exec into backend pod
-kubectl exec -it <backend-pod> -n ai-image-generator -- /bin/sh
+kubectl exec -it <backend-pod> -n pikpook -- /bin/sh
 
 # Test connection
 nc -zv <mongodb-endpoint> 27017
@@ -1364,7 +1364,7 @@ nc -zv <mongodb-endpoint> 27017
 ### Backend Cannot Connect to Redis
 
 ```bash
-kubectl exec -it <backend-pod> -n ai-image-generator -- /bin/sh
+kubectl exec -it <backend-pod> -n pikpook -- /bin/sh
 nc -zv <redis-endpoint> 6379
 ```
 
@@ -1372,13 +1372,13 @@ nc -zv <redis-endpoint> 6379
 
 ```bash
 # Check metrics-server
-kubectl top pods -n ai-image-generator
+kubectl top pods -n pikpook
 
 # Check HPA events
-kubectl describe hpa backend-hpa -n ai-image-generator
+kubectl describe hpa backend-hpa -n pikpook
 
 # Check if metrics are available
-kubectl get --raw "/apis/metrics.k8s.io/v1beta1/namespaces/ai-image-generator/pods" | jq .
+kubectl get --raw "/apis/metrics.k8s.io/v1beta1/namespaces/pikpook/pods" | jq .
 ```
 
 ### Ingress / ALB Not Created
@@ -1388,14 +1388,14 @@ kubectl get --raw "/apis/metrics.k8s.io/v1beta1/namespaces/ai-image-generator/po
 kubectl logs -n kube-system deployment/aws-load-balancer-controller
 
 # Check ingress events
-kubectl describe ingress app-ingress -n ai-image-generator
+kubectl describe ingress app-ingress -n pikpook
 ```
 
 ### Worker Jobs Stuck
 
 ```bash
 # Connect to Redis and inspect BullMQ queues
-kubectl run redis-cli --image=redis:7-alpine -n ai-image-generator \
+kubectl run redis-cli --image=redis:7-alpine -n pikpook \
   --rm -it -- redis-cli -h <redis-endpoint>
 
 # In redis-cli:
@@ -1409,10 +1409,10 @@ LLEN bull:image-generation:failed
 
 ```bash
 # One-command health snapshot
-kubectl get all -n ai-image-generator
-kubectl get hpa -n ai-image-generator
-kubectl top pods -n ai-image-generator
-kubectl get events -n ai-image-generator --sort-by='.lastTimestamp' | tail -20
+kubectl get all -n pikpook
+kubectl get hpa -n pikpook
+kubectl top pods -n pikpook
+kubectl get events -n pikpook --sort-by='.lastTimestamp' | tail -20
 ```
 
 ---
@@ -1459,16 +1459,16 @@ kubectl apply -f k8s/pdb.yaml
 kubectl apply -f k8s/network-policy.yaml
 
 # Check status
-kubectl get all -n ai-image-generator
+kubectl get all -n pikpook
 
 # Restart a deployment (force new pod creation)
-kubectl rollout restart deployment/backend -n ai-image-generator
-kubectl rollout restart deployment/frontend -n ai-image-generator
-kubectl rollout restart deployment/worker -n ai-image-generator
+kubectl rollout restart deployment/backend -n pikpook
+kubectl rollout restart deployment/frontend -n pikpook
+kubectl rollout restart deployment/worker -n pikpook
 
 # Scale manually (overrides HPA temporarily)
-kubectl scale deployment/backend --replicas=5 -n ai-image-generator
+kubectl scale deployment/backend --replicas=5 -n pikpook
 
 # Delete all app resources (does NOT delete cluster or managed services)
-kubectl delete namespace ai-image-generator
+kubectl delete namespace pikpook
 ```

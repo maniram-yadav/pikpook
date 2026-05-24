@@ -1,6 +1,6 @@
-# Google Cloud Run — Deployment Guide
+﻿# Google Cloud Run — Deployment Guide
 
-This guide deploys the AI Image Generator as two Cloud Run services:
+This guide deploys the PikPook as two Cloud Run services:
 - **backend** — Express API (port 4000)
 - **frontend** — Next.js (port 3000)
 
@@ -81,10 +81,10 @@ echo "Image tag   : $IMAGE_TAG"
 Run once per project:
 
 ```bash
-gcloud artifacts repositories create ai-image-generator \
+gcloud artifacts repositories create pikpook \
   --repository-format=docker \
   --location=$REGION \
-  --description="AI Image Generator Docker images"
+  --description="PikPook Docker images"
 
 gcloud auth configure-docker $REGION-docker.pkg.dev
 ```
@@ -92,7 +92,7 @@ gcloud auth configure-docker $REGION-docker.pkg.dev
 Set the registry base path:
 
 ```bash
-export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/ai-image-generator"
+export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/pikpook"
 ```
 
 ---
@@ -102,11 +102,11 @@ export REGISTRY="$REGION-docker.pkg.dev/$PROJECT_ID/ai-image-generator"
 ```bash
 # Dev service account
 gcloud iam service-accounts create ai-imggen-dev-sa \
-  --display-name="AI Image Generator Dev SA"
+  --display-name="PikPook Dev SA"
 
 # Prod service account
 gcloud iam service-accounts create ai-imggen-prod-sa \
-  --display-name="AI Image Generator Prod SA"
+  --display-name="PikPook Prod SA"
 
 # Grant Secret Manager access to each
 for env in dev prod; do
@@ -488,7 +488,7 @@ gcloud iam service-accounts delete \
   "ai-imggen-${ENV}-sa@$PROJECT_ID.iam.gserviceaccount.com" --quiet
 
 # Delete Artifact Registry (deletes ALL images — run only if tearing down everything)
-gcloud artifacts repositories delete ai-image-generator \
+gcloud artifacts repositories delete pikpook \
   --location=$REGION --quiet
 ```
 

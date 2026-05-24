@@ -1,4 +1,4 @@
-{
+﻿{
   "Version": "2012-10-17",
   "Statement": [
 
@@ -19,8 +19,8 @@
         "ecr:DescribeImageScanFindings"
       ],
       "Resource": [
-        "arn:aws:ecr:*:*:repository/ai-image-generator/backend",
-        "arn:aws:ecr:*:*:repository/ai-image-generator/frontend"
+        "arn:aws:ecr:*:*:repository/pikpook/backend",
+        "arn:aws:ecr:*:*:repository/pikpook/frontend"
       ]
     },
 
@@ -40,7 +40,7 @@
         "eks:DescribeCluster",
         "eks:ListClusters"
       ],
-      "Resource": "arn:aws:eks:*:*:cluster/ai-image-generator-cluster"
+      "Resource": "arn:aws:eks:*:*:cluster/pikpook-cluster"
     },
 
     {

@@ -1,4 +1,4 @@
-# AWS IAM Setup Guide — AI Image Generator
+﻿# AWS IAM Setup Guide — PikPook
 
 Complete instructions for setting up an AWS IAM user with scoped permissions to manage every resource this project needs. Starting point: **root account access**.
 
@@ -11,8 +11,8 @@ You will create three separate identities:
 | Identity | Used For | Permissions |
 |----------|----------|-------------|
 | **Root account** | One-time IAM bootstrap only | Full account access (dangerous — lock it down) |
-| `ai-image-generator-admin` | Your day-to-day deployment work | Project-scoped policy (this guide) |
-| `ai-image-generator-cicd` | GitHub Actions CI/CD only | ECR push + EKS describe (minimal) |
+| `pikpook-admin` | Your day-to-day deployment work | Project-scoped policy (this guide) |
+| `pikpook-cicd` | GitHub Actions CI/CD only | ECR push + EKS describe (minimal) |
 
 ---
 
@@ -70,8 +70,8 @@ Run all commands below from a terminal with root credentials configured **once**
 ```bash
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION=us-east-1
-export ADMIN_USER=ai-image-generator-admin
-export CICD_USER=ai-image-generator-cicd
+export ADMIN_USER=pikpook-admin
+export CICD_USER=pikpook-cicd
 export POLICY_NAME=AIImageGeneratorProjectPolicy
 export CICD_POLICY_NAME=AIImageGeneratorCICDPolicy
 
@@ -84,7 +84,7 @@ echo "Account ID: $AWS_ACCOUNT_ID"
 # Create user
 aws iam create-user \
   --user-name "$ADMIN_USER" \
-  --tags Key=project,Value=ai-image-generator Key=role,Value=admin
+  --tags Key=project,Value=pikpook Key=role,Value=admin
 
 # Verify
 aws iam get-user --user-name "$ADMIN_USER"
@@ -112,7 +112,7 @@ The policy file `project-policy.json` in this directory contains exactly the per
 # Create the policy from the JSON file in this directory
 POLICY_ARN=$(aws iam create-policy \
   --policy-name "$POLICY_NAME" \
-  --description "Scoped permissions for AI Image Generator project management" \
+  --description "Scoped permissions for PikPook project management" \
   --policy-document file://$(dirname "$0")/project-policy.json \
   --query 'Policy.Arn' \
   --output text)
@@ -164,7 +164,7 @@ This user has minimal permissions: only ECR push and EKS kubeconfig read.
 ```bash
 aws iam create-user \
   --user-name "$CICD_USER" \
-  --tags Key=project,Value=ai-image-generator Key=role,Value=cicd
+  --tags Key=project,Value=pikpook Key=role,Value=cicd
 ```
 
 ### 3.2 Create and Attach the CI/CD Policy
@@ -172,7 +172,7 @@ aws iam create-user \
 ```bash
 CICD_POLICY_ARN=$(aws iam create-policy \
   --policy-name "$CICD_POLICY_NAME" \
-  --description "Minimal CI/CD permissions: ECR push + EKS kubeconfig for AI Image Generator" \
+  --description "Minimal CI/CD permissions: ECR push + EKS kubeconfig for PikPook" \
   --policy-document file://$(dirname "$0")/github-actions-policy.json \
   --query 'Policy.Arn' \
   --output text)
@@ -211,7 +211,7 @@ After creating the users above, switch away from root entirely.
 
 ```bash
 # Add a named profile for the project admin
-aws configure --profile ai-image-generator
+aws configure --profile pikpook
 
 # At the prompts enter:
 # AWS Access Key ID:     <ADMIN_KEY_ID from Phase 2.6>
@@ -223,7 +223,7 @@ aws configure --profile ai-image-generator
 ### 4.2 Configure the CI/CD Profile (Local Testing)
 
 ```bash
-aws configure --profile ai-image-generator-cicd
+aws configure --profile pikpook-cicd
 
 # At the prompts enter:
 # AWS Access Key ID:     <CICD_KEY_ID from Phase 3.3>
@@ -236,12 +236,12 @@ aws configure --profile ai-image-generator-cicd
 
 ```bash
 # Verify admin profile
-aws sts get-caller-identity --profile ai-image-generator
-# Expected: UserId, Account, Arn with "ai-image-generator-admin"
+aws sts get-caller-identity --profile pikpook
+# Expected: UserId, Account, Arn with "pikpook-admin"
 
 # Verify cicd profile
-aws sts get-caller-identity --profile ai-image-generator-cicd
-# Expected: UserId, Account, Arn with "ai-image-generator-cicd"
+aws sts get-caller-identity --profile pikpook-cicd
+# Expected: UserId, Account, Arn with "pikpook-cicd"
 
 # List all configured profiles
 cat ~/.aws/credentials
@@ -253,7 +253,7 @@ Add to your shell profile (`~/.bashrc`, `~/.zshrc`, or `~/.bash_profile`):
 
 ```bash
 # Add this line — sets the project profile as default for this project
-export AWS_PROFILE=ai-image-generator
+export AWS_PROFILE=pikpook
 ```
 
 Then reload:
@@ -271,11 +271,11 @@ Now all `aws` commands will use the project admin profile without `--profile` fl
 cat ~/.aws/credentials
 
 # Expected output (keys are masked here):
-# [ai-image-generator]
+# [pikpook]
 # aws_access_key_id = AKIA...
 # aws_secret_access_key = ...
 #
-# [ai-image-generator-cicd]
+# [pikpook-cicd]
 # aws_access_key_id = AKIA...
 # aws_secret_access_key = ...
 ```
@@ -290,7 +290,7 @@ All commands in `DEPLOYMENT.md` work automatically once `AWS_PROFILE` is set.
 
 ```bash
 # Set the profile before running any deployment command
-export AWS_PROFILE=ai-image-generator
+export AWS_PROFILE=pikpook
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION=us-east-1
 
@@ -303,10 +303,10 @@ kubectl apply -f k8s/
 ### 5.2 Use in Teardown Scripts
 
 ```bash
-export AWS_PROFILE=ai-image-generator
+export AWS_PROFILE=pikpook
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION=us-east-1
-export CLUSTER_NAME=ai-image-generator-cluster
+export CLUSTER_NAME=pikpook-cluster
 export DOMAIN=yourdomain.com
 
 ./teardown/teardown-all.sh
@@ -316,12 +316,12 @@ export DOMAIN=yourdomain.com
 
 ```bash
 # Run a single command as the admin user
-aws eks list-clusters --profile ai-image-generator
+aws eks list-clusters --profile pikpook
 
 # Run a single command as the cicd user
 aws ecr list-images \
-  --repository-name ai-image-generator/backend \
-  --profile ai-image-generator-cicd
+  --repository-name pikpook/backend \
+  --profile pikpook-cicd
 ```
 
 ---
@@ -337,7 +337,7 @@ The CI/CD credentials from Phase 3.3 go into GitHub as encrypted secrets.
 gh auth login
 
 # Set your repo (adjust org/repo name)
-REPO="your-github-username/ai-image-generator"
+REPO="your-github-username/pikpook"
 
 gh secret set AWS_ACCOUNT_ID      --body "$AWS_ACCOUNT_ID"   --repo "$REPO"
 gh secret set AWS_ACCESS_KEY_ID   --body "$CICD_KEY_ID"      --repo "$REPO"
@@ -375,11 +375,11 @@ After creating the EKS cluster, you must add the admin user to the `aws-auth` Co
 # Add the admin IAM user:
 
 eksctl create iamidentitymapping \
-  --cluster ai-image-generator-cluster \
+  --cluster pikpook-cluster \
   --region us-east-1 \
   --arn "arn:aws:iam::${AWS_ACCOUNT_ID}:user/${ADMIN_USER}" \
   --group system:masters \
-  --username ai-image-generator-admin
+  --username pikpook-admin
 
 # For the CI/CD user (needs only deploy permission, not cluster-admin):
 # The GitHub Actions workflow uses: aws eks update-kubeconfig
@@ -387,11 +387,11 @@ eksctl create iamidentitymapping \
 # BUT also needs to be in aws-auth as a Kubernetes user:
 
 eksctl create iamidentitymapping \
-  --cluster ai-image-generator-cluster \
+  --cluster pikpook-cluster \
   --region us-east-1 \
   --arn "arn:aws:iam::${AWS_ACCOUNT_ID}:user/${CICD_USER}" \
   --group system:masters \
-  --username ai-image-generator-cicd
+  --username pikpook-cicd
 
 # Verify
 kubectl get configmap aws-auth -n kube-system -o yaml
@@ -413,11 +413,11 @@ echo "New Key ID: $NEW_KEY_ID"
 echo "New Secret: $NEW_SECRET"
 
 # Update ~/.aws/credentials with the new values
-aws configure set aws_access_key_id "$NEW_KEY_ID" --profile ai-image-generator
-aws configure set aws_secret_access_key "$NEW_SECRET" --profile ai-image-generator
+aws configure set aws_access_key_id "$NEW_KEY_ID" --profile pikpook
+aws configure set aws_secret_access_key "$NEW_SECRET" --profile pikpook
 
 # Verify new key works
-aws sts get-caller-identity --profile ai-image-generator
+aws sts get-caller-identity --profile pikpook
 
 # Deactivate old key first (safer than immediate delete — gives time to verify)
 OLD_KEY_ID="AKIA_OLD_KEY_ID_HERE"
@@ -443,7 +443,7 @@ Run these checks to confirm the admin user has exactly the access needed.
 
 ```bash
 # Switch to admin profile
-export AWS_PROFILE=ai-image-generator
+export AWS_PROFILE=pikpook
 
 # Verify identity
 aws sts get-caller-identity
@@ -455,7 +455,7 @@ aws eks list-clusters --region us-east-1
 aws ecr describe-repositories --region us-east-1
 
 # Test S3 access (project buckets only)
-aws s3 ls | grep ai-image-generator
+aws s3 ls | grep pikpook
 
 # Test Secrets Manager
 aws secretsmanager list-secrets --region us-east-1
@@ -465,11 +465,11 @@ aws elasticache describe-cache-clusters --region us-east-1
 
 # Test IAM self-inspection
 aws iam get-user
-aws iam list-attached-user-policies --user-name ai-image-generator-admin
+aws iam list-attached-user-policies --user-name pikpook-admin
 
 # Test that restricted actions are DENIED (should fail with AccessDenied)
 aws iam list-users   # Should fail — user cannot list all IAM users
-aws s3 ls s3://some-other-bucket  # Should fail — scoped to ai-image-generator-* only
+aws s3 ls s3://some-other-bucket  # Should fail — scoped to pikpook-* only
 ```
 
 ---
@@ -483,7 +483,7 @@ aws s3 ls s3://some-other-bucket  # Should fail — scoped to ai-image-generator
 | `EKSFullAccess` | eks:* | Create/delete/manage the EKS cluster |
 | `EC2ForEKSAndNetworking` | ec2:* (scoped) | VPC, subnets, NAT gateways, security groups, launch templates for worker nodes |
 | `ECRFullAccess` | ecr:* | Create repos, push/pull images, lifecycle policies |
-| `S3ForProjectBuckets` | s3:* scoped to `ai-image-generator-*` | Generated content bucket, ALB logs bucket |
+| `S3ForProjectBuckets` | s3:* scoped to `pikpook-*` | Generated content bucket, ALB logs bucket |
 | `ElastiCacheFullAccess` | elasticache:* | Provision and manage Redis cluster |
 | `DocumentDBFullAccess` | rds:* + docdb:* | DocumentDB cluster (uses RDS API internally) |
 | `SecretsManagerForProject` | secretsmanager:* scoped | Store/retrieve all API keys |
@@ -494,7 +494,7 @@ aws s3 ls s3://some-other-bucket  # Should fail — scoped to ai-image-generator
 | `CloudFormationForEksctl` | cloudformation:* | eksctl uses CloudFormation under the hood |
 | `CloudWatchAndLogs` | cloudwatch:* + logs:* | Metrics, alerts, log groups |
 | `IAMLimitedForEKSRoles` | iam:* (scoped) | Create IRSA service account roles for pods |
-| `IAMUserManagement` | iam user ops scoped to `ai-image-generator-*` | Manage CI/CD user only |
+| `IAMUserManagement` | iam user ops scoped to `pikpook-*` | Manage CI/CD user only |
 | `STSForAssumeRole` | sts:* | Get identity, assume roles |
 | `GuardDuty` | guardduty:* | Enable threat detection |
 | `SSMForEKSNodeAccess` | ssm:GetParameter | eksctl reads EKS AMI parameters from SSM |
@@ -521,8 +521,8 @@ aws s3 ls s3://some-other-bucket  # Should fail — scoped to ai-image-generator
 - [ ] CI/CD credentials stored only in GitHub Actions Secrets
 - [ ] Access key rotation reminder set for 90 days
 - [ ] IAM policy uses least-privilege (no `*` resource where possible)
-- [ ] S3 policy scoped to `ai-image-generator-*` buckets only
-- [ ] Secrets Manager policy scoped to `ai-image-generator/*` path only
+- [ ] S3 policy scoped to `pikpook-*` buckets only
+- [ ] Secrets Manager policy scoped to `pikpook/*` path only
 
 ---
 
@@ -540,10 +540,10 @@ aws s3 ls s3://some-other-bucket  # Should fail — scoped to ai-image-generator
 
 ```bash
 # Day-to-day: set this before any project work
-export AWS_PROFILE=ai-image-generator
+export AWS_PROFILE=pikpook
 export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export AWS_REGION=us-east-1
-export CLUSTER_NAME=ai-image-generator-cluster
+export CLUSTER_NAME=pikpook-cluster
 export DOMAIN=yourdomain.com
 
 # Check who you are
@@ -554,5 +554,5 @@ aws eks update-kubeconfig --region $AWS_REGION --name $CLUSTER_NAME
 
 # Verify kubectl works
 kubectl get nodes
-kubectl get all -n ai-image-generator
+kubectl get all -n pikpook
 ```
