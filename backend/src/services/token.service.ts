@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { userRepository } from '../repositories/user.repository';
 import { transactionRepository } from '../repositories/transaction.repository';
 import { createLogger } from '../config/logger';
@@ -48,7 +49,7 @@ class TokenService {
       amountUsd: null,
       paymentProvider: null,
       paymentId: null,
-      imageJobId: jobId as any,
+      imageJobId: Types.ObjectId.isValid(jobId) ? (jobId as any) : null,
       balanceAfter: updatedUser.tokenBalance,
       description: `Token deduction for job ${jobId}`,
     } as Partial<ITransactionDocument>);
