@@ -12,7 +12,7 @@ const logger = createLogger('server');
 
 async function main(): Promise<void> {
   await connectDatabase();
-  logger.info('Database connected');
+  logger.info('MongoDB Database connected');
 
   await startWorker();
   logger.info('Image processing worker started');
