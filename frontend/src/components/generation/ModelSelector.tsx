@@ -3,7 +3,7 @@
 import { Select } from '@/components/ui/Select';
 
 const models = [
-  { value: 'openai/dall-e-3', label: 'DALL-E 3' },
+  { value: 'openai/gpt-image-1', label: 'GPT Images 1' },
   { value: 'stability/sdxl', label: 'Stable Diffusion XL' },
   { value: 'replicate/sdxl', label: 'Replicate SDXL' },
   { value: 'google/imagen-3', label: 'Google Imagen 3' },
