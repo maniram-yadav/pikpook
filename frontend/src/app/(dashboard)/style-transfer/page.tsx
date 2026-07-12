@@ -61,7 +61,7 @@ export default function StyleTransferPage() {
       formData.append('image', file);
       formData.append('style', style);
       formData.append('strength', String(strength));
-      formData.append('model', 'openai/dall-e-3');
+      formData.append('model', 'openai/gpt-image-1');
       formData.append('width', String(width));
       formData.append('height', String(height));
       formData.append('format', 'png');

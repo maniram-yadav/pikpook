@@ -837,7 +837,7 @@ export function useGenerationJob(jobId: string) {
 ```typescript
 {
   _id: ObjectId,
-  name: string (e.g. 'openai/dall-e-3'),
+  name: string (e.g. 'openai/gpt-image-1'),
   displayName: string,
   provider: 'openai' | 'stability' | 'replicate',
   isActive: boolean,
