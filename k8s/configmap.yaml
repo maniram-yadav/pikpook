@@ -1,0 +1,33 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: pikpook
+data:
+  NODE_ENV: "production"
+  PORT: "4000"
+  # Replace with your actual domain
+  FRONTEND_URL: "https://app.yourdomain.com"
+  NEXT_PUBLIC_API_URL: "https://api.yourdomain.com"
+  NEXT_PUBLIC_APP_URL: "https://app.yourdomain.com"
+  NEXTAUTH_URL: "https://app.yourdomain.com"
+  # Token economy
+  TOKENS_PER_USD: "1000"
+  MIN_RECHARGE_USD: "5"
+  # Rate limiting
+  RATE_LIMIT_GENERAL_WINDOW_MS: "900000"
+  RATE_LIMIT_GENERAL_MAX: "2000"
+  RATE_LIMIT_AUTH_WINDOW_MS: "900000"
+  RATE_LIMIT_AUTH_MAX: "20"
+  RATE_LIMIT_GENERATION_WINDOW_MS: "60000"
+  RATE_LIMIT_GENERATION_MAX: "60"
+  # JWT
+  JWT_EXPIRES_IN: "7d"
+  ACCESS_TOKEN_EXPIRES_IN: "24h"
+  REFRESH_TOKEN_EXPIRES_IN: "7d"
+  # Providers (set active providers)
+  IMAGE_PROVIDER: "openai"
+  LLM_PROVIDER: "openai"
+  PAYMENT_PROVIDER: "stripe"
+  # AWS Region
+  AWS_REGION: "us-east-1"

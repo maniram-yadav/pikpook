@@ -34,6 +34,7 @@ const envSchema = z.object({
   KLING_API_KEY: z.string().optional(),
   GROKAI_API_KEY: z.string().optional(),
   GOOGLE_AI_API_KEY: z.string().optional(),
+  GOOGLE_VIDEO_API_KEY: z.string().optional(),
   ELEVENLABS_API_KEY: z.string().optional(),
   GOOGLE_TTS_API_KEY: z.string().optional(),
 
@@ -111,6 +112,7 @@ export const config = {
   klingApiKey: env.KLING_API_KEY,
   grokaiApiKey: env.GROKAI_API_KEY,
   googleAiApiKey: env.GOOGLE_AI_API_KEY,
+  googleVideoApiKey: env.GOOGLE_VIDEO_API_KEY,
   elevenlabsApiKey: env.ELEVENLABS_API_KEY,
   googleTtsApiKey: env.GOOGLE_TTS_API_KEY,
 
