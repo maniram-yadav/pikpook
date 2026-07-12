@@ -14,7 +14,7 @@ const logger = createLogger('server');
 
 async function main(): Promise<void> {
   await connectDatabase();
-  logger.info('Database connected');
+  logger.info('MongoDB Database connected');
 
   await connectPostgres();
   logger.info('PostgreSQL connected');
