@@ -87,7 +87,7 @@ export class OpenAIVideoProvider implements IVideoProvider {
 
       const completed = await this.pollForCompletion(generation.id);
       const videoUrl = completed.data?.[0]?.url;
-
+      logger.info('OpenAI Sora generation completed : ' , { generationId: generation.id, videoUrl });
       if (!videoUrl) {
         throw new Error('OpenAI Sora returned no video URL');
       }

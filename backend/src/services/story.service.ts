@@ -109,7 +109,13 @@ class StoryService {
   private async signSceneUrls(story: IStoryDocument): Promise<void> {
     await Promise.all(
       story.scenes.map(async (scene) => {
-        if (scene.imageUrl) {
+        if (scene.images && scene.images.length > 0) {
+          scene.images = await Promise.all(
+            scene.images.map((url) => storageService.getSignedUrlForStoredUrl(url)),
+          );
+          // Set imageUrl to the most recent signed image for backward compat
+          scene.imageUrl = scene.images[scene.images.length - 1];
+        } else if (scene.imageUrl) {
           scene.imageUrl = await storageService.getSignedUrlForStoredUrl(scene.imageUrl);
         }
         if (scene.audioJobId) {
@@ -366,6 +372,57 @@ class StoryService {
     return jobId;
   }
 
+  async deleteSceneImage(
+    storyId: string,
+    sceneIndex: number,
+    imageIndex: number,
+    userId: string,
+  ): Promise<{ images: string[] }> {
+    const story = await this.getStory(storyId, userId);
+
+    // Re-fetch raw (unsigned) images, since getStory sign-mutated them
+    const rawStory = await storyRepository.findById(storyId);
+    if (!rawStory) throw new AppError('Story not found', 404, 'STORY_NOT_FOUND');
+
+    const scene = rawStory.scenes.find((s) => s.sceneIndex === sceneIndex);
+    if (!scene) {
+      throw new AppError(`Scene ${sceneIndex} not found`, 400, 'INVALID_SCENE_INDEX');
+    }
+
+    const images = scene.images ?? [];
+    if (imageIndex < 0 || imageIndex >= images.length) {
+      throw new AppError('Image index out of range', 400, 'INVALID_IMAGE_INDEX');
+    }
+
+    const targetUrl = images[imageIndex];
+
+    // Remove from S3 (best-effort)
+    await storageService.deleteByUrl(targetUrl);
+
+    // Remove from scene.images (first matching entry)
+    await storyRepository.removeSceneImage(storyId, sceneIndex, targetUrl);
+
+    // Recompute remaining, update imageUrl to last remaining (or null) + status
+    const remaining = images.filter((_, i) => i !== imageIndex);
+    const nextImageUrl = remaining[remaining.length - 1] ?? null;
+    await storyRepository.updateScene(storyId, sceneIndex, {
+      imageUrl: nextImageUrl,
+      status: nextImageUrl ? 'done' : 'pending',
+    } as any);
+
+    logger.info('Scene image deleted', { storyId, sceneIndex, imageIndex, userId });
+
+    // Return signed URLs for the remaining images
+    const signed = await Promise.all(
+      remaining.map((url) => storageService.getSignedUrlForStoredUrl(url)),
+    );
+
+    // Avoid unused-var lint on `story`
+    void story;
+
+    return { images: signed };
+  }
+
   async cancelSceneImage(
     storyId: string,
     sceneIndex: number,
@@ -464,22 +521,32 @@ class StoryService {
     userId: string,
     effect: VideoEffect,
   ): Promise<{ mergeJobId: string }> {
-    const story = await this.getStory(storyId, userId);
+    const story = await this.getStory(storyId, userId); // ownership check
 
-    const scene = story.scenes.find((s) => s.sceneIndex === sceneIndex);
+    // Re-fetch raw (unsigned) story so we have raw image URLs
+    const rawStory = await storyRepository.findById(storyId);
+    if (!rawStory) throw new AppError('Story not found', 404, 'STORY_NOT_FOUND');
+
+    const scene = rawStory.scenes.find((s) => s.sceneIndex === sceneIndex);
     if (!scene) {
       throw new AppError(`Scene index ${sceneIndex} not found`, 400, 'INVALID_SCENE_INDEX');
     }
 
-    // We need raw S3 URLs (not signed) to store in DB — fetch from source records
-    const imageJob = scene.imageJobId
-      ? await imageJobRepository.findById(scene.imageJobId.toString())
-      : null;
     const audioJob = scene.audioJobId
       ? await audioJobRepository.findById(scene.audioJobId.toString())
       : null;
 
-    if (!imageJob?.imageUrl) {
+    // Prefer the full image history; fall back to the latest imageUrl / imageJob.imageUrl
+    let imageUrls: string[] = Array.isArray(scene.images) ? [...scene.images] : [];
+    if (imageUrls.length === 0) {
+      const imageJob = scene.imageJobId
+        ? await imageJobRepository.findById(scene.imageJobId.toString())
+        : null;
+      const latest = scene.imageUrl || imageJob?.imageUrl;
+      if (latest) imageUrls = [latest];
+    }
+
+    if (imageUrls.length === 0) {
       throw new AppError('Scene image is not ready', 400, 'IMAGE_NOT_READY');
     }
     if (!audioJob?.audioUrl) {
@@ -493,13 +560,15 @@ class StoryService {
       (id) => sceneMergeRepository.findByIdentifier(id),
     );
 
+    const primaryImageUrl = imageUrls[imageUrls.length - 1];
+
     // Create the merge job record
     const mergeJob = await sceneMergeRepository.create({
       userId:     userId as any,
       storyId:    storyId as any,
       identifier: mergeIdentifier,
       sceneIndex,
-      imageUrl:   imageJob.imageUrl,
+      imageUrl:   primaryImageUrl,
       audioUrl:   audioJob.audioUrl,
       effect,
       status:     'queued',
@@ -508,13 +577,14 @@ class StoryService {
 
     const mergeJobId = mergeJob._id.toString();
 
-    // Enqueue BullMQ job
+    // Enqueue BullMQ job with the full image list
     const bullJob = await addMergeJob({
       mergeJobId,
       userId,
       storyId,
       sceneIndex,
-      imageUrl: imageJob.imageUrl,
+      imageUrl: primaryImageUrl,
+      imageUrls,
       audioUrl: audioJob.audioUrl,
       effect,
     });

@@ -41,6 +41,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+.claude/
 
 # TypeScript cache
 *.tsbuildinfo

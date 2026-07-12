@@ -31,31 +31,34 @@ export class ElevenLabsProvider implements IAudioProvider {
     const modelId = request.model || 'eleven_multilingual_v2';
 
     logger.info('ElevenLabs TTS request', { voiceId: request.voiceId, model: modelId, emotion: emotionKey });
+    const requestBody = {
+      text: request.text,
+      model_id: modelId,
+      voice_settings: {
+        stability:        voiceSettings.stability,
+        similarity_boost: voiceSettings.similarity_boost,
+        style:            voiceSettings.style,
+        use_speaker_boost: true,
+      },
+    };
+
+    const requestConfig = {
+      headers: {
+        'xi-api-key': this.apiKey,
+        'Content-Type': 'application/json',
+        'Accept': 'audio/mpeg',
+      },
+      params: { output_format: 'mp3_44100_128' },
+      responseType: 'arraybuffer' as const,
+      timeout: 120000,
+    };
+    logger.debug('ElevenLabs TTS request body', { requestBody, requestConfig: { ...requestConfig, responseType: undefined } });
+    // print curl request equivalent for debugging (without the actual API key)
 
     const response = await axios.post(
       `${ELEVENLABS_BASE}/text-to-speech/${request.voiceId}`,
-      {
-        text: request.text,
-        model_id: modelId,
-        voice_settings: {
-          stability:        voiceSettings.stability,
-          similarity_boost: voiceSettings.similarity_boost,
-          style:            voiceSettings.style,
-          use_speaker_boost: true,
-        },
-      },
-      {
-        headers: {
-          'xi-api-key': this.apiKey,
-          'Content-Type': 'application/json',
-          Accept: 'audio/mpeg',
-        },
-        params: {
-          output_format: 'mp3_44100_128',
-        },
-        responseType: 'arraybuffer',
-        timeout: 120000,
-      },
+      requestBody,
+      requestConfig,
     );
 
     logger.info('ElevenLabs TTS complete', { bytes: response.data.byteLength });

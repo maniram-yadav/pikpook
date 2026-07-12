@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Film, Download, Play, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/utils/cn';
+import { formatDuration } from '@/utils/formatDuration';
+import { POLL_INTERVAL_MS } from '@/lib/config';
 import apiClient from '@/lib/apiClient';
 
 export type TransitionEffect =
@@ -35,7 +37,6 @@ const TRANSITIONS: { value: TransitionEffect; label: string; desc: string }[] = 
   { value: 'none',      label: 'Cut (No Transition)',  desc: 'Hard cut between clips' },
 ];
 
-const POLL_INTERVAL = 2500;
 
 interface StoryVideoPanelProps {
   storyId: string;
@@ -65,6 +66,8 @@ export default function StoryVideoPanel({
   const [merging, setMerging]         = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [cancelling, setCancelling]   = useState(false);
+  const [videoDuration, setVideoDuration] = useState<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const isActive = status === 'queued' || status === 'processing';
   const canMerge = mergedSceneCount >= 2 && !isActive;
@@ -82,7 +85,7 @@ export default function StoryVideoPanel({
           if (job.status === 'done' && job.videoUrl) setVideoUrl(job.videoUrl);
         }
       } catch { /* ignore */ }
-    }, POLL_INTERVAL);
+    }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
   }, [jobId, isActive]);
 
@@ -151,7 +154,23 @@ export default function StoryVideoPanel({
               {status}
             </Badge>
           )}
+          {status === 'done' && videoDuration != null && (
+            <span className="text-xs text-dark-400 font-normal">
+              {formatDuration(videoDuration)}
+            </span>
+          )}
         </p>
+        {videoUrl && (
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            preload="metadata"
+            className="hidden"
+            onLoadedMetadata={() => {
+              if (videoRef.current) setVideoDuration(videoRef.current.duration);
+            }}
+          />
+        )}
 
         {mergedSceneCount < 2 && (
           <p className="text-[11px] text-dark-500">

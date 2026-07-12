@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../config';
-import { mergeImageAndAudio } from '../services/ffmpeg.service';
+import { mergeImageAndAudio, mergeImagesWithAudio } from '../services/ffmpeg.service';
 import { storageService } from '../services/storage.service';
 import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
 import { storyRepository } from '../repositories/story.repository';
@@ -16,7 +16,7 @@ const logger = createLogger('merge-worker');
 const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
 
 async function processMerge(job: Job<MergeJobData>): Promise<void> {
-  const { mergeJobId, userId, storyId, sceneIndex, imageUrl, audioUrl, effect } = job.data;
+  const { mergeJobId, userId, storyId, sceneIndex, imageUrl, imageUrls, audioUrl, effect } = job.data;
 
   await sceneMergeRepository.updateStatus(mergeJobId, { status: 'processing', progress: 5 });
   await job.updateProgress(5);
@@ -25,20 +25,35 @@ async function processMerge(job: Job<MergeJobData>): Promise<void> {
 
   try {
     // Get signed URLs so FFmpeg can download the assets
-    const signedImageUrl = await storageService.getSignedUrlForStoredUrl(imageUrl);
+    const rawImageUrls = imageUrls && imageUrls.length > 0 ? imageUrls : [imageUrl];
+    const signedImageUrls = await Promise.all(
+      rawImageUrls.map((url) => storageService.getSignedUrlForStoredUrl(url)),
+    );
     const signedAudioUrl = await storageService.getSignedUrlForStoredUrl(audioUrl);
 
-    await mergeImageAndAudio({
-      imageUrl: signedImageUrl,
-      audioUrl: signedAudioUrl,
-      effect,
-      outputPath,
-      onProgress: async (pct) => {
-        const scaled = Math.round(5 + pct * 0.85); // 5%–90%
-        await sceneMergeRepository.updateStatus(mergeJobId, { progress: scaled });
-        await job.updateProgress(scaled);
-      },
-    });
+    const onProgress = async (pct: number) => {
+      const scaled = Math.round(5 + pct * 0.85); // 5%–90%
+      await sceneMergeRepository.updateStatus(mergeJobId, { progress: scaled });
+      await job.updateProgress(scaled);
+    };
+
+    if (signedImageUrls.length > 1) {
+      await mergeImagesWithAudio({
+        imageUrls: signedImageUrls,
+        audioUrl:  signedAudioUrl,
+        effect,
+        outputPath,
+        onProgress,
+      });
+    } else {
+      await mergeImageAndAudio({
+        imageUrl: signedImageUrls[0],
+        audioUrl: signedAudioUrl,
+        effect,
+        outputPath,
+        onProgress,
+      });
+    }
 
     await job.updateProgress(92);
     await sceneMergeRepository.updateStatus(mergeJobId, { progress: 92 });

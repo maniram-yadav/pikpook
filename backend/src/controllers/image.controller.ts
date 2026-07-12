@@ -6,6 +6,10 @@ import { imageJobRepository } from '../repositories/imageJob.repository';
 import { jobEvents } from '../patterns/observer/JobEventEmitter';
 import { parsePaginationQuery } from '../utils/pagination';
 import { AppError } from '../middleware/errorHandler';
+import { log } from 'console';
+import {createLogger} from '@/config/logger';
+
+const logger = createLogger('image.controller');
 
 const generate = asyncHandler(async (req: Request, res: Response) => {
   const data = await imageService.enqueueJob(req.user!.id, req.body, req.user!.role);
@@ -81,6 +85,7 @@ const cancelJob = asyncHandler(async (req: Request, res: Response) => {
 
 const styleTransfer = asyncHandler(async (req: Request, res: Response) => {
   const file = req.file as Express.Multer.File;
+  log('Received style transfer request with file:', file?.originalname);
   const referenceImageUrl = await storageService.uploadToS3(
     file.buffer,
     `style-refs/${req.user!.id}/${Date.now()}-${file.originalname}`,
@@ -95,7 +100,7 @@ const styleTransfer = asyncHandler(async (req: Request, res: Response) => {
     height: parseInt(req.body.height ?? '1024', 10),
     negativePrompt: req.body.negativePrompt || undefined,
   }, req.user!.role);
-
+  logger.info('Enqueued style transfer job with ID:', data);
   res.status(202).json({ success: true, data });
 });
 

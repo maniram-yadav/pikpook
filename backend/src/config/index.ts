@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
+import dotenvExpand from 'dotenv-expand';
 
-dotenv.config();
+dotenvExpand.expand(dotenv.config());
 
 const envSchema = z.object({
   PORT: z.string().default('4000'),
@@ -14,7 +15,7 @@ const envSchema = z.object({
   ACCESS_TOKEN_EXPIRES_IN: z.string().default('24h'),
   REFRESH_TOKEN_EXPIRES_IN: z.string().default('7d'),
 
-  IMAGE_PROVIDER: z.enum(['openai', 'stability', 'replicate']).default('openai'),
+  IMAGE_PROVIDER: z.enum(['openai', 'stability', 'replicate', 'google']).default('openai'),
   OPENAI_API_KEY: z.string().optional(),
   STABILITY_API_KEY: z.string().optional(),
   REPLICATE_API_TOKEN: z.string().optional(),

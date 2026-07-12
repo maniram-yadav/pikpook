@@ -7,6 +7,7 @@ export interface IScene {
   imagePrompt: string;
   imageJobId: Types.ObjectId | null;
   imageUrl: string | null;
+  images: string[];
   status: 'pending' | 'generating' | 'done' | 'failed';
   audioJobId: Types.ObjectId | null;
   audioUrl: string | null;
@@ -58,6 +59,7 @@ const SceneSchema = new Schema<IScene>(
     imagePrompt: { type: String, required: true },
     imageJobId: { type: Schema.Types.ObjectId, default: null },
     imageUrl: { type: String, default: null },
+    images: { type: [String], default: [] },
     status: {
       type: String,
       enum: ['pending', 'generating', 'done', 'failed'],

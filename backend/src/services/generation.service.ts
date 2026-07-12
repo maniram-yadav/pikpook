@@ -33,10 +33,11 @@ class GenerationService {
 
       // 3. Generate image based on job type
       let result: ImageResult;
-
+      logger.info('Processing job with parameters', data);
       if (data.jobType === 'style-transfer' && provider.styleTransfer) {
+        const referenceImageUrl = await storageService.getSignedUrlForStoredUrl(data.referenceImageUrl!);
         const styleParams: StyleTransferParams = {
-          referenceImageUrl: data.referenceImageUrl!,
+          referenceImageUrl,
           style: data.style,
           strength: data.styleStrength ?? 0.5,
           prompt: data.prompt,
@@ -46,7 +47,9 @@ class GenerationService {
           height: data.height,
           format: data.format,
         };
+        logger.info('Starting style transfer with parameters', styleParams);
         result = await provider.styleTransfer(styleParams);
+        logger.info('Style transfer completed', result);
       } else {
         const genRequest: ImageGenerationRequest = {
           prompt: data.enhancedPrompt || data.prompt,
@@ -54,6 +57,7 @@ class GenerationService {
           style: data.style,
           width: data.width,
           height: data.height,
+          jobType: data.jobType,
           format: data.format,
           steps: data.steps,
           cfgScale: data.cfgScale,
@@ -61,7 +65,9 @@ class GenerationService {
           count: 1,
           outputFormat: data.outputFormat,
         };
-        result = await provider.generateImage(genRequest);
+        // if(false) {
+          result = await provider.generateImage(genRequest);
+        // }
       }
 
       // 4. Report progress 70%
@@ -93,12 +99,9 @@ class GenerationService {
         await tokenService.confirmDeduction(data.userId, data.tokenCost);
       }
 
-      // 8b. Write imageUrl back to the story scene if this job belongs to one
+      // 8b. Push the generated image onto the story scene's image history
       if (data.storyId && data.sceneIndex !== undefined) {
-        await storyRepository.updateScene(data.storyId, data.sceneIndex, {
-          imageUrl,
-          status: 'done',
-        });
+        await storyRepository.pushSceneImage(data.storyId, data.sceneIndex, imageUrl);
       }
 
       // 9. Emit done event and report 100%

@@ -125,9 +125,11 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
           ),
         onDone: (imageUrl) =>
           setScenes((prev) =>
-            prev.map((s) =>
-              s.sceneIndex === sceneIndex ? { ...s, status: 'done', imageUrl, progress: 100 } : s,
-            ),
+            prev.map((s) => {
+              if (s.sceneIndex !== sceneIndex) return s;
+              const newImages = [...(s.images ?? []), imageUrl];
+              return { ...s, status: 'done', imageUrl, images: newImages, progress: 100 };
+            }),
           ),
         onFailed: () =>
           setScenes((prev) =>
@@ -292,6 +294,20 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
                       prev.map((s) =>
                         s.sceneIndex === scene.sceneIndex ? { ...s, description } : s,
                       ),
+                    )
+                  }
+                  onImageDeleted={(imageIndex) =>
+                    setScenes((prev) =>
+                      prev.map((s) => {
+                        if (s.sceneIndex !== scene.sceneIndex) return s;
+                        const newImages = (s.images ?? []).filter((_, i) => i !== imageIndex);
+                        return {
+                          ...s,
+                          images: newImages,
+                          imageUrl: newImages.length > 0 ? newImages[newImages.length - 1] : undefined,
+                          status: newImages.length > 0 ? s.status : 'pending',
+                        };
+                      }),
                     )
                   }
                 />

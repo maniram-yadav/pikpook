@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 
 interface AdvancedOptionsProps {
+  model: string;
   format: string;
   steps: number;
   cfgScale: number;
@@ -26,6 +27,7 @@ const formatOptions = [
 ];
 
 export default function AdvancedOptions({
+  model,
   format,
   steps,
   cfgScale,
@@ -38,6 +40,7 @@ export default function AdvancedOptions({
   onCountChange,
 }: AdvancedOptionsProps) {
   const [open, setOpen] = useState(false);
+  const isGoogle = model.startsWith('google/');
 
   return (
     <div className="border border-dark-500 rounded-lg">
@@ -59,31 +62,41 @@ export default function AdvancedOptions({
             options={formatOptions}
           />
 
-          <Slider
-            label={`Steps: ${steps}`}
-            min={1}
-            max={100}
-            value={steps}
-            onChange={onStepsChange}
-          />
+          {!isGoogle && (
+            <>
+              <Slider
+                label={`Steps: ${steps}`}
+                min={1}
+                max={100}
+                value={steps}
+                onChange={onStepsChange}
+              />
 
-          <Slider
-            label={`CFG Scale: ${cfgScale}`}
-            min={1}
-            max={20}
-            value={cfgScale}
-            onChange={onCfgScaleChange}
-          />
+              <Slider
+                label={`CFG Scale: ${cfgScale}`}
+                min={1}
+                max={20}
+                value={cfgScale}
+                onChange={onCfgScaleChange}
+              />
 
-          <Input
-            label="Seed (optional)"
-            type="number"
-            value={seed ?? ''}
-            onChange={(e) =>
-              onSeedChange(e.target.value ? Number(e.target.value) : undefined)
-            }
-            placeholder="Random"
-          />
+              <Input
+                label="Seed (optional)"
+                type="number"
+                value={seed ?? ''}
+                onChange={(e) =>
+                  onSeedChange(e.target.value ? Number(e.target.value) : undefined)
+                }
+                placeholder="Random"
+              />
+            </>
+          )}
+
+          {isGoogle && (
+            <p className="text-xs text-dark-400">
+              Google Imagen 3 does not support steps, CFG scale, or seed — images are generated deterministically.
+            </p>
+          )}
 
           <Slider
             label={`Number of images: ${count}`}

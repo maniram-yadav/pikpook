@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import apiClient from '@/lib/apiClient';
+import { POLL_INTERVAL_MS } from '@/lib/config';
 import type { VideoJob } from '@/types/video.types';
-
-const POLL_INTERVAL_MS = 2000;
 const TERMINAL_STATUSES = ['done', 'failed', 'cancelled'];
 
 export function useVideoJob(jobId: string | null) {

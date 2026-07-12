@@ -37,6 +37,37 @@ export class StoryRepository extends BaseRepository<IStoryDocument> {
       .exec();
   }
 
+  async pushSceneImage(
+    storyId: string,
+    sceneIndex: number,
+    imageUrl: string,
+  ): Promise<IStoryDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        storyId,
+        {
+          $push: { [`scenes.${sceneIndex}.images`]: imageUrl },
+          $set:  { [`scenes.${sceneIndex}.imageUrl`]: imageUrl, [`scenes.${sceneIndex}.status`]: 'done' },
+        },
+        { new: true },
+      )
+      .exec();
+  }
+
+  async removeSceneImage(
+    storyId: string,
+    sceneIndex: number,
+    imageUrl: string,
+  ): Promise<IStoryDocument | null> {
+    return this.model
+      .findByIdAndUpdate(
+        storyId,
+        { $pull: { [`scenes.${sceneIndex}.images`]: imageUrl } },
+        { new: true },
+      )
+      .exec();
+  }
+
   async setStoryVideoJobId(storyId: string, storyVideoJobId: string): Promise<void> {
     await this.model
       .findByIdAndUpdate(storyId, { $set: { storyVideoJobId } })

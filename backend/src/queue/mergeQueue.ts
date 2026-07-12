@@ -8,7 +8,8 @@ export interface MergeJobData {
   userId: string;
   storyId: string;
   sceneIndex: number;
-  imageUrl: string;    // raw S3 URL
+  imageUrl: string;    // raw S3 URL — latest image (backward compat)
+  imageUrls: string[]; // raw S3 URLs — all images for this scene
   audioUrl: string;    // raw S3 URL
   effect: VideoEffect;
 }
