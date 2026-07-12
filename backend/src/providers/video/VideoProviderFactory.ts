@@ -35,7 +35,7 @@ export class VideoProviderFactory {
     return [
       { key: 'openai',    label: 'OpenAI Sora 1.0 HD',        supportedDurations: [5, 10, 15, 20],        supportsImageInput: false },
       { key: 'google',    label: 'Google Veo 3',               supportedDurations: [5, 6, 7, 8],           supportsImageInput: true  },
-      { key: 'grokai',    label: 'xAI Grok Aurora',            supportedDurations: [5, 10],                supportsImageInput: true  },
+      { key: 'grokai',    label: 'xAI Grok Imagine',            supportedDurations: [5, 10, 15],                supportsImageInput: true  },
       { key: 'runway',    label: 'Runway Gen-3 Alpha',         supportedDurations: [5, 10],                supportsImageInput: true  },
       { key: 'kling',     label: 'Kling v1.5 Pro',             supportedDurations: [5, 10],                supportsImageInput: true  },
       { key: 'stability', label: 'Stable Video Diffusion',     supportedDurations: [3, 4],                 supportsImageInput: true  },

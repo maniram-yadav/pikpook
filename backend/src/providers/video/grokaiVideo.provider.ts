@@ -5,20 +5,30 @@ import { createLogger } from '../../config/logger';
 
 const logger = createLogger('grokai-video-provider');
 
-// xAI's API is OpenAI-compatible — base URL differs, model is Aurora
 const GROKAI_API_BASE = 'https://api.x.ai/v1';
 const POLL_INTERVAL_MS = 4000;
 const MAX_POLL_ATTEMPTS = 150;
 
-type GrokVideoStatus = 'queued' | 'processing' | 'succeeded' | 'failed' | 'cancelled';
+type GrokVideoStatus = 'pending' | 'done' | 'expired' | 'failed';
+type GrokAspectRatio = '1:1' | '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3';
+type GrokResolution = '480p' | '720p' | '1080p';
 
-interface GrokVideoGeneration {
-  id: string;
+interface GrokVideoGenerationResponse {
+  request_id: string;
+}
+
+interface GrokVideoStatusResponse {
   status: GrokVideoStatus;
-  failure_reason?: string;
-  data?: Array<{ url: string }>;
-  // I2V response may nest the video differently
-  output?: { video_url: string };
+  model?: string;
+  video?: {
+    url: string;
+    duration?: number;
+    respect_moderation?: boolean;
+  };
+  error?: {
+    code: string;
+    message: string;
+  };
 }
 
 export class GrokAIVideoProvider implements IVideoProvider {
@@ -36,11 +46,12 @@ export class GrokAIVideoProvider implements IVideoProvider {
       },
       timeout: 60000,
     });
+    logger.info("Configured the api key as :  ",apiKey);
   }
 
   async generateVideo(request: VideoGenerationRequest): Promise<VideoResult> {
     try {
-      logger.info('Starting xAI Grok Aurora video generation', {
+      logger.info('Starting xAI Grok video generation', {
         model: request.model,
         jobType: request.jobType,
         duration: request.duration,
@@ -49,92 +60,87 @@ export class GrokAIVideoProvider implements IVideoProvider {
       const duration = this.supportedDurations.includes(request.duration)
         ? request.duration
         : 5;
+      const aspectRatio = this.resolveAspectRatio(request.width, request.height);
+      const resolution = this.resolveResolution(request.width, request.height);
+      const isImageToVideo = request.jobType === 'image2video' && !!request.sourceImageUrl;
 
-      let generationId: string;
+      // 1080p image-to-video is only available on grok-imagine-video-1.5
+      const model =
+        isImageToVideo && resolution === '1080p' ? 'grok-imagine-video-1.5' : 'grok-imagine-video';
 
-      if (request.jobType === 'image2video' && request.sourceImageUrl) {
-        // xAI Aurora image-to-video endpoint (OpenAI-compatible format)
-        const { data } = await this.http.post<GrokVideoGeneration>('/video/generations', {
-          model: 'aurora',
-          prompt: request.prompt,
-          image_url: request.sourceImageUrl,
-          n_seconds: duration,
-          n_variants: 1,
-          resolution: this.resolveResolution(request.width, request.height),
-          mode: 'image2video',
-        });
-        generationId = data.id;
-      } else {
-        // xAI Aurora text-to-video endpoint
-        const { data } = await this.http.post<GrokVideoGeneration>('/video/generations', {
-          model: 'aurora',
-          prompt: request.prompt,
-          n_seconds: duration,
-          n_variants: 1,
-          resolution: this.resolveResolution(request.width, request.height),
-        });
-        generationId = data.id;
+      const payload: Record<string, unknown> = {
+        model,
+        prompt: request.prompt,
+        duration,
+        aspect_ratio: aspectRatio,
+        resolution,
+      };
+
+      if (isImageToVideo) {
+        payload.image = request.sourceImageUrl;
       }
+      logger.info("Sending request to generate Video : ", payload)
+      const { data } = await this.http.post<GrokVideoGenerationResponse>(
+        '/videos/generations',
+        payload,
+      );
 
-      logger.info('xAI Grok Aurora generation submitted', { generationId });
+      const requestId = data.request_id;
+      logger.info('xAI Grok generation submitted', { requestId, model });
 
-      const completed = await this.pollForCompletion(generationId);
+      const completed = await this.pollForCompletion(requestId);
 
-      // Aurora may return data[].url or output.video_url
-      const videoUrl =
-        completed.data?.[0]?.url ??
-        completed.output?.video_url;
-
+      const videoUrl = completed.video?.url;
       if (!videoUrl) {
-        throw new Error('xAI Grok Aurora returned no video URL');
+        throw new Error('xAI Grok returned no video URL');
       }
 
-      // Log the generated video URL
-      logger.info('xAI Grok Aurora video URL generated', { url: videoUrl, generationId });
+      logger.info('xAI Grok video URL generated', { url: videoUrl, requestId });
 
       const buffer = await this.downloadVideo(videoUrl);
 
       return { videoUrl, buffer };
     } catch (error: unknown) {
+      logger.error("XAPI Error : ",error)
       if (axios.isAxiosError(error)) {
         const status = error.response?.status;
         const detail = error.response?.data?.error?.message ?? error.message;
-        logger.error('xAI Grok Aurora API error', { status, detail });
+        logger.error('xAI Grok API error', { status, detail });
         throw new Error(`xAI Grok error (${status}): ${detail}`);
       }
       const message = error instanceof Error ? error.message : String(error);
-      logger.error('xAI Grok Aurora video generation failed', { error: message });
+      logger.error('xAI Grok video generation failed', { error: message });
       throw new Error(`xAI Grok generation failed: ${message}`);
     }
   }
 
-  private async pollForCompletion(generationId: string): Promise<GrokVideoGeneration> {
+  private async pollForCompletion(requestId: string): Promise<GrokVideoStatusResponse> {
     let attempts = 0;
 
     while (attempts < MAX_POLL_ATTEMPTS) {
       await this.sleep(POLL_INTERVAL_MS);
       attempts++;
 
-      const { data: gen } = await this.http.get<GrokVideoGeneration>(
-        `/video/generations/${generationId}`,
+      const { data: gen } = await this.http.get<GrokVideoStatusResponse>(
+        `/videos/${requestId}`,
       );
 
-      logger.debug('Polling xAI Grok Aurora generation', {
-        generationId,
+      logger.debug('Polling xAI Grok video generation', {
+        requestId,
         status: gen.status,
         attempt: attempts,
       });
 
-      if (gen.status === 'succeeded') return gen;
+      if (gen.status === 'done') return gen;
 
-      if (gen.status === 'failed' || gen.status === 'cancelled') {
+      if (gen.status === 'failed' || gen.status === 'expired') {
         throw new Error(
-          `xAI Grok generation ${gen.status}: ${gen.failure_reason ?? 'Unknown reason'}`,
+          `xAI Grok generation ${gen.status}: ${gen.error?.message ?? 'Unknown reason'}`,
         );
       }
     }
 
-    throw new Error('xAI Grok Aurora generation timed out');
+    throw new Error('xAI Grok generation timed out');
   }
 
   private async downloadVideo(url: string): Promise<Buffer> {
@@ -142,9 +148,28 @@ export class GrokAIVideoProvider implements IVideoProvider {
     return Buffer.from(response.data);
   }
 
-  private resolveResolution(width: number, height: number): string {
-    if (height > width) return `${width}x${height}`;
-    return `${width}x${height}`;
+  private resolveResolution(width: number, height: number): GrokResolution {
+    const maxDimension = Math.max(width, height);
+    // if (maxDimension >= 1080) return '1080p';
+    if (maxDimension >= 720) return '720p';
+    return '480p';
+  }
+
+  private resolveAspectRatio(width: number, height: number): GrokAspectRatio {
+    const ratio = width / height;
+    const supported: Array<{ value: GrokAspectRatio; ratio: number }> = [
+      { value: '1:1', ratio: 1 },
+      { value: '16:9', ratio: 16 / 9 },
+      { value: '9:16', ratio: 9 / 16 },
+      { value: '4:3', ratio: 4 / 3 },
+      { value: '3:4', ratio: 3 / 4 },
+      { value: '3:2', ratio: 3 / 2 },
+      { value: '2:3', ratio: 2 / 3 },
+    ];
+
+    return supported.reduce((closest, candidate) =>
+      Math.abs(candidate.ratio - ratio) < Math.abs(closest.ratio - ratio) ? candidate : closest,
+    ).value;
   }
 
   supportedStyles(): string[] {
@@ -153,8 +178,8 @@ export class GrokAIVideoProvider implements IVideoProvider {
 
   supportedResolutions() {
     return [
-      { width: 1280, height: 720,  label: 'HD 16:9' },
-      { width: 720,  height: 1280, label: 'Portrait 9:16' },
+      { width: 1280, height: 720, label: 'HD 16:9' },
+      { width: 720, height: 1280, label: 'Portrait 9:16' },
       { width: 1080, height: 1080, label: 'Square 1:1' },
     ];
   }
