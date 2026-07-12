@@ -1,0 +1,257 @@
+import crypto from 'crypto';
+import { v4 as uuidv4 } from 'uuid';
+import { paymentTransactionRepository } from '../repositories/paymentTransaction.repository';
+import { PaymentProviderFactory } from '../providers/payment/PaymentProviderFactory';
+import { tokenService } from './token.service';
+import { config } from '../config';
+import { createLogger } from '../config/logger';
+import { AppError } from '../middleware/errorHandler';
+import {
+  PaymentTransaction,
+  InitiateTransactionResult,
+  TransactionListResult,
+  ListTransactionsOptions,
+  WebhookPayload,
+} from '../types/paymentTransaction.types';
+import { RechargePackage } from '../types/payment.types';
+
+const logger = createLogger('payment-transaction-service');
+
+const RECHARGE_PACKAGES: RechargePackage[] = [
+  { id: 'starter', name: 'Starter', priceUsd: 5,  tokens: 5000,  bonusPercent: 0  },
+  { id: 'creator', name: 'Creator', priceUsd: 10, tokens: 11000, bonusPercent: 10 },
+  { id: 'pro',     name: 'Pro',     priceUsd: 25, tokens: 30000, bonusPercent: 20 },
+  { id: 'studio',  name: 'Studio',  priceUsd: 50, tokens: 65000, bonusPercent: 30 },
+];
+
+class PaymentTransactionService {
+  getPackages(): RechargePackage[] {
+    return RECHARGE_PACKAGES;
+  }
+
+  /**
+   * Step 1 of the payment flow.
+   *
+   * Creates a 'pending' transaction record in PostgreSQL BEFORE the payment
+   * intent is sent to the provider.  Returns the idempotency key so the
+   * client can correlate the pending record with the eventual webhook event.
+   */
+  async initiateTransaction(
+    userId: string,
+    packageId: string,
+    ipAddress?: string,
+  ): Promise<InitiateTransactionResult & { providerData: unknown }> {
+    const pkg = RECHARGE_PACKAGES.find((p) => p.id === packageId);
+    if (!pkg) {
+      throw new AppError('Invalid package ID', 400, 'INVALID_PACKAGE');
+    }
+
+    const idempotencyKey = uuidv4();
+
+    // 1. Pre-create the transaction so we have a record regardless of what
+    //    happens with the payment provider call.
+    const tx = await paymentTransactionRepository.create({
+      idempotencyKey,
+      userId,
+      type:        'recharge',
+      amountUsd:   pkg.priceUsd,
+      tokens:      pkg.tokens,
+      packageId:   pkg.id,
+      description: `Recharge – ${pkg.name} package (${pkg.tokens.toLocaleString()} tokens)`,
+      metadata:    { packageName: pkg.name, bonusPercent: pkg.bonusPercent },
+      ipAddress,
+    });
+
+    // 2. Create the payment intent at the provider.
+    const provider = PaymentProviderFactory.getProvider(config.paymentProvider);
+    let providerData: unknown;
+    try {
+      providerData = await provider.createPaymentIntent({
+        amountUsd: pkg.priceUsd,
+        userId,
+        metadata: {
+          idempotencyKey,
+          transactionId: tx.id,
+          packageId:     pkg.id,
+          tokens:        String(pkg.tokens),
+          userId,
+        },
+      });
+    } catch (err) {
+      // Mark as failed if provider is unreachable so the record is consistent.
+      await paymentTransactionRepository.updateStatus(tx.id, {
+        status:       'failed',
+        errorMessage: (err as Error).message,
+      });
+      throw err;
+    }
+
+    // 3. Attach provider IDs to the transaction record.
+    const intent = providerData as { id: string };
+    await paymentTransactionRepository.attachPaymentIntent(
+      tx.id,
+      intent.id,
+      config.paymentProvider,
+    );
+
+    logger.info('Transaction initiated', {
+      transactionId:  tx.id,
+      idempotencyKey,
+      userId,
+      packageId,
+      amountUsd:      pkg.priceUsd,
+      providerIntent: intent.id,
+    });
+
+    return {
+      transactionId:  tx.id,
+      idempotencyKey,
+      status:         'processing',
+      providerData,
+    };
+  }
+
+  /**
+   * Fetch a single transaction by ID (scoped to the requesting user).
+   */
+  async getTransaction(id: string, userId: string): Promise<PaymentTransaction> {
+    const tx = await paymentTransactionRepository.findById(id);
+    if (!tx) {
+      throw new AppError('Transaction not found', 404, 'TRANSACTION_NOT_FOUND');
+    }
+    if (tx.userId !== userId) {
+      throw new AppError('Forbidden', 403, 'FORBIDDEN');
+    }
+    return tx;
+  }
+
+  /**
+   * Paginated history for a user.
+   */
+  async getHistory(options: ListTransactionsOptions): Promise<TransactionListResult> {
+    return paymentTransactionRepository.list(options);
+  }
+
+  /**
+   * Generic webhook handler.
+   *
+   * Accepts a POST body with the shape defined in WebhookPayload.
+   * Optionally verifies an HMAC-SHA256 signature when POSTGRES_WEBHOOK_SECRET
+   * is configured, to prevent spoofed webhook calls.
+   *
+   * On success the transaction status is updated and, if the new status is
+   * 'completed', tokens are credited to the user via the existing tokenService.
+   */
+  async handleWebhook(
+    body: WebhookPayload,
+    rawBody: Buffer | string,
+    signature?: string,
+  ): Promise<{ processed: boolean; transactionId?: string }> {
+    // ── Optional signature verification ──────────────────────────────────────
+    if (config.postgres.webhookSecret && signature) {
+      const expected = crypto
+        .createHmac('sha256', config.postgres.webhookSecret)
+        .update(typeof rawBody === 'string' ? rawBody : rawBody)
+        .digest('hex');
+      if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+        throw new AppError('Invalid webhook signature', 401, 'INVALID_SIGNATURE');
+      }
+    }
+
+    // ── Locate the transaction ────────────────────────────────────────────────
+    let tx: PaymentTransaction | null = null;
+
+    if (body.idempotencyKey) {
+      tx = await paymentTransactionRepository.findByIdempotencyKey(body.idempotencyKey);
+    }
+    if (!tx && (body.paymentId || body.paymentIntentId)) {
+      tx = await paymentTransactionRepository.findByPaymentId(
+        (body.paymentId ?? body.paymentIntentId)!,
+      );
+    }
+
+    if (!tx) {
+      logger.warn('Webhook received for unknown transaction', { body });
+      return { processed: false };
+    }
+
+    // ── Guard against re-processing terminal states ───────────────────────────
+    if (tx.status === 'completed' || tx.status === 'refunded') {
+      logger.info('Webhook ignored – transaction already terminal', {
+        transactionId: tx.id,
+        status: tx.status,
+      });
+      return { processed: true, transactionId: tx.id };
+    }
+
+    // ── Map incoming status ───────────────────────────────────────────────────
+    const newStatus = body.status;
+
+    await paymentTransactionRepository.updateStatus(tx.id, {
+      status:          newStatus,
+      paymentId:       body.paymentId,
+      paymentIntentId: body.paymentIntentId,
+      paymentProvider: body.provider,
+      errorMessage:    body.errorMessage,
+      webhookPayload:  body as unknown as Record<string, unknown>,
+    });
+
+    logger.info('Transaction status updated via webhook', {
+      transactionId:  tx.id,
+      previousStatus: tx.status,
+      newStatus,
+    });
+
+    // ── Credit tokens on successful payment ──────────────────────────────────
+    if (newStatus === 'completed') {
+      const tokens = tx.tokens ?? this.tokensFromUsd(tx.amountUsd ?? 0);
+      await tokenService.credit(tx.userId, tokens, tx.id);
+      logger.info('Tokens credited after successful payment', {
+        transactionId: tx.id,
+        userId:        tx.userId,
+        tokens,
+      });
+    }
+
+    return { processed: true, transactionId: tx.id };
+  }
+
+  /**
+   * Provider-specific webhook handlers that delegate to the existing
+   * PaymentProvider.verifyWebhook() and then call handleWebhook().
+   */
+  async handleStripeWebhook(payload: unknown, signature: string): Promise<void> {
+    const provider = PaymentProviderFactory.getProvider('stripe');
+    const event = await provider.verifyWebhook(payload, signature);
+
+    await this.handleWebhook(
+      {
+        paymentId:  event.paymentId,
+        status:     event.type === 'payment.success' ? 'completed' : 'failed',
+        provider:   'stripe',
+      },
+      JSON.stringify(payload),
+    );
+  }
+
+  async handleRazorpayWebhook(payload: unknown, signature: string): Promise<void> {
+    const provider = PaymentProviderFactory.getProvider('razorpay');
+    const event = await provider.verifyWebhook(payload, signature);
+
+    await this.handleWebhook(
+      {
+        paymentId: event.paymentId,
+        status:    event.type === 'payment.success' ? 'completed' : 'failed',
+        provider:  'razorpay',
+      },
+      JSON.stringify(payload),
+    );
+  }
+
+  private tokensFromUsd(amountUsd: number): number {
+    const pkg = RECHARGE_PACKAGES.find((p) => p.priceUsd === amountUsd);
+    return pkg ? pkg.tokens : Math.floor(amountUsd * config.tokensPerUsd);
+  }
+}
+
+export const paymentTransactionService = new PaymentTransactionService();

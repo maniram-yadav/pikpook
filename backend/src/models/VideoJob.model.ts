@@ -32,7 +32,7 @@ export interface IVideoJob {
   createdAt: Date;
 }
 
-export interface IVideoJobDocument extends IVideoJob, Omit<Document, 'model'> {}
+export type IVideoJobDocument = IVideoJob & Omit<Document, 'model'>;
 
 const TextOverlaySchema = new Schema<ITextOverlay>(
   {
