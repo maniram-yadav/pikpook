@@ -255,6 +255,7 @@ export class OpenAIImageProvider implements IImageProvider {
         error: message,
         stack: error instanceof Error ? error.stack : undefined,
       });
+      logger.error("Style transfer failed")
       throw new Error(`OpenAI style transfer failed: ${message}`);
     }
   }
