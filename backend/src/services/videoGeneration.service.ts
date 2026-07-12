@@ -93,9 +93,9 @@ class VideoGenerationService {
 
       logger.error('Video job processing failed', { jobId, userId: data.userId, error: errorMessage });
 
-      if (!data.isAdminJob) {
-        await tokenService.refund(data.userId, data.tokenCost);
-      }
+      // if (!data.isAdminJob) {
+      //   await tokenService.refund(data.userId, data.tokenCost);
+      // }
 
       await videoJobRepository.updateJobResult(jobId, {
         status: 'failed',

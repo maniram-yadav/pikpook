@@ -61,9 +61,9 @@ class AudioGenerationService {
 
       logger.error('Audio job failed', { jobId, error: errorMessage });
 
-      if (!data.isAdminJob) {
-        await tokenService.refund(data.userId, data.tokenCost);
-      }
+      // if (!data.isAdminJob) {
+      //   await tokenService.refund(data.userId, data.tokenCost);
+      // }
 
       await audioJobRepository.updateJobResult(jobId, {
         status: 'failed',
