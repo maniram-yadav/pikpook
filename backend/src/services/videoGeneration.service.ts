@@ -29,6 +29,11 @@ class VideoGenerationService {
         const ov = data.textOverlay;
         prompt += `\n\nText overlay: "${ov.text}" positioned at ${ov.position}, ${ov.fontSize}px ${ov.style} font, color ${ov.color}`;
       }
+      let  signedImageUrl : string | undefined = undefined
+
+      if(data.sourceImageUrl){
+        signedImageUrl = await storageService.getSignedUrlForStoredUrl(data.sourceImageUrl) 
+      }
 
       const request: VideoGenerationRequest = {
         jobType: data.jobType,
@@ -39,7 +44,7 @@ class VideoGenerationService {
         height: data.height,
         duration: data.duration,
         fps: data.fps,
-        sourceImageUrl: data.sourceImageUrl ?? undefined,
+        sourceImageUrl: signedImageUrl ,
         textOverlay: data.textOverlay ?? undefined,
       };
 

@@ -64,9 +64,9 @@ export class GrokAIVideoProvider implements IVideoProvider {
       const resolution = this.resolveResolution(request.width, request.height);
       const isImageToVideo = request.jobType === 'image2video' && !!request.sourceImageUrl;
 
-      // 1080p image-to-video is only available on grok-imagine-video-1.5
+      // 720 image-to-video is only available on grok-imagine-video-1.5
       const model =
-        isImageToVideo && resolution === '1080p' ? 'grok-imagine-video-1.5' : 'grok-imagine-video';
+        isImageToVideo && resolution === '720p' ? 'grok-imagine-video-1.5' : 'grok-imagine-video';
 
       const payload: Record<string, unknown> = {
         model,
@@ -77,7 +77,7 @@ export class GrokAIVideoProvider implements IVideoProvider {
       };
 
       if (isImageToVideo) {
-        payload.image = request.sourceImageUrl;
+        payload.image = {"url":request.sourceImageUrl};
       }
       logger.info("Sending request to generate Video : ", payload)
       const { data } = await this.http.post<GrokVideoGenerationResponse>(
