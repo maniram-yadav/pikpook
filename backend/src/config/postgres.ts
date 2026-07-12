@@ -8,6 +8,7 @@ function buildPoolConfig(): PoolConfig {
   const pg = config.postgres;
 
   if (pg.url) {
+    logger.info("using pg url to make connction")
     return {
       connectionString: pg.url,
       ssl: pg.ssl ? { rejectUnauthorized: false } : false,
@@ -19,6 +20,8 @@ function buildPoolConfig(): PoolConfig {
 
   // Google Cloud SQL Auth Proxy via Unix socket
   if (pg.cloudSqlConnectionName) {
+    
+    logger.info("using pg cloudSqlConnectionName to make connction")
     return {
       host: pg.cloudSqlConnectionName,
       user: pg.user,
@@ -30,7 +33,8 @@ function buildPoolConfig(): PoolConfig {
     };
   }
 
-  return {
+   logger.info("using pg host  to make connection")
+   return {
     host: pg.host,
     port: pg.port,
     user: pg.user,
@@ -50,6 +54,7 @@ pgPool.on('error', (err) => {
 });
 
 export async function connectPostgres(): Promise<void> {
+  logger.info("Inside connectPostgres() to make connection")
   const client = await pgPool.connect();
   try {
     await client.query('SELECT 1');
