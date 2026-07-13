@@ -332,7 +332,7 @@ class StoryService {
     const cfg = story.imageConfig ?? {};
     const generationParams: ImageGenerationRequest = {
       prompt,
-      model: cfg.model || 'openai/dall-e-3',
+      model: cfg.model || 'openai/gpt-image-1',
       style: cfg.style || 'cinematic',
       width: cfg.width || 1024,
       height: cfg.height || 1024,
