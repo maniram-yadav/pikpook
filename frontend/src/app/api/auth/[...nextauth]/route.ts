@@ -1,8 +1,14 @@
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import GitHubProvider from 'next-auth/providers/github';
 import axios from 'axios';
+
+// Surfaced to the client as `result.code` from `signIn(..., { redirect: false })`
+// when the backend rejects login because the account's email isn't verified yet.
+class EmailNotVerifiedError extends CredentialsSignin {
+  code = 'EMAIL_NOT_VERIFIED';
+}
 
 /** Read the `exp` unix timestamp from a JWT payload without full verification. */
 function getTokenExpiry(token: string): number | null {
@@ -40,7 +46,10 @@ const authOptions = {
             };
           }
           return null;
-        } catch {
+        } catch (err) {
+          if (axios.isAxiosError(err) && err.response?.data?.error?.code === 'EMAIL_NOT_VERIFIED') {
+            throw new EmailNotVerifiedError();
+          }
           return null;
         }
       },

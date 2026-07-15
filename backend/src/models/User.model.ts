@@ -15,6 +15,9 @@ export interface IUser {
   refreshToken: string | null;
   resetPasswordOtp: string | null;
   resetPasswordOtpExpires: Date | null;
+  isEmailVerified: boolean;
+  emailVerificationOtp: string | null;
+  emailVerificationOtpExpires: Date | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -50,6 +53,9 @@ const UserSchema = new Schema<IUserDocument>(
     refreshToken: { type: String, default: null },
     resetPasswordOtp: { type: String, default: null },
     resetPasswordOtpExpires: { type: Date, default: null },
+    isEmailVerified: { type: Boolean, default: false },
+    emailVerificationOtp: { type: String, default: null },
+    emailVerificationOtpExpires: { type: Date, default: null },
     isActive: { type: Boolean, default: true },
   },
   {

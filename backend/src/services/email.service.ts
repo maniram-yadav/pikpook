@@ -67,6 +67,32 @@ const layout = (title: string, bodyHtml: string): string => `
   </div>`;
 
 export const emailService = {
+  async sendVerificationOtpEmail(name: string, email: string, otp: string): Promise<void> {
+    if (!isConfigured()) {
+      logger.warn('Email not configured — skipping verification OTP email', { email });
+      return;
+    }
+    try {
+      await sendMail(
+        email,
+        `Verify your ${config.email.fromName} email address`,
+        layout(
+          `Welcome, ${name}!`,
+          `<p>Use the code below to verify your email address and activate your account. It expires in <strong>10 minutes</strong>.</p>
+           <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px; text-align: center;
+                       background: #f4f4f4; padding: 20px; border-radius: 8px; margin: 20px 0;">
+             ${otp}
+           </div>
+           <p>If you didn't create this account, you can safely ignore this email.</p>`,
+        ),
+      );
+      logger.info('Verification OTP email sent', { email });
+    } catch (error) {
+      logger.error('Failed to send verification OTP email', { email, error });
+      throw error;
+    }
+  },
+
   async sendWelcomeEmail(name: string, email: string, tokenBalance: number): Promise<void> {
     if (!isConfigured()) {
       logger.warn('Email not configured — skipping welcome email', { email });

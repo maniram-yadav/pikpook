@@ -21,15 +21,15 @@ const BCRYPT_ROUNDS = 12;
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
 class AuthService {
-  async register(
-    input: RegisterInput,
-  ): Promise<{ user: UserProfile; tokens: TokenPair }> {
+  async register(input: RegisterInput): Promise<{ user: UserProfile }> {
     const existing = await userRepository.findByEmail(input.email);
     if (existing) {
       throw new AppError('Email already registered', 409, 'EMAIL_EXISTS');
     }
 
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
 
     const user = await userRepository.create({
       email: input.email,
@@ -41,16 +41,21 @@ class AuthService {
       refreshToken: null,
       resetPasswordOtp: null,
       resetPasswordOtpExpires: null,
+      isEmailVerified: false,
+      emailVerificationOtp: otp,
+      emailVerificationOtpExpires: otpExpires,
       isActive: true,
     } as Partial<IUserRecord>);
 
-    const tokens = await this.generateTokens(user);
+    logger.info('User registered, awaiting email verification', { userId: user.id, email: user.email });
 
-    logger.info('User registered', { userId: user.id, email: user.email });
+    try {
+      await emailService.sendVerificationOtpEmail(user.name, user.email, otp);
+    } catch (error) {
+      logger.error('Failed to email verification OTP', { userId: user.id, error });
+    }
 
-    void emailService.sendWelcomeEmail(user.name, user.email, user.tokenBalance);
-
-    return { user: this.toProfile(user), tokens };
+    return { user: this.toProfile(user) };
   }
 
   async login(
@@ -70,11 +75,70 @@ class AuthService {
       throw new AppError('Account is deactivated', 403, 'ACCOUNT_DEACTIVATED');
     }
 
+    if (!user.isEmailVerified) {
+      throw new AppError('Email not verified', 403, 'EMAIL_NOT_VERIFIED');
+    }
+
     const tokens = await this.generateTokens(user);
 
     logger.info('User logged in', { userId: user.id, email: user.email });
 
     return { user: this.toProfile(user), tokens };
+  }
+
+  async verifyEmail(email: string, otp: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      throw new AppError('Invalid or expired OTP', 400, 'INVALID_VERIFICATION_OTP');
+    }
+
+    if (user.isEmailVerified) {
+      return;
+    }
+
+    const isValidOtp =
+      user.emailVerificationOtp === otp &&
+      user.emailVerificationOtpExpires !== null &&
+      user.emailVerificationOtpExpires.getTime() > Date.now();
+
+    if (!isValidOtp) {
+      throw new AppError('Invalid or expired OTP', 400, 'INVALID_VERIFICATION_OTP');
+    }
+
+    await userRepository.updateById(user.id, {
+      isEmailVerified: true,
+      emailVerificationOtp: null,
+      emailVerificationOtpExpires: null,
+    });
+
+    logger.info('Email verified', { userId: user.id });
+
+    void emailService.sendWelcomeEmail(user.name, user.email, user.tokenBalance);
+  }
+
+  async resendVerificationOtp(email: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    if (!user || user.isEmailVerified) {
+      // Don't reveal whether the email exists or is already verified
+      logger.debug('Verification OTP resend requested for unknown/verified email', { email });
+      return;
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
+
+    await userRepository.updateById(user.id, {
+      emailVerificationOtp: otp,
+      emailVerificationOtpExpires: otpExpires,
+    });
+
+    logger.info('Verification OTP resent', { userId: user.id });
+
+    try {
+      await emailService.sendVerificationOtpEmail(user.name, user.email, otp);
+    } catch (error) {
+      logger.error('Failed to email verification OTP', { userId: user.id, error });
+    }
   }
 
   async refreshTokens(refreshToken: string): Promise<TokenPair> {

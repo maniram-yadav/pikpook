@@ -18,6 +18,11 @@ function rowToUser(row: Record<string, unknown>): IUserRecord {
     resetPasswordOtpExpires: row.reset_password_otp_expires
       ? new Date(row.reset_password_otp_expires as string)
       : null,
+    isEmailVerified:       row.is_email_verified as boolean,
+    emailVerificationOtp:  (row.email_verification_otp as string) ?? null,
+    emailVerificationOtpExpires: row.email_verification_otp_expires
+      ? new Date(row.email_verification_otp_expires as string)
+      : null,
     isActive:              row.is_active as boolean,
     createdAt:             new Date(row.created_at as string),
     updatedAt:             new Date(row.updated_at as string),
@@ -35,6 +40,9 @@ const COLUMN_BY_FIELD: Record<string, string> = {
   refreshToken: 'refresh_token',
   resetPasswordOtp: 'reset_password_otp',
   resetPasswordOtpExpires: 'reset_password_otp_expires',
+  isEmailVerified: 'is_email_verified',
+  emailVerificationOtp: 'email_verification_otp',
+  emailVerificationOtpExpires: 'email_verification_otp_expires',
   isActive: 'is_active',
 };
 
@@ -56,8 +64,9 @@ export class PostgresUserRepository implements IUserRepository {
       `INSERT INTO users (
          email, password_hash, name, role, token_balance,
          oauth_providers, refresh_token, reset_password_otp,
-         reset_password_otp_expires, is_active
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         reset_password_otp_expires, is_email_verified, email_verification_otp,
+         email_verification_otp_expires, is_active
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        RETURNING *`,
       [
         data.email,
@@ -69,6 +78,9 @@ export class PostgresUserRepository implements IUserRepository {
         data.refreshToken ?? null,
         data.resetPasswordOtp ?? null,
         data.resetPasswordOtpExpires ?? null,
+        data.isEmailVerified ?? false,
+        data.emailVerificationOtp ?? null,
+        data.emailVerificationOtpExpires ?? null,
         data.isActive ?? true,
       ],
     );

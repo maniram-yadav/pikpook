@@ -28,7 +28,9 @@ export default function LoginForm() {
       redirect: false,
     });
 
-    if (result?.error) {
+    if (result?.code === 'EMAIL_NOT_VERIFIED') {
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+    } else if (result?.error) {
       setError('Invalid email or password');
     } else {
       router.push('/dashboard');

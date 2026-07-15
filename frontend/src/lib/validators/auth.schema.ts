@@ -39,3 +39,9 @@ export const resetPasswordSchema = z
   });
 
 export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
+
+export const verifyEmailSchema = z.object({
+  otp: z.string().length(6, 'Enter the 6-digit code'),
+});
+
+export type VerifyEmailFormData = z.infer<typeof verifyEmailSchema>;

@@ -16,6 +16,9 @@ export interface IUserRecord {
   refreshToken: string | null;
   resetPasswordOtp: string | null;
   resetPasswordOtpExpires: Date | null;
+  isEmailVerified: boolean;
+  emailVerificationOtp: string | null;
+  emailVerificationOtpExpires: Date | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
