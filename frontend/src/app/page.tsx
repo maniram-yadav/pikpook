@@ -240,7 +240,7 @@ export default function HomePage() {
             100 Free Tokens — No Credit Card Required
           </div>
 
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight tracking-tight text-white">
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight tracking-tight text-black">
             Create Anything with{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-400">
               AI
@@ -254,13 +254,13 @@ export default function HomePage() {
 
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/register">
-              <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-semibold px-8 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40 hover:shadow-primary-800/50 hover:-translate-y-0.5">
+              <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-semibold px-8 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40 hover:shadow-primary-800/50 hover:-translate-y-0.5">
                 Start Creating Free
                 <ArrowRight className="h-5 w-5" />
               </button>
             </Link>
             <Link href="/pricing">
-              <button className="inline-flex items-center gap-2 bg-dark-700 hover:bg-dark-600 text-white font-semibold px-8 py-4 rounded-xl text-base border border-dark-500 hover:border-dark-400 transition-all">
+              <button className="inline-flex items-center gap-2 bg-dark-700 hover:bg-dark-600 text-black font-semibold px-8 py-4 rounded-xl text-base border border-dark-500 hover:border-dark-400 transition-all">
                 View Pricing
               </button>
             </Link>
@@ -277,7 +277,7 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           {STATS.map(({ value, label }) => (
             <div key={label}>
-              <div className="text-3xl font-bold text-white mb-1">{value}</div>
+              <div className="text-3xl font-bold text-black mb-1">{value}</div>
               <div className="text-sm text-dark-300">{label}</div>
             </div>
           ))}
@@ -288,7 +288,7 @@ export default function HomePage() {
       <section id="features" className="py-24 px-6 scroll-mt-20">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
               Everything You Need to Create
             </h2>
             <p className="text-dark-200 max-w-2xl mx-auto text-lg">
@@ -306,7 +306,7 @@ export default function HomePage() {
                   <f.icon className={`h-6 w-6 ${f.color}`} />
                 </div>
                 <div className="flex items-start justify-between mb-2">
-                  <h3 className="text-lg font-semibold text-white">{f.title}</h3>
+                  <h3 className="text-lg font-semibold text-black">{f.title}</h3>
                   <span className="text-xs font-medium bg-dark-600 text-dark-100 px-2 py-0.5 rounded-full ml-3 shrink-0">
                     {f.badge}
                   </span>
@@ -322,7 +322,7 @@ export default function HomePage() {
       <section className="py-24 px-6 bg-dark-800/40 border-y border-dark-600">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">How It Works</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">How It Works</h2>
             <p className="text-dark-200 text-lg">From idea to finished creation in under 30 seconds.</p>
           </div>
 
@@ -335,7 +335,7 @@ export default function HomePage() {
                 <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-primary-600/15 border border-primary-700/40 mb-6">
                   <span className="text-2xl font-bold text-primary-400">{s.step}</span>
                 </div>
-                <h3 className="text-lg font-semibold text-white mb-3">{s.title}</h3>
+                <h3 className="text-lg font-semibold text-black mb-3">{s.title}</h3>
                 <p className="text-sm text-dark-200 leading-relaxed">{s.description}</p>
               </div>
             ))}
@@ -343,7 +343,7 @@ export default function HomePage() {
 
           <div className="text-center mt-14">
             <Link href="/register">
-              <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-semibold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-primary-900/30">
+              <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-semibold px-8 py-4 rounded-xl text-base transition-all shadow-lg shadow-primary-900/30">
                 Try It Free Now <ArrowRight className="h-5 w-5" />
               </button>
             </Link>
@@ -355,7 +355,7 @@ export default function HomePage() {
       <section className="py-24 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
               Powered by the World&apos;s Best AI Models
             </h2>
             <p className="text-dark-200 text-lg max-w-2xl mx-auto">
@@ -370,7 +370,7 @@ export default function HomePage() {
                 className="bg-dark-800 border border-dark-600 rounded-xl p-4 flex flex-col gap-1 hover:border-dark-400 transition-colors"
               >
                 <span className="text-xs font-medium text-primary-400 uppercase tracking-wide">{m.category}</span>
-                <span className="text-sm font-semibold text-white">{m.name}</span>
+                <span className="text-sm font-semibold text-black">{m.name}</span>
                 <span className="text-xs text-dark-300">{m.provider}</span>
               </div>
             ))}
@@ -381,7 +381,7 @@ export default function HomePage() {
       {/* ── Pricing Teaser ───────────────────────────────────── */}
       <section className="py-24 px-6 bg-gradient-to-b from-dark-800/40 to-dark-900 border-t border-dark-600">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
             Simple, Transparent Pricing
           </h2>
           <p className="text-dark-200 text-lg mb-10 max-w-xl mx-auto">
@@ -408,7 +408,7 @@ export default function HomePage() {
                     Most Popular
                   </span>
                 )}
-                <div className="text-lg font-bold text-white">{p.price}</div>
+                <div className="text-lg font-bold text-black">{p.price}</div>
                 <div className="text-sm font-semibold text-dark-100 mt-0.5">{p.name}</div>
                 <div className="text-xs text-dark-300 mt-1">{p.tokens}</div>
               </div>
@@ -427,7 +427,7 @@ export default function HomePage() {
       <section className="py-24 px-6 border-t border-dark-600">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
               Loved by 50,000+ Creators
             </h2>
             <p className="text-dark-200 text-lg">
@@ -448,7 +448,7 @@ export default function HomePage() {
                 </div>
                 <p className="text-dark-100 text-sm leading-relaxed flex-1">&ldquo;{t.body}&rdquo;</p>
                 <div>
-                  <div className="text-sm font-semibold text-white">{t.name}</div>
+                  <div className="text-sm font-semibold text-black">{t.name}</div>
                   <div className="text-xs text-dark-300">{t.role}</div>
                 </div>
               </div>
@@ -477,7 +477,7 @@ export default function HomePage() {
       <section className="py-24 px-6">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-4">
               Frequently Asked Questions
             </h2>
             <p className="text-dark-200 text-lg">Everything you need to know before you start creating.</p>
@@ -490,7 +490,7 @@ export default function HomePage() {
                 className="group bg-dark-800 border border-dark-600 rounded-xl overflow-hidden"
               >
                 <summary className="flex items-center justify-between px-6 py-5 cursor-pointer list-none gap-4">
-                  <span className="text-sm font-semibold text-white">{faq.q}</span>
+                  <span className="text-sm font-semibold text-black">{faq.q}</span>
                   <ChevronDown className="h-5 w-5 text-dark-300 shrink-0 group-open:rotate-180 transition-transform" />
                 </summary>
                 <div className="px-6 pb-5 text-sm text-dark-200 leading-relaxed border-t border-dark-600 pt-4">
@@ -508,7 +508,7 @@ export default function HomePage() {
           <div className="inline-flex p-4 rounded-2xl bg-primary-600/15 border border-primary-700/30 mb-6">
             <Sparkles className="h-8 w-8 text-primary-400" />
           </div>
-          <h2 className="text-3xl md:text-5xl font-bold text-white mb-5 leading-tight">
+          <h2 className="text-3xl md:text-5xl font-bold text-black mb-5 leading-tight">
             Your first 100 tokens are on us.
           </h2>
           <p className="text-dark-200 text-lg mb-8 max-w-xl mx-auto">
@@ -516,12 +516,12 @@ export default function HomePage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/register">
-              <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40 hover:-translate-y-0.5">
+              <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40 hover:-translate-y-0.5">
                 Create My Free Account <ArrowRight className="h-5 w-5" />
               </button>
             </Link>
             <Link href="/about">
-              <button className="inline-flex items-center gap-2 text-dark-100 hover:text-white font-semibold px-8 py-4 rounded-xl text-base border border-dark-500 hover:border-dark-400 bg-dark-800 transition-all">
+              <button className="inline-flex items-center gap-2 text-dark-100 hover:text-black font-semibold px-8 py-4 rounded-xl text-base border border-dark-500 hover:border-dark-400 bg-dark-800 transition-all">
                 Learn About Us
               </button>
             </Link>
