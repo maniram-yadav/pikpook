@@ -160,32 +160,30 @@ export class OpenAIImageProvider implements IImageProvider {
       const basePrompt = request.enhancedPrompt ?? request.prompt;
       const styledPrompt = applyGenerationStyle(request.style, basePrompt);
 
-      logger.info('Generating image with DALL-E 3', {
+      logger.info('Generating image with gpt-image-1', {
         style: request.style,
         size: `${request.width}x${request.height}`,
         promptPreview: styledPrompt.substring(0, 150),
       });
 
-      const size = this.mapSize(request.width, request.height);
-      // 'photorealistic' maps better to 'natural'; all artistic styles use 'vivid'
-      const dalleStyle = request.style === 'photorealistic' ? 'natural' : 'vivid';
+      const size = this.mapImageSize(request.width, request.height);
 
       const response = await this.client.images.generate({
-        model: 'dall-e-3',
+        model: 'gpt-image-1',
         prompt: styledPrompt,
         n: 1,
         size,
-        style: dalleStyle,
-        response_format: 'url',
+        output_format: request.format,
       });
 
-      const imageUrl = response.data?.[0]?.url;
-      if (!imageUrl) {
-        logger.error("Image url not available ")
-        throw new Error('No image URL returned from OpenAI');
+      const item = response.data?.[0];
+      if (!item?.b64_json) {
+        logger.error('No image data returned from OpenAI');
+        throw new Error('No image data returned from OpenAI');
       }
-      logger.info('Image generated with url '+imageUrl);
-      const buffer = await this.downloadImage(imageUrl);
+
+      const buffer = Buffer.from(item.b64_json, 'base64');
+      const imageUrl = `data:image/${request.format};base64,${item.b64_json}`;
 
       logger.info('Image generated successfully');
       return { imageUrl, buffer };
@@ -217,7 +215,7 @@ export class OpenAIImageProvider implements IImageProvider {
       const prompt = buildStylePrompt(params.style, params.strength, params.prompt, params.negativePrompt);
       logger.info('Built style prompt', { prompt });
 
-      const mappedSize = this.mapEditSize(params.width, params.height);
+      const mappedSize = this.mapImageSize(params.width, params.height);
       logger.debug('Sending request to OpenAI images.edit', {
         model: 'gpt-image-1',
         size: mappedSize,
@@ -237,23 +235,14 @@ export class OpenAIImageProvider implements IImageProvider {
       });
 
       const item = response.data?.[0];
-      if (!item) {
-        logger.error('No data in OpenAI style transfer response');
+      if (!item?.b64_json) {
+        logger.error('No image data in OpenAI style transfer response');
         throw new Error('No image returned from OpenAI style transfer');
       }
 
-      let buffer: Buffer;
-      let imageUrl: string;
-
-      if (item.b64_json) {
-        buffer = Buffer.from(item.b64_json, 'base64');
-        imageUrl = `data:image/png;base64,${item.b64_json}`;
-      } else if (item.url) {
-        imageUrl = item.url;
-        buffer = await this.downloadImage(imageUrl);
-      } else {
-        throw new Error('No image URL or base64 in OpenAI style transfer response');
-      }
+      // gpt-image-1 always returns base64-encoded PNG data for image edits
+      const buffer = Buffer.from(item.b64_json, 'base64');
+      const imageUrl = `data:image/png;base64,${item.b64_json}`;
 
       logger.info('Style transfer completed successfully', { style: params.style, strength: params.strength });
 
@@ -266,27 +255,22 @@ export class OpenAIImageProvider implements IImageProvider {
         error: message,
         stack: error instanceof Error ? error.stack : undefined,
       });
+      logger.error("Style transfer failed")
       throw new Error(`OpenAI style transfer failed: ${message}`);
     }
   }
 
   supportedSizes(): string[] {
-    return ['1024x1024', '1024x1792', '1792x1024'];
+    return ['1024x1024', '1024x1536', '1536x1024'];
   }
 
   supportedStyles(): string[] {
     return ['vivid', 'natural'];
   }
 
-  private mapEditSize(width: number, height: number): '1024x1024' | '1024x1536' | '1536x1024' {
+  private mapImageSize(width: number, height: number): '1024x1024' | '1024x1536' | '1536x1024' {
     if (width > height) return '1536x1024';
     if (height > width) return '1024x1536';
-    return '1024x1024';
-  }
-
-  private mapSize(width: number, height: number): '1024x1024' | '1024x1792' | '1792x1024' {
-    if (width > height) return '1792x1024';
-    if (height > width) return '1024x1792';
     return '1024x1024';
   }
 

@@ -108,7 +108,7 @@ export default function GalleryPage() {
           onChange={(e) => setModelFilter(e.target.value)}
           options={[
             { value: '', label: 'All Models' },
-            { value: 'openai/dall-e-3', label: 'DALL-E 3' },
+            { value: 'openai/gpt-image-1', label: 'GPT Image 1' },
             { value: 'stability/sdxl', label: 'Stable Diffusion XL' },
             { value: 'replicate/sdxl', label: 'Replicate' },
             { value: 'google/imagen-3', label: 'Google Imagen 3' },

@@ -24,7 +24,7 @@ async function downloadToTemp(url: string, ext: string, onDownloadProgress?: (pr
   const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 180000, 
     onDownloadProgress: (progressEvent) => {
     if (onDownloadProgress) {
-      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+      const pct = Math.round((progressEvent.loaded / (progressEvent.total ?? progressEvent.loaded)) * 100);
       onDownloadProgress(pct);
     }}
   });

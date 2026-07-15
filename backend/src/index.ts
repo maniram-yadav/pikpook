@@ -1,5 +1,7 @@
 import { config } from './config';
 import { connectDatabase, disconnectDatabase } from './config/database';
+import { connectPostgres, disconnectPostgres } from './config/postgres';
+import { runMigrations } from './config/runMigrations';
 import { createLogger } from './config/logger';
 import app from './app';
 import { startWorker, stopWorker } from './queue/imageWorker';
@@ -13,6 +15,12 @@ const logger = createLogger('server');
 async function main(): Promise<void> {
   await connectDatabase();
   logger.info('MongoDB Database connected');
+
+  await connectPostgres();
+  logger.info('PostgreSQL connected');
+
+  await runMigrations();
+  logger.info('PostgreSQL migrations applied');
 
   await startWorker();
   logger.info('Image processing worker started');
@@ -55,6 +63,13 @@ async function main(): Promise<void> {
       logger.info('Database disconnected');
     } catch (err) {
       logger.error('Error disconnecting database', { error: err });
+    }
+
+    try {
+      await disconnectPostgres();
+      logger.info('PostgreSQL disconnected');
+    } catch (err) {
+      logger.error('Error disconnecting PostgreSQL', { error: err });
     }
 
     process.exit(0);

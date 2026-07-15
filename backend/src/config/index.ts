@@ -7,8 +7,21 @@ dotenvExpand.expand(dotenv.config());
 const envSchema = z.object({
   PORT: z.string().default('4000'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Which database backend stores user accounts.
+  DB_PROVIDER: z.enum(['mongo', 'postgres']).default('mongo'),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
   REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
+
+  // PostgreSQL / Google Cloud SQL
+  POSTGRES_URL: z.string().optional(),
+  POSTGRES_HOST: z.string().optional(),
+  POSTGRES_PORT: z.string().default('5432'),
+  POSTGRES_USER: z.string().optional(),
+  POSTGRES_PASSWORD: z.string().optional(),
+  POSTGRES_DB: z.string().optional(),
+  POSTGRES_SSL: z.enum(['true', 'false']).default('false'),
+  CLOUD_SQL_CONNECTION_NAME: z.string().optional(),
+  POSTGRES_WEBHOOK_SECRET: z.string().optional(),
 
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
@@ -23,6 +36,7 @@ const envSchema = z.object({
   KLING_API_KEY: z.string().optional(),
   GROKAI_API_KEY: z.string().optional(),
   GOOGLE_AI_API_KEY: z.string().optional(),
+  GOOGLE_VIDEO_API_KEY: z.string().optional(),
   ELEVENLABS_API_KEY: z.string().optional(),
   GOOGLE_TTS_API_KEY: z.string().optional(),
 
@@ -72,8 +86,21 @@ export const config = {
   isDevelopment: env.NODE_ENV === 'development',
   isTest: env.NODE_ENV === 'test',
 
+  dbProvider: env.DB_PROVIDER,
   mongodbUri: env.MONGODB_URI,
   redisUrl: env.REDIS_URL,
+
+  postgres: {
+    url: env.POSTGRES_URL,
+    host: env.POSTGRES_HOST,
+    port: parseInt(env.POSTGRES_PORT, 10),
+    user: env.POSTGRES_USER,
+    password: env.POSTGRES_PASSWORD,
+    database: env.POSTGRES_DB,
+    ssl: env.POSTGRES_SSL === 'true',
+    cloudSqlConnectionName: env.CLOUD_SQL_CONNECTION_NAME,
+    webhookSecret: env.POSTGRES_WEBHOOK_SECRET,
+  },
 
   jwtSecret: env.JWT_SECRET,
   jwtExpiresIn: env.JWT_EXPIRES_IN,
@@ -88,6 +115,7 @@ export const config = {
   klingApiKey: env.KLING_API_KEY,
   grokaiApiKey: env.GROKAI_API_KEY,
   googleAiApiKey: env.GOOGLE_AI_API_KEY,
+  googleVideoApiKey: env.GOOGLE_VIDEO_API_KEY,
   elevenlabsApiKey: env.ELEVENLABS_API_KEY,
   googleTtsApiKey: env.GOOGLE_TTS_API_KEY,
 

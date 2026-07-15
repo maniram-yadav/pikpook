@@ -8,7 +8,7 @@ import type { AudioProvider, AudioProviderMeta } from '../../types/audio.types';
 
 export class AudioProviderFactory {
   static getProvider(provider: AudioProvider): IAudioProvider {
-    console.log('AudioProviderFactory.getProvider called :', config);
+    console.log('AudioProviderFactory.getProvider called :');
     switch (provider) {
       case 'openai':
         return new OpenAIAudioProvider(config.openaiApiKey ?? '');

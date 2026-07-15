@@ -9,6 +9,7 @@ import walletRoutes from './wallet.routes';
 import paymentRoutes from './payment.routes';
 import videoRoutes from './video.routes';
 import audioRoutes from './audio.routes';
+import transactionRoutes from './paymentTransaction.routes';
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.use('/api/wallet', walletRoutes);
 router.use('/api/payment', paymentRoutes);
 router.use('/api/video', videoRoutes);
 router.use('/api/audio', audioRoutes);
+router.use('/api/transactions', transactionRoutes);
 
 // Config routes (inline)
 const configRouter = Router();

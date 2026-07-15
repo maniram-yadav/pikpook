@@ -32,6 +32,7 @@ class AudioGenerationService {
       await audioJobRepository.updateJobResult(jobId, { progress: 70 });
 
       const filename = `audio/${data.userId}/${jobId}.${result.extension}`;
+      logger.info("Audio file generated ",filename)
       const audioUrl = await storageService.uploadToS3(result.buffer, filename);
 
       logger.info('[AUDIO_URL] Generated and uploaded to S3', {
@@ -60,9 +61,9 @@ class AudioGenerationService {
 
       logger.error('Audio job failed', { jobId, error: errorMessage });
 
-      if (!data.isAdminJob) {
-        await tokenService.refund(data.userId, data.tokenCost);
-      }
+      // if (!data.isAdminJob) {
+      //   await tokenService.refund(data.userId, data.tokenCost);
+      // }
 
       await audioJobRepository.updateJobResult(jobId, {
         status: 'failed',

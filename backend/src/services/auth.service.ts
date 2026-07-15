@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { config } from '../config';
-import { userRepository } from '../repositories/user.repository';
+import { userRepository } from '../repositories/user.repository.factory';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
 import {
@@ -11,8 +11,8 @@ import {
   TokenPair,
   UserProfile,
   AuthPayload,
+  IUserRecord,
 } from '../types/user.types';
-import { IUserDocument } from '../models/User.model';
 
 const logger = createLogger('auth-service');
 
@@ -41,7 +41,7 @@ class AuthService {
       resetPasswordToken: null,
       resetPasswordExpires: null,
       isActive: true,
-    } as Partial<IUserDocument>);
+    } as Partial<IUserRecord>);
 
     const tokens = await this.generateTokens(user);
 
@@ -152,7 +152,7 @@ class AuthService {
     return this.toProfile(user);
   }
 
-  private async generateTokens(user: IUserDocument): Promise<TokenPair> {
+  private async generateTokens(user: IUserRecord): Promise<TokenPair> {
     const payload: Omit<AuthPayload, 'iat' | 'exp'> = {
       sub: user.id,
       email: user.email,
@@ -172,7 +172,7 @@ class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private toProfile(user: IUserDocument): UserProfile {
+  private toProfile(user: IUserRecord): UserProfile {
     return {
       id: user.id,
       email: user.email,

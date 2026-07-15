@@ -1,4 +1,4 @@
-# AI Image Generator — Complete Project Blueprint
+﻿# PikPook — Complete Project Blueprint
 > A production-grade, modular, scalable web application for AI-powered image generation.  
 > Backend: TypeScript + Express | Frontend: Next.js 15 + React | Patterns: Strategy, Factory, Observer, Repository, Adapter
 
@@ -29,7 +29,7 @@
 ## 1. PROJECT OVERVIEW
 
 ### What This App Does
-An AI Image Generator SaaS with a token-based credit economy. Users register, top up their wallet with real money (via a configurable payment provider), and spend tokens to generate images using configurable AI models (DALL-E 3, Stable Diffusion, Replicate, etc.). The app supports:
+An PikPook SaaS with a token-based credit economy. Users register, top up their wallet with real money (via a configurable payment provider), and spend tokens to generate images using configurable AI models (DALL-E 3, Stable Diffusion, Replicate, etc.). The app supports:
 
 - **Text-to-image** with configurable size, resolution, style, format, aspect ratio, and model
 - **Parallel generation** — multiple images generated simultaneously via a job queue
@@ -837,7 +837,7 @@ export function useGenerationJob(jobId: string) {
 ```typescript
 {
   _id: ObjectId,
-  name: string (e.g. 'openai/dall-e-3'),
+  name: string (e.g. 'openai/gpt-image-1'),
   displayName: string,
   provider: 'openai' | 'stability' | 'replicate',
   isActive: boolean,
@@ -1234,7 +1234,7 @@ NODE_ENV=development
 PORT=4000
 
 # Database
-MONGODB_URI=mongodb://localhost:27017/ai-image-generator
+MONGODB_URI=mongodb://localhost:27017/pikpook
 REDIS_URL=redis://localhost:6379
 
 # Auth
@@ -1263,7 +1263,7 @@ RAZORPAY_KEY_SECRET=...
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
-S3_BUCKET_NAME=ai-image-generator-outputs
+S3_BUCKET_NAME=pikpook-outputs
 
 # Token Economy
 TOKENS_PER_USD=1000
@@ -1424,7 +1424,7 @@ Generate the Story Mode page in Next.js/React:
 
 ```bash
 # Clone and setup
-mkdir ai-image-generator && cd ai-image-generator
+mkdir pikpook && cd pikpook
 
 # Backend
 cd backend

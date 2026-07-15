@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { userRepository } from '../repositories/user.repository';
+import { userRepository } from '../repositories/user.repository.factory';
 import { transactionRepository } from '../repositories/transaction.repository';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
@@ -43,7 +43,7 @@ class TokenService {
     }
 
     await transactionRepository.create({
-      userId: updatedUser._id,
+      userId: updatedUser.id as any,
       type: 'deduction',
       tokens: amount,
       amountUsd: null,
@@ -74,7 +74,7 @@ class TokenService {
     }
 
     await transactionRepository.create({
-      userId: updatedUser._id,
+      userId: updatedUser.id as any,
       type: 'refund',
       tokens: amount,
       amountUsd: null,
@@ -103,7 +103,7 @@ class TokenService {
     }
 
     await transactionRepository.create({
-      userId: updatedUser._id,
+      userId: updatedUser.id as any,
       type: 'credit',
       tokens: amount,
       amountUsd: null,

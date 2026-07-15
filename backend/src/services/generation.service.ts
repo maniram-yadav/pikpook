@@ -23,7 +23,7 @@ class GenerationService {
 
     try {
       // 1. Get the appropriate image provider
-      // model may be "openai/dall-e-3" or just "openai" — extract the provider prefix
+      // model may be "openai/gpt-image-1" or just "openai" — extract the provider prefix
       const providerKey = data.model.split('/')[0];
       const provider = ImageProviderFactory.getProvider(providerKey);
 
@@ -49,7 +49,7 @@ class GenerationService {
         };
         logger.info('Starting style transfer with parameters', styleParams);
         result = await provider.styleTransfer(styleParams);
-        logger.info('Style transfer completed', result);
+        logger.info('Style transfer completed');
       } else {
         const genRequest: ImageGenerationRequest = {
           prompt: data.enhancedPrompt || data.prompt,

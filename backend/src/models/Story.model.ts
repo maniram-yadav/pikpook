@@ -91,14 +91,14 @@ const StorySchema = new Schema<IStoryDocument>(
     imageConfig: {
       type: new Schema<IImageConfig>(
         {
-          model: { type: String, default: 'openai/dall-e-3' },
+          model: { type: String, default: 'openai/gpt-image-1' },
           style: { type: String, default: 'cinematic' },
           width: { type: Number, default: 1024 },
           height: { type: Number, default: 1024 },
         },
         { _id: false },
       ),
-      default: () => ({ model: 'openai/dall-e-3', style: 'cinematic', width: 1024, height: 1024 }),
+      default: () => ({ model: 'openai/gpt-image-1', style: 'cinematic', width: 1024, height: 1024 }),
     },
   },
   {

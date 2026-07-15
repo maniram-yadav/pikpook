@@ -38,7 +38,7 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
     resolver: zodResolver(generationSchema),
     defaultValues: {
       prompt: '',
-      model: 'openai/dall-e-3',
+      model: 'openai/gpt-image-1',
       style: '',
       width: 1024,
       height: 1024,

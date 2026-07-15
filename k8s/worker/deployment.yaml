@@ -1,0 +1,51 @@
+﻿# BullMQ Worker — handles async image/video/audio generation jobs
+# Scaled separately from the API server; KEDA scales this based on Redis queue depth
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: pikpook
+  labels:
+    app: worker
+    tier: worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: worker
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: worker
+        tier: worker
+    spec:
+      serviceAccountName: backend-sa
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: worker
+          image: ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/pikpook/backend:latest
+          imagePullPolicy: Always
+          command: ["node", "dist/workers/index.js"]
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          volumeMounts:
+            - name: logs
+              mountPath: /app/logs
+      volumes:
+        - name: logs
+          emptyDir: {}

@@ -12,7 +12,7 @@ export interface ImageConfig {
 }
 
 export const DEFAULT_IMAGE_CONFIG: ImageConfig = {
-  model: 'openai/dall-e-3',
+  model: 'openai/gpt-image-1',
   style: 'cinematic',
   width: 1024,
   height: 1024,

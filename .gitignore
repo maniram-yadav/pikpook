@@ -64,9 +64,14 @@ backend/package-lock.json
 frontend/package-lock.json
 backend/uploads/
 backend/.env
+backend/dist/
+backend/coverage/
+backend/logs/
 frontend/.env
 backend/.env.example
 frontend/.env.example
 frontend/.cache/
 frontend/.vercel/
 .claude
+node_modules/
+

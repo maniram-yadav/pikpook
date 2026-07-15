@@ -1,3 +1,26 @@
+export interface IOAuthProvider {
+  provider: string;
+  providerId: string;
+}
+
+// Plain, storage-agnostic user shape shared by both the MongoDB and
+// PostgreSQL repository implementations (see DB_PROVIDER in config).
+export interface IUserRecord {
+  id: string;
+  email: string;
+  passwordHash: string;
+  name: string;
+  role: 'user' | 'admin';
+  tokenBalance: number;
+  oauthProviders: IOAuthProvider[];
+  refreshToken: string | null;
+  resetPasswordToken: string | null;
+  resetPasswordExpires: Date | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface AuthPayload {
   sub: string;
   email: string;

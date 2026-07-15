@@ -1,0 +1,7 @@
+﻿apiVersion: v1
+kind: Namespace
+metadata:
+  name: pikpook
+  labels:
+    name: pikpook
+    environment: production
