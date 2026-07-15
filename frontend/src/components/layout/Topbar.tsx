@@ -15,7 +15,7 @@ export default function Topbar() {
 
   return (
     <header
-      className="sticky top-0 z-30 h-16 bg-dark-800/80 backdrop-blur border-b border-dark-600 flex items-center justify-between px-6"
+      className="sticky top-0 z-30 h-16 bg-dark-800/95 backdrop-blur border-b border-dark-600 flex items-center justify-between px-6"
       style={{ marginLeft: sidebarOpen ? '16rem' : '4rem' }}
     >
       <button

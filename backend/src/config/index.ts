@@ -7,6 +7,8 @@ dotenvExpand.expand(dotenv.config());
 const envSchema = z.object({
   PORT: z.string().default('4000'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Which database backend stores user accounts.
+  DB_PROVIDER: z.enum(['mongo', 'postgres']).default('mongo'),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
   REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
 
@@ -84,6 +86,7 @@ export const config = {
   isDevelopment: env.NODE_ENV === 'development',
   isTest: env.NODE_ENV === 'test',
 
+  dbProvider: env.DB_PROVIDER,
   mongodbUri: env.MONGODB_URI,
   redisUrl: env.REDIS_URL,
 

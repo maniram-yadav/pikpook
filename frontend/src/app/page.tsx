@@ -273,7 +273,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Stats Bar ────────────────────────────────────────── */}
-      <section className="border-y border-dark-600 bg-dark-800/50 py-10">
+      <section className="border-y border-dark-600 bg-dark-800/70 py-10">
         <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           {STATS.map(({ value, label }) => (
             <div key={label}>
