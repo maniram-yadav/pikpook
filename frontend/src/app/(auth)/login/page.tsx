@@ -8,6 +8,7 @@ export default function LoginPage() {
   return (
     <>
       <div className="text-center mb-6">
+        <div><a href='/' className='float-left text-blue'>Home</a></div>
         <Sparkles className="h-8 w-8 text-primary-500 mx-auto mb-2" />
         <h1 className="text-2xl font-bold">Welcome back</h1>
         <p className="text-sm text-dark-200 mt-1">Sign in to your account</p>
