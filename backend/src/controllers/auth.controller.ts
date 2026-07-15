@@ -28,7 +28,7 @@ const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
 });
 
 const resetPassword = asyncHandler(async (req: Request, res: Response) => {
-  const data = await authService.resetPassword(req.body.token, req.body.newPassword);
+  const data = await authService.resetPassword(req.body.email, req.body.otp, req.body.newPassword);
   res.status(200).json({ success: true, data });
 });
 

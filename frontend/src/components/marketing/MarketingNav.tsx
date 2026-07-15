@@ -16,7 +16,7 @@ export default function MarketingNav() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <nav className="sticky top-0 z-50 bg-dark-800/95 backdrop-blur-md border-b border-dark-600">
+    <nav className="sticky top-0 z-50 bg-white backdrop-blur-md border-b border-dark-600">
       <div className="max-w-7xl mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 group">

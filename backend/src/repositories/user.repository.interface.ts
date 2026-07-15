@@ -7,5 +7,4 @@ export interface IUserRepository {
   updateById(id: string, update: Partial<IUserRecord>): Promise<IUserRecord | null>;
   updateTokenBalance(userId: string, amount: number): Promise<IUserRecord | null>;
   setRefreshToken(userId: string, token: string | null): Promise<void>;
-  findByResetToken(token: string): Promise<IUserRecord | null>;
 }

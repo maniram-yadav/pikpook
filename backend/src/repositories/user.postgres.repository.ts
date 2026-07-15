@@ -109,15 +109,6 @@ export class PostgresUserRepository implements IUserRepository {
   async setRefreshToken(userId: string, token: string | null): Promise<void> {
     await pgPool.query('UPDATE users SET refresh_token = $2 WHERE id = $1', [userId, token]);
   }
-
-  async findByResetToken(token: string): Promise<IUserRecord | null> {
-    const { rows } = await pgPool.query(
-      `SELECT * FROM users
-       WHERE reset_password_token = $1 AND reset_password_expires > NOW()`,
-      [token],
-    );
-    return rows.length ? rowToUser(rows[0]) : null;
-  }
 }
 
 export const postgresUserRepository = new PostgresUserRepository();

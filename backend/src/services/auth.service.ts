@@ -5,6 +5,7 @@ import { config } from '../config';
 import { userRepository } from '../repositories/user.repository.factory';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
+import { emailService } from './email.service';
 import {
   RegisterInput,
   LoginInput,
@@ -17,7 +18,7 @@ import {
 const logger = createLogger('auth-service');
 
 const BCRYPT_ROUNDS = 12;
-const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
+const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
 class AuthService {
   async register(
@@ -46,6 +47,8 @@ class AuthService {
     const tokens = await this.generateTokens(user);
 
     logger.info('User registered', { userId: user.id, email: user.email });
+
+    void emailService.sendWelcomeEmail(user.name, user.email, user.tokenBalance);
 
     return { user: this.toProfile(user), tokens };
   }
@@ -107,29 +110,34 @@ class AuthService {
       return;
     }
 
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetExpires = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
 
     await userRepository.updateById(user.id, {
-      resetPasswordToken: resetToken,
-      resetPasswordExpires: resetExpires,
+      resetPasswordToken: otp,
+      resetPasswordExpires: otpExpires,
     });
 
-    // TODO: Send email with reset link
-    logger.info('Password reset token generated', {
-      userId: user.id,
-      resetToken,
-    });
+    logger.info('Password reset OTP generated', { userId: user.id });
+
+    try {
+      await emailService.sendPasswordResetOtpEmail(user.email, otp);
+    } catch (error) {
+      // Don't leak whether the send failed to the caller — avoids user enumeration.
+      logger.error('Failed to email password reset OTP', { userId: user.id, error });
+    }
   }
 
-  async resetPassword(token: string, newPassword: string): Promise<void> {
-    const user = await userRepository.findByResetToken(token);
-    if (!user) {
-      throw new AppError(
-        'Invalid or expired reset token',
-        400,
-        'INVALID_RESET_TOKEN',
-      );
+  async resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    const isValidOtp =
+      user &&
+      user.resetPasswordToken === otp &&
+      user.resetPasswordExpires !== null &&
+      user.resetPasswordExpires.getTime() > Date.now();
+
+    if (!user || !isValidOtp) {
+      throw new AppError('Invalid or expired OTP', 400, 'INVALID_RESET_OTP');
     }
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
@@ -142,6 +150,8 @@ class AuthService {
     });
 
     logger.info('Password reset successfully', { userId: user.id });
+
+    void emailService.sendPasswordChangedEmail(user.name, user.email);
   }
 
   async getProfile(userId: string): Promise<UserProfile> {

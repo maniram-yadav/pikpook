@@ -54,11 +54,6 @@ class MongoUserRepositoryAdapter implements IUserRepository {
   async setRefreshToken(userId: string, token: string | null): Promise<void> {
     await mongoUserRepository.setRefreshToken(userId, token);
   }
-
-  async findByResetToken(token: string): Promise<IUserRecord | null> {
-    const doc = await mongoUserRepository.findByResetToken(token);
-    return doc ? toRecord(doc) : null;
-  }
 }
 
 // Selected once at startup based on DB_PROVIDER (mongo | postgres).

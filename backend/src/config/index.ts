@@ -59,6 +59,21 @@ const envSchema = z.object({
 
   FRONTEND_URL: z.string().default('http://localhost:3000'),
 
+  // Transactional email
+  // 'smtp'   -> EMAIL_USER + EMAIL_PASSWORD (e.g. a Gmail App Password)
+  // 'oauth2' -> EMAIL_USER + GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN (Google Cloud OAuth2 client)
+  EMAIL_STRATEGY: z.enum(['smtp', 'oauth2']).default('smtp'),
+  EMAIL_HOST: z.string().default('smtp.gmail.com'),
+  EMAIL_PORT: z.string().default('587'),
+  EMAIL_SECURE: z.enum(['true', 'false']).default('false'),
+  EMAIL_USER: z.string().optional(),
+  EMAIL_PASSWORD: z.string().optional(),
+  EMAIL_FROM_NAME: z.string().default('PikPook'),
+  SUPPORT_EMAIL: z.string().optional(),
+  GMAIL_CLIENT_ID: z.string().optional(),
+  GMAIL_CLIENT_SECRET: z.string().optional(),
+  GMAIL_REFRESH_TOKEN: z.string().optional(),
+
   RATE_LIMIT_GENERAL_WINDOW_MS: z.string().default(String(15 * 60 * 1000)),
   RATE_LIMIT_GENERAL_MAX:       z.string().default('2000'),
   RATE_LIMIT_AUTH_WINDOW_MS:    z.string().default(String(15 * 60 * 1000)),
@@ -137,6 +152,20 @@ export const config = {
   minRechargeUsd: parseFloat(env.MIN_RECHARGE_USD),
 
   frontendUrl: env.FRONTEND_URL,
+
+  email: {
+    strategy: env.EMAIL_STRATEGY,
+    host: env.EMAIL_HOST,
+    port: parseInt(env.EMAIL_PORT, 10),
+    secure: env.EMAIL_SECURE === 'true',
+    user: env.EMAIL_USER,
+    password: env.EMAIL_PASSWORD,
+    fromName: env.EMAIL_FROM_NAME,
+    supportEmail: env.SUPPORT_EMAIL || env.EMAIL_USER,
+    gmailClientId: env.GMAIL_CLIENT_ID,
+    gmailClientSecret: env.GMAIL_CLIENT_SECRET,
+    gmailRefreshToken: env.GMAIL_REFRESH_TOKEN,
+  },
 
   rateLimit: {
     general:    { windowMs: parseInt(env.RATE_LIMIT_GENERAL_WINDOW_MS, 10),    max: parseInt(env.RATE_LIMIT_GENERAL_MAX, 10) },
