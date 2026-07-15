@@ -14,8 +14,11 @@ export interface IUserRecord {
   tokenBalance: number;
   oauthProviders: IOAuthProvider[];
   refreshToken: string | null;
-  resetPasswordToken: string | null;
-  resetPasswordExpires: Date | null;
+  resetPasswordOtp: string | null;
+  resetPasswordOtpExpires: Date | null;
+  isEmailVerified: boolean;
+  emailVerificationOtp: string | null;
+  emailVerificationOtpExpires: Date | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

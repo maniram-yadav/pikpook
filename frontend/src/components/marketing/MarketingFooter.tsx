@@ -37,7 +37,7 @@ export default function MarketingFooter() {
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
               <Sparkles className="h-7 w-7 text-primary-500" />
-              <span className="text-xl font-bold text-white tracking-tight">PikPook</span>
+              <span className="text-xl font-bold text-black tracking-tight">PikPook</span>
             </Link>
             <p className="text-sm text-dark-200 mb-6 max-w-xs leading-relaxed">
               The all-in-one AI content studio. Generate images, videos, and audio using the world&apos;s most powerful AI models — no expertise required.
@@ -60,13 +60,13 @@ export default function MarketingFooter() {
 
           {Object.entries(footerLinks).map(([section, links]) => (
             <div key={section}>
-              <h3 className="text-sm font-semibold text-white mb-4 uppercase tracking-wider">{section}</h3>
+              <h3 className="text-sm font-semibold text-black mb-4 uppercase tracking-wider">{section}</h3>
               <ul className="space-y-3">
                 {links.map(({ label, href }) => (
                   <li key={label}>
                     <Link
                       href={href}
-                      className="text-sm text-dark-200 hover:text-white transition-colors"
+                      className="text-sm text-dark-200 hover:text-blue transition-colors"
                     >
                       {label}
                     </Link>

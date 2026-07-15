@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signIn } from 'next-auth/react';
@@ -27,7 +28,9 @@ export default function LoginForm() {
       redirect: false,
     });
 
-    if (result?.error) {
+    if (result?.code === 'EMAIL_NOT_VERIFIED') {
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
+    } else if (result?.error) {
       setError('Invalid email or password');
     } else {
       router.push('/dashboard');
@@ -58,6 +61,12 @@ export default function LoginForm() {
         {...register('password')}
       />
 
+      <div className="text-right -mt-2">
+        <Link href="/forgot-password" className="text-sm text-primary-400 hover:underline">
+          Forgot password?
+        </Link>
+      </div>
+
       <Button type="submit" className="w-full" loading={isSubmitting}>
         Sign In
       </Button>
@@ -71,7 +80,7 @@ export default function LoginForm() {
         </div>
       </div>
 
-      <OAuthButtons />
+      {/* <OAuthButtons /> */}
     </form>
   );
 }

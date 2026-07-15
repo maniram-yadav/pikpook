@@ -147,7 +147,7 @@ export default function PrivacyPage() {
             </div>
             <span className="text-sm text-dark-300">Last Updated: {LAST_UPDATED}</span>
           </div>
-          <h1 className="text-4xl font-bold text-white mb-4">Privacy Policy</h1>
+          <h1 className="text-4xl font-bold text-black mb-4">Privacy Policy</h1>
           <p className="text-dark-200 leading-relaxed">
             Your privacy matters to us. This policy explains in plain language what data we collect, why we collect it, how we use it,
             and what controls you have over it. We&apos;ve tried to avoid legal jargon wherever possible.
@@ -165,7 +165,7 @@ export default function PrivacyPage() {
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="block text-sm text-dark-200 hover:text-white py-1.5 px-2 rounded hover:bg-dark-700 transition-colors"
+                  className="block text-sm text-dark-200 hover:text-black py-1.5 px-2 rounded hover:bg-dark-700 transition-colors"
                 >
                   {s.title}
                 </a>
@@ -178,7 +178,7 @@ export default function PrivacyPage() {
         <article className="flex-1 max-w-3xl space-y-12">
           {SECTIONS.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-24">
-              <h2 className="text-xl font-bold text-white mb-4 pb-2 border-b border-dark-700">{section.title}</h2>
+              <h2 className="text-xl font-bold text-black mb-4 pb-2 border-b border-dark-700">{section.title}</h2>
               <div className="space-y-4">
                 {section.content.map((para, i) => {
                   const parts = para.split(/\*\*(.*?)\*\*/g);

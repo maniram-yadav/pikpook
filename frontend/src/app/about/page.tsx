@@ -120,7 +120,7 @@ export default function AboutPage() {
             <Heart className="h-4 w-4" />
             Built by creators, for creators
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
+          <h1 className="text-4xl md:text-5xl font-bold text-black mb-6 leading-tight">
             We&apos;re on a mission to make professional AI content creation
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-400"> accessible to everyone.</span>
           </h1>
@@ -141,7 +141,7 @@ export default function AboutPage() {
             { value: '15+', label: 'AI Models Integrated' },
           ].map(({ value, label }) => (
             <div key={label}>
-              <div className="text-3xl font-bold text-white mb-1">{value}</div>
+              <div className="text-3xl font-bold text-black mb-1">{value}</div>
               <div className="text-sm text-dark-300">{label}</div>
             </div>
           ))}
@@ -151,7 +151,7 @@ export default function AboutPage() {
       {/* Our Story */}
       <section className="py-24 px-6">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-white mb-8">Our Story</h2>
+          <h2 className="text-3xl font-bold text-black mb-8">Our Story</h2>
           <div className="space-y-5 text-dark-200 leading-relaxed">
             <p>
               PikPook began as a weekend hack in late 2023. Our founders — a product designer and an AI engineer — were
@@ -184,7 +184,7 @@ export default function AboutPage() {
       <section className="py-24 px-6 bg-dark-800/40 border-y border-dark-600">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold text-white mb-4">What We Stand For</h2>
+            <h2 className="text-3xl font-bold text-black mb-4">What We Stand For</h2>
             <p className="text-dark-200 max-w-xl mx-auto">Six principles that shape every decision we make — from pricing to product features.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -193,7 +193,7 @@ export default function AboutPage() {
                 <div className="inline-flex p-3 rounded-xl bg-primary-600/15 mb-4">
                   <v.icon className="h-6 w-6 text-primary-400" />
                 </div>
-                <h3 className="text-lg font-semibold text-white mb-3">{v.title}</h3>
+                <h3 className="text-lg font-semibold text-black mb-3">{v.title}</h3>
                 <p className="text-sm text-dark-200 leading-relaxed">{v.description}</p>
               </div>
             ))}
@@ -204,7 +204,7 @@ export default function AboutPage() {
       {/* Timeline */}
       <section className="py-24 px-6">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-white mb-14 text-center">Our Journey</h2>
+          <h2 className="text-3xl font-bold text-black mb-14 text-center">Our Journey</h2>
           <div className="relative">
             <div className="absolute left-[19px] top-0 bottom-0 w-px bg-dark-600" />
             <div className="space-y-10">
@@ -215,7 +215,7 @@ export default function AboutPage() {
                   </div>
                   <div className="pb-4">
                     <div className="text-xs font-bold text-primary-400 uppercase tracking-wider mb-1">{m.year}</div>
-                    <h3 className="text-lg font-semibold text-white mb-2">{m.title}</h3>
+                    <h3 className="text-lg font-semibold text-black mb-2">{m.title}</h3>
                     <p className="text-sm text-dark-200 leading-relaxed">{m.body}</p>
                   </div>
                 </div>
@@ -229,7 +229,7 @@ export default function AboutPage() {
       <section id="team" className="py-24 px-6 bg-dark-800/40 border-t border-dark-600">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold text-white mb-4">Meet the Team</h2>
+            <h2 className="text-3xl font-bold text-black mb-4">Meet the Team</h2>
             <p className="text-dark-200 max-w-xl mx-auto">
               A small but mighty team of engineers, designers, and creators passionate about AI and the people who use it.
             </p>
@@ -237,11 +237,11 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {TEAM.map((member) => (
               <div key={member.name} className="bg-dark-800 rounded-2xl p-7 border border-dark-600 flex flex-col gap-4">
-                <div className={`w-14 h-14 rounded-2xl ${member.color} flex items-center justify-center text-white font-bold text-lg`}>
+                <div className={`w-14 h-14 rounded-2xl ${member.color} flex items-center justify-center text-black font-bold text-lg`}>
                   {member.initials}
                 </div>
                 <div>
-                  <div className="font-semibold text-white">{member.name}</div>
+                  <div className="font-semibold text-black">{member.name}</div>
                   <div className="text-sm text-primary-400">{member.role}</div>
                 </div>
                 <p className="text-sm text-dark-200 leading-relaxed">{member.bio}</p>
@@ -254,7 +254,7 @@ export default function AboutPage() {
       {/* Careers */}
       <section id="careers" className="py-24 px-6 border-t border-dark-600">
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-white mb-4">Join Our Team</h2>
+          <h2 className="text-3xl font-bold text-black mb-4">Join Our Team</h2>
           <p className="text-dark-200 mb-8 max-w-xl mx-auto leading-relaxed">
             We&apos;re a fully remote team building the future of AI-powered creativity. If you&apos;re passionate about AI,
             design, or helping creators — we&apos;d love to hear from you.
@@ -266,13 +266,13 @@ export default function AboutPage() {
               { title: 'Developer Advocate', type: 'Full-time · Remote' },
             ].map((job) => (
               <div key={job.title} className="bg-dark-800 border border-dark-600 rounded-xl p-5 text-left">
-                <div className="font-semibold text-white mb-1">{job.title}</div>
+                <div className="font-semibold text-black mb-1">{job.title}</div>
                 <div className="text-xs text-dark-300">{job.type}</div>
               </div>
             ))}
           </div>
           <Link href="/contact">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-semibold px-8 py-4 rounded-xl transition-all">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-semibold px-8 py-4 rounded-xl transition-all">
               Send Your Application <ArrowRight className="h-5 w-5" />
             </button>
           </Link>
@@ -283,10 +283,10 @@ export default function AboutPage() {
       <section className="py-20 px-6 bg-dark-800/40 border-t border-dark-600">
         <div className="max-w-2xl mx-auto text-center">
           <Sparkles className="h-10 w-10 text-primary-400 mx-auto mb-4" />
-          <h2 className="text-3xl font-bold text-white mb-4">Ready to create something amazing?</h2>
+          <h2 className="text-3xl font-bold text-black mb-4">Ready to create something amazing?</h2>
           <p className="text-dark-200 mb-8">Start free. No credit card. 100 tokens on us.</p>
           <Link href="/register">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40">
               Start Creating Free <ArrowRight className="h-5 w-5" />
             </button>
           </Link>

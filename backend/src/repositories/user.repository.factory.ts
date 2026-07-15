@@ -15,8 +15,11 @@ function toRecord(doc: IUserDocument): IUserRecord {
     tokenBalance: doc.tokenBalance,
     oauthProviders: doc.oauthProviders,
     refreshToken: doc.refreshToken,
-    resetPasswordToken: doc.resetPasswordToken,
-    resetPasswordExpires: doc.resetPasswordExpires,
+    resetPasswordOtp: doc.resetPasswordOtp,
+    resetPasswordOtpExpires: doc.resetPasswordOtpExpires,
+    isEmailVerified: doc.isEmailVerified,
+    emailVerificationOtp: doc.emailVerificationOtp,
+    emailVerificationOtpExpires: doc.emailVerificationOtpExpires,
     isActive: doc.isActive,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
@@ -53,11 +56,6 @@ class MongoUserRepositoryAdapter implements IUserRepository {
 
   async setRefreshToken(userId: string, token: string | null): Promise<void> {
     await mongoUserRepository.setRefreshToken(userId, token);
-  }
-
-  async findByResetToken(token: string): Promise<IUserRecord | null> {
-    const doc = await mongoUserRepository.findByResetToken(token);
-    return doc ? toRecord(doc) : null;
   }
 }
 

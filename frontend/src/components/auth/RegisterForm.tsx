@@ -27,7 +27,7 @@ export default function RegisterForm() {
         password: data.password,
         name: data.name,
       });
-      router.push('/login?registered=true');
+      router.push(`/verify-email?email=${encodeURIComponent(data.email)}`);
     } catch (err: any) {
       setError(err.response?.data?.error?.message || 'Registration failed');
     }

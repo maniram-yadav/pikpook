@@ -182,7 +182,7 @@ export default function PricingPage() {
             <Zap className="h-4 w-4" />
             Tokens never expire — buy once, use any time
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+          <h1 className="text-4xl md:text-5xl font-bold text-black mb-4">
             Simple, Honest Pricing
           </h1>
           <p className="text-dark-200 text-lg max-w-xl mx-auto leading-relaxed">
@@ -195,7 +195,7 @@ export default function PricingPage() {
       {/* Token Packages */}
       <section className="py-20 px-6">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-white text-center mb-12">Token Packages</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-black text-center mb-12">Token Packages</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             {TOKEN_PACKAGES.map((pkg) => (
@@ -209,7 +209,7 @@ export default function PricingPage() {
               >
                 {pkg.highlight && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="inline-flex items-center gap-1 bg-primary-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+                    <span className="inline-flex items-center gap-1 bg-primary-500 text-black text-xs font-bold px-3 py-1 rounded-full">
                       <Star className="h-3 w-3 fill-white" /> Most Popular
                     </span>
                   </div>
@@ -217,12 +217,12 @@ export default function PricingPage() {
 
                 <div className="mb-5">
                   <div className="text-sm font-semibold text-dark-200 mb-1">{pkg.name}</div>
-                  <div className="text-3xl font-bold text-white mb-1">{pkg.price}</div>
+                  <div className="text-3xl font-bold text-black mb-1">{pkg.price}</div>
                   <div className="text-xs text-dark-300">{pkg.priceNote}</div>
                 </div>
 
                 <div className="bg-dark-700/60 rounded-xl p-3 mb-5 text-center">
-                  <div className="text-2xl font-bold text-white">{pkg.total.toLocaleString()}</div>
+                  <div className="text-2xl font-bold text-black">{pkg.total.toLocaleString()}</div>
                   <div className="text-xs text-dark-300">
                     tokens{pkg.bonus > 0 && ` (+${pkg.bonus} bonus)`}
                   </div>
@@ -241,8 +241,8 @@ export default function PricingPage() {
                   <button
                     className={`w-full py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors ${
                       pkg.highlight
-                        ? 'bg-primary-600 hover:bg-primary-500 text-white'
-                        : 'bg-dark-700 hover:bg-dark-600 text-white border border-dark-500'
+                        ? 'bg-primary-600 hover:bg-primary-500 text-black'
+                        : 'bg-dark-700 hover:bg-dark-600 text-black border border-dark-500'
                     }`}
                   >
                     {pkg.cta}
@@ -270,7 +270,7 @@ export default function PricingPage() {
           ].map((item) => (
             <div key={item.label}>
               <div className="text-3xl font-bold text-primary-400 mb-1">{item.value}</div>
-              <div className="text-sm font-semibold text-white mb-0.5">{item.label}</div>
+              <div className="text-sm font-semibold text-black mb-0.5">{item.label}</div>
               <div className="text-xs text-dark-300">{item.unit}</div>
             </div>
           ))}
@@ -280,7 +280,7 @@ export default function PricingPage() {
       {/* Image Model Pricing */}
       <section className="py-20 px-6">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">Image Generation</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2">Image Generation</h2>
           <p className="text-dark-300 mb-8">Token cost per image generated.</p>
 
           <div className="overflow-x-auto rounded-xl border border-dark-600">
@@ -300,7 +300,7 @@ export default function PricingPage() {
                     key={m.model + m.tokens}
                     className={`border-b border-dark-700 hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}
                   >
-                    <td className="px-5 py-4 font-medium text-white">{m.model}</td>
+                    <td className="px-5 py-4 font-medium text-black">{m.model}</td>
                     <td className="px-5 py-4 text-dark-200">{m.provider}</td>
                     <td className="px-5 py-4">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${QUALITY_COLORS[m.quality]}`}>
@@ -325,7 +325,7 @@ export default function PricingPage() {
       {/* Video Model Pricing */}
       <section className="py-20 px-6 bg-dark-800/40 border-y border-dark-600">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">Video Generation</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2">Video Generation</h2>
           <p className="text-dark-300 mb-8">Token cost per video generated.</p>
 
           <div className="overflow-x-auto rounded-xl border border-dark-600">
@@ -345,7 +345,7 @@ export default function PricingPage() {
                     key={m.model + m.tokens + m.duration}
                     className={`border-b border-dark-700 hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}
                   >
-                    <td className="px-5 py-4 font-medium text-white">{m.model}</td>
+                    <td className="px-5 py-4 font-medium text-black">{m.model}</td>
                     <td className="px-5 py-4 text-dark-200">{m.provider}</td>
                     <td className="px-5 py-4">
                       <span className="text-xs font-medium bg-purple-900/40 text-purple-300 px-2 py-0.5 rounded-full">
@@ -370,7 +370,7 @@ export default function PricingPage() {
       {/* Audio Model Pricing */}
       <section className="py-20 px-6">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">Audio & Speech Generation</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2">Audio & Speech Generation</h2>
           <p className="text-dark-300 mb-8">Token cost per 1,000 characters of text input.</p>
 
           <div className="overflow-x-auto rounded-xl border border-dark-600">
@@ -389,7 +389,7 @@ export default function PricingPage() {
                     key={m.model}
                     className={`border-b border-dark-700 hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}
                   >
-                    <td className="px-5 py-4 font-medium text-white">{m.model}</td>
+                    <td className="px-5 py-4 font-medium text-black">{m.model}</td>
                     <td className="px-5 py-4 text-dark-200">{m.provider}</td>
                     <td className="px-5 py-4 text-right font-bold text-primary-400">{m.tokens}</td>
                     <td className="px-5 py-4 text-dark-300 text-xs">{m.note}</td>
@@ -411,7 +411,7 @@ export default function PricingPage() {
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12">
           {/* Style Transfer */}
           <div>
-            <h2 className="text-2xl font-bold text-white mb-2">Style Transfer</h2>
+            <h2 className="text-2xl font-bold text-black mb-2">Style Transfer</h2>
             <p className="text-dark-300 mb-6 text-sm">Upload an image and transform it into any artistic style.</p>
             <div className="rounded-xl border border-dark-600 overflow-hidden">
               <table className="w-full text-sm">
@@ -425,7 +425,7 @@ export default function PricingPage() {
                   {STYLE_TRANSFER.map((s, i) => (
                     <tr key={s.type} className={`border-b border-dark-700 last:border-0 ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}>
                       <td className="px-5 py-3">
-                        <div className="font-medium text-white">{s.type}</div>
+                        <div className="font-medium text-black">{s.type}</div>
                         <div className="text-xs text-dark-300">{s.note}</div>
                       </td>
                       <td className="px-5 py-3 text-right font-bold text-primary-400">{s.tokens}</td>
@@ -438,7 +438,7 @@ export default function PricingPage() {
 
           {/* Additional features */}
           <div>
-            <h2 className="text-2xl font-bold text-white mb-2">Additional Features</h2>
+            <h2 className="text-2xl font-bold text-black mb-2">Additional Features</h2>
             <p className="text-dark-300 mb-6 text-sm">Optional enhancements and utilities.</p>
             <div className="rounded-xl border border-dark-600 overflow-hidden">
               <table className="w-full text-sm">
@@ -452,7 +452,7 @@ export default function PricingPage() {
                   {ADDITIONAL.map((a, i) => (
                     <tr key={a.type} className={`border-b border-dark-700 last:border-0 ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}>
                       <td className="px-5 py-3">
-                        <div className="font-medium text-white">{a.type}</div>
+                        <div className="font-medium text-black">{a.type}</div>
                         <div className="text-xs text-dark-300">{a.note}</div>
                       </td>
                       <td className="px-5 py-3 text-right font-bold text-primary-400">{a.tokens}</td>
@@ -469,7 +469,7 @@ export default function PricingPage() {
       <section className="py-20 px-6 border-t border-dark-600">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">How We Compare to Market Rates</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-black mb-3">How We Compare to Market Rates</h2>
             <p className="text-dark-300 max-w-xl mx-auto">
               PikPook aggregates top AI providers so you get competitive pricing, one billing system, and zero API management overhead.
             </p>
@@ -496,7 +496,7 @@ export default function PricingPage() {
                   { service: 'Midjourney Pro', direct: '$60/month unlimited', pikpook: 'Pay only what you use', advantage: 'No wasted subscription cost' },
                 ].map((row, i) => (
                   <tr key={row.service} className={`hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}>
-                    <td className="px-5 py-4 font-medium text-white">{row.service}</td>
+                    <td className="px-5 py-4 font-medium text-black">{row.service}</td>
                     <td className="px-5 py-4 text-dark-300">{row.direct}</td>
                     <td className="px-5 py-4 text-primary-400 font-medium">{row.pikpook}</td>
                     <td className="px-5 py-4 text-green-400 text-xs font-medium">{row.advantage}</td>
@@ -514,7 +514,7 @@ export default function PricingPage() {
       {/* FAQ */}
       <section className="py-20 px-6 bg-dark-800/40 border-t border-dark-600">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-white text-center mb-10">Pricing FAQ</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-black text-center mb-10">Pricing FAQ</h2>
           <div className="space-y-4">
             {[
               { q: 'Do tokens expire?', a: 'No. Your tokens never expire and carry over indefinitely. Buy now, use whenever you want.' },
@@ -526,7 +526,7 @@ export default function PricingPage() {
             ].map((faq) => (
               <details key={faq.q} className="group bg-dark-800 border border-dark-600 rounded-xl overflow-hidden">
                 <summary className="flex items-center justify-between px-6 py-5 cursor-pointer list-none gap-4">
-                  <span className="text-sm font-semibold text-white">{faq.q}</span>
+                  <span className="text-sm font-semibold text-black">{faq.q}</span>
                   <span className="text-dark-300 text-lg group-open:rotate-45 transition-transform shrink-0">+</span>
                 </summary>
                 <div className="px-6 pb-5 text-sm text-dark-200 leading-relaxed border-t border-dark-600 pt-4">
@@ -542,10 +542,10 @@ export default function PricingPage() {
       <section className="py-20 px-6 border-t border-dark-600">
         <div className="max-w-2xl mx-auto text-center">
           <Sparkles className="h-10 w-10 text-primary-400 mx-auto mb-4" />
-          <h2 className="text-3xl font-bold text-white mb-4">Start with 100 free tokens</h2>
+          <h2 className="text-3xl font-bold text-black mb-4">Start with 100 free tokens</h2>
           <p className="text-dark-200 mb-8">No credit card. No commitment. Just create.</p>
           <Link href="/register">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40">
               Create Free Account <ArrowRight className="h-5 w-5" />
             </button>
           </Link>

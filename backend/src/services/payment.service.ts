@@ -1,10 +1,12 @@
 import { PaymentProviderFactory } from '../providers/payment/PaymentProviderFactory';
 import { tokenService } from './token.service';
+import { emailService } from './email.service';
 import { transactionRepository } from '../repositories/transaction.repository';
+import { userRepository } from '../repositories/user.repository.factory';
 import { config } from '../config';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
-import { PaymentIntent, RechargePackage } from '../types/payment.types';
+import { PaymentIntent, RechargePackage, WebhookEvent } from '../types/payment.types';
 
 const logger = createLogger('payment-service');
 
@@ -101,6 +103,7 @@ class PaymentService {
         paymentId: event.paymentId,
         userId: event.userId,
       });
+      await this.onPaymentFailure(event);
     }
   }
 
@@ -123,6 +126,25 @@ class PaymentService {
       tokens,
       paymentId,
     });
+
+    const user = await userRepository.findById(userId);
+    if (user) {
+      void emailService.sendPaymentSuccessEmail(
+        user.name,
+        user.email,
+        pkg?.name ?? 'Recharge',
+        amountUsd,
+        tokens,
+      );
+    }
+  }
+
+  private async onPaymentFailure(event: WebhookEvent): Promise<void> {
+    const user = await userRepository.findById(event.userId);
+    if (!user) return;
+
+    const pkg = this.rechargePackages.find((p) => p.priceUsd === event.amountUsd);
+    void emailService.sendPaymentFailureEmail(user.name, user.email, pkg?.name ?? 'Recharge');
   }
 }
 

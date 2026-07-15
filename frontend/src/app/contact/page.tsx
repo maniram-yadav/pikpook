@@ -85,7 +85,7 @@ export default function ContactPage() {
       {/* Header */}
       <section className="py-20 px-6 text-center border-b border-dark-600 bg-gradient-to-b from-dark-800/50 to-dark-900">
         <div className="max-w-2xl mx-auto">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Contact Us</h1>
+          <h1 className="text-4xl md:text-5xl font-bold text-black mb-4">Contact Us</h1>
           <p className="text-dark-200 text-lg">
             Have a question, issue, or idea? We&apos;re a small team that actually reads and responds to every message.
           </p>
@@ -96,7 +96,7 @@ export default function ContactPage() {
         <div className="max-w-6xl mx-auto grid md:grid-cols-5 gap-12">
           {/* Contact Info */}
           <div className="md:col-span-2 space-y-5">
-            <h2 className="text-xl font-bold text-white mb-6">Get in Touch</h2>
+            <h2 className="text-xl font-bold text-black mb-6">Get in Touch</h2>
 
             {CONTACT_INFO.map(({ icon: Icon, title, detail, note, href }) => (
               <div key={title} className="bg-dark-800 rounded-xl p-5 border border-dark-600 flex gap-4">
@@ -104,7 +104,7 @@ export default function ContactPage() {
                   <Icon className="h-5 w-5 text-primary-400" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-white mb-0.5">{title}</div>
+                  <div className="text-sm font-semibold text-black mb-0.5">{title}</div>
                   {href ? (
                     <a href={href} className="text-sm text-primary-400 hover:text-primary-300 transition-colors">
                       {detail}
@@ -119,7 +119,7 @@ export default function ContactPage() {
 
             {/* Quick FAQ */}
             <div className="mt-8">
-              <h3 className="text-sm font-semibold text-white mb-4">Common Questions</h3>
+              <h3 className="text-sm font-semibold text-black mb-4">Common Questions</h3>
               <div className="space-y-3">
                 {FAQS.map((faq) => (
                   <details key={faq.q} className="group bg-dark-800 border border-dark-600 rounded-lg overflow-hidden">
@@ -144,9 +144,9 @@ export default function ContactPage() {
                   <div className="inline-flex p-4 bg-green-500/15 rounded-2xl mb-4">
                     <CheckCircle className="h-10 w-10 text-green-400" />
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">Message Received!</h3>
+                  <h3 className="text-xl font-bold text-black mb-2">Message Received!</h3>
                   <p className="text-dark-200 mb-6">
-                    Thanks, {form.name}. We&apos;ll reply to <span className="text-white">{form.email}</span> within 24 hours.
+                    Thanks, {form.name}. We&apos;ll reply to <span className="text-black">{form.email}</span> within 24 hours.
                   </p>
                   <button
                     onClick={() => { setSubmitted(false); setForm({ name: '', email: '', reason: '', message: '' }); }}
@@ -157,7 +157,7 @@ export default function ContactPage() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  <h2 className="text-xl font-bold text-white mb-2">Send a Message</h2>
+                  <h2 className="text-xl font-bold text-black mb-2">Send a Message</h2>
 
                   {error && (
                     <div className="bg-red-900/30 border border-red-700 text-red-300 text-sm px-4 py-3 rounded-lg">
@@ -177,7 +177,7 @@ export default function ContactPage() {
                         value={form.name}
                         onChange={handleChange}
                         placeholder="Your name"
-                        className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-white placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-black placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                         required
                       />
                     </div>
@@ -192,7 +192,7 @@ export default function ContactPage() {
                         value={form.email}
                         onChange={handleChange}
                         placeholder="you@example.com"
-                        className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-white placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-black placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                         required
                       />
                     </div>
@@ -207,7 +207,7 @@ export default function ContactPage() {
                       name="reason"
                       value={form.reason}
                       onChange={handleChange}
-                      className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                      className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-black focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                     >
                       <option value="">Select a reason...</option>
                       {CONTACT_REASONS.map((r) => (
@@ -227,7 +227,7 @@ export default function ContactPage() {
                       value={form.message}
                       onChange={handleChange}
                       placeholder="Tell us how we can help you..."
-                      className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-white placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors resize-none"
+                      className="w-full bg-dark-700 border border-dark-500 rounded-lg px-4 py-3 text-sm text-black placeholder-dark-400 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors resize-none"
                       required
                     />
                   </div>
@@ -235,7 +235,7 @@ export default function ContactPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3.5 rounded-xl transition-all text-sm"
+                    className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 disabled:opacity-60 disabled:cursor-not-allowed text-black font-semibold py-3.5 rounded-xl transition-all text-sm"
                   >
                     {loading ? (
                       <>
@@ -266,10 +266,10 @@ export default function ContactPage() {
       <section className="py-16 px-6 bg-dark-800/40 border-t border-dark-600">
         <div className="max-w-2xl mx-auto text-center">
           <Sparkles className="h-8 w-8 text-primary-400 mx-auto mb-3" />
-          <h2 className="text-2xl font-bold text-white mb-3">New to PikPook?</h2>
+          <h2 className="text-2xl font-bold text-black mb-3">New to PikPook?</h2>
           <p className="text-dark-200 mb-6 text-sm">Sign up free and get 100 tokens to explore everything we offer — no card required.</p>
           <Link href="/register">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-semibold px-8 py-3 rounded-xl transition-all text-sm">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-semibold px-8 py-3 rounded-xl transition-all text-sm">
               Get Started Free
             </button>
           </Link>

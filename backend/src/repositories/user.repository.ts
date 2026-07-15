@@ -24,15 +24,6 @@ export class UserRepository extends BaseRepository<IUserDocument> {
       .findByIdAndUpdate(userId, { refreshToken: token })
       .exec();
   }
-
-  async findByResetToken(token: string): Promise<IUserDocument | null> {
-    return this.model
-      .findOne({
-        resetPasswordToken: token,
-        resetPasswordExpires: { $gt: new Date() },
-      })
-      .exec();
-  }
 }
 
 export const userRepository = new UserRepository();

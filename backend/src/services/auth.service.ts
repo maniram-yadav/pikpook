@@ -5,6 +5,7 @@ import { config } from '../config';
 import { userRepository } from '../repositories/user.repository.factory';
 import { createLogger } from '../config/logger';
 import { AppError } from '../middleware/errorHandler';
+import { emailService } from './email.service';
 import {
   RegisterInput,
   LoginInput,
@@ -17,18 +18,18 @@ import {
 const logger = createLogger('auth-service');
 
 const BCRYPT_ROUNDS = 12;
-const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
+const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
 class AuthService {
-  async register(
-    input: RegisterInput,
-  ): Promise<{ user: UserProfile; tokens: TokenPair }> {
+  async register(input: RegisterInput): Promise<{ user: UserProfile }> {
     const existing = await userRepository.findByEmail(input.email);
     if (existing) {
       throw new AppError('Email already registered', 409, 'EMAIL_EXISTS');
     }
 
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
 
     const user = await userRepository.create({
       email: input.email,
@@ -38,16 +39,23 @@ class AuthService {
       tokenBalance: 0,
       oauthProviders: [],
       refreshToken: null,
-      resetPasswordToken: null,
-      resetPasswordExpires: null,
+      resetPasswordOtp: null,
+      resetPasswordOtpExpires: null,
+      isEmailVerified: false,
+      emailVerificationOtp: otp,
+      emailVerificationOtpExpires: otpExpires,
       isActive: true,
     } as Partial<IUserRecord>);
 
-    const tokens = await this.generateTokens(user);
+    logger.info('User registered, awaiting email verification', { userId: user.id, email: user.email });
 
-    logger.info('User registered', { userId: user.id, email: user.email });
+    try {
+      await emailService.sendVerificationOtpEmail(user.name, user.email, otp);
+    } catch (error) {
+      logger.error('Failed to email verification OTP', { userId: user.id, error });
+    }
 
-    return { user: this.toProfile(user), tokens };
+    return { user: this.toProfile(user) };
   }
 
   async login(
@@ -67,11 +75,70 @@ class AuthService {
       throw new AppError('Account is deactivated', 403, 'ACCOUNT_DEACTIVATED');
     }
 
+    if (!user.isEmailVerified) {
+      throw new AppError('Email not verified', 403, 'EMAIL_NOT_VERIFIED');
+    }
+
     const tokens = await this.generateTokens(user);
 
     logger.info('User logged in', { userId: user.id, email: user.email });
 
     return { user: this.toProfile(user), tokens };
+  }
+
+  async verifyEmail(email: string, otp: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      throw new AppError('Invalid or expired OTP', 400, 'INVALID_VERIFICATION_OTP');
+    }
+
+    if (user.isEmailVerified) {
+      return;
+    }
+
+    const isValidOtp =
+      user.emailVerificationOtp === otp &&
+      user.emailVerificationOtpExpires !== null &&
+      user.emailVerificationOtpExpires.getTime() > Date.now();
+
+    if (!isValidOtp) {
+      throw new AppError('Invalid or expired OTP', 400, 'INVALID_VERIFICATION_OTP');
+    }
+
+    await userRepository.updateById(user.id, {
+      isEmailVerified: true,
+      emailVerificationOtp: null,
+      emailVerificationOtpExpires: null,
+    });
+
+    logger.info('Email verified', { userId: user.id });
+
+    void emailService.sendWelcomeEmail(user.name, user.email, user.tokenBalance);
+  }
+
+  async resendVerificationOtp(email: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    if (!user || user.isEmailVerified) {
+      // Don't reveal whether the email exists or is already verified
+      logger.debug('Verification OTP resend requested for unknown/verified email', { email });
+      return;
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
+
+    await userRepository.updateById(user.id, {
+      emailVerificationOtp: otp,
+      emailVerificationOtpExpires: otpExpires,
+    });
+
+    logger.info('Verification OTP resent', { userId: user.id });
+
+    try {
+      await emailService.sendVerificationOtpEmail(user.name, user.email, otp);
+    } catch (error) {
+      logger.error('Failed to email verification OTP', { userId: user.id, error });
+    }
   }
 
   async refreshTokens(refreshToken: string): Promise<TokenPair> {
@@ -107,41 +174,48 @@ class AuthService {
       return;
     }
 
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetExpires = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
 
     await userRepository.updateById(user.id, {
-      resetPasswordToken: resetToken,
-      resetPasswordExpires: resetExpires,
+      resetPasswordOtp: otp,
+      resetPasswordOtpExpires: otpExpires,
     });
 
-    // TODO: Send email with reset link
-    logger.info('Password reset token generated', {
-      userId: user.id,
-      resetToken,
-    });
+    logger.info('Password reset OTP generated', { userId: user.id });
+
+    try {
+      await emailService.sendPasswordResetOtpEmail(user.email, otp);
+    } catch (error) {
+      // Don't leak whether the send failed to the caller — avoids user enumeration.
+      logger.error('Failed to email password reset OTP', { userId: user.id, error });
+    }
   }
 
-  async resetPassword(token: string, newPassword: string): Promise<void> {
-    const user = await userRepository.findByResetToken(token);
-    if (!user) {
-      throw new AppError(
-        'Invalid or expired reset token',
-        400,
-        'INVALID_RESET_TOKEN',
-      );
+  async resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
+    const user = await userRepository.findByEmail(email);
+    const isValidOtp =
+      user &&
+      user.resetPasswordOtp === otp &&
+      user.resetPasswordOtpExpires !== null &&
+      user.resetPasswordOtpExpires.getTime() > Date.now();
+
+    if (!user || !isValidOtp) {
+      throw new AppError('Invalid or expired OTP', 400, 'INVALID_RESET_OTP');
     }
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
 
     await userRepository.updateById(user.id, {
       passwordHash,
-      resetPasswordToken: null,
-      resetPasswordExpires: null,
+      resetPasswordOtp: null,
+      resetPasswordOtpExpires: null,
       refreshToken: null,
     });
 
     logger.info('Password reset successfully', { userId: user.id });
+
+    void emailService.sendPasswordChangedEmail(user.name, user.email);
   }
 
   async getProfile(userId: string): Promise<UserProfile> {

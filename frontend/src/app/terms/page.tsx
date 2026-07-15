@@ -160,7 +160,7 @@ export default function TermsPage() {
             </div>
             <span className="text-sm text-dark-300">Last Updated: {LAST_UPDATED}</span>
           </div>
-          <h1 className="text-4xl font-bold text-white mb-4">Terms of Service</h1>
+          <h1 className="text-4xl font-bold text-black mb-4">Terms of Service</h1>
           <p className="text-dark-200 leading-relaxed">
             Please read these Terms carefully before using PikPook. They set out your rights, our obligations,
             what you can and cannot do with our platform, and how we handle disputes.
@@ -178,7 +178,7 @@ export default function TermsPage() {
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="block text-sm text-dark-200 hover:text-white py-1.5 px-2 rounded hover:bg-dark-700 transition-colors"
+                  className="block text-sm text-dark-200 hover:text-black py-1.5 px-2 rounded hover:bg-dark-700 transition-colors"
                 >
                   {s.title}
                 </a>
@@ -191,7 +191,7 @@ export default function TermsPage() {
         <article className="flex-1 max-w-3xl space-y-12">
           {SECTIONS.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-24">
-              <h2 className="text-xl font-bold text-white mb-4 pb-2 border-b border-dark-700">{section.title}</h2>
+              <h2 className="text-xl font-bold text-black mb-4 pb-2 border-b border-dark-700">{section.title}</h2>
               <div className="space-y-4">
                 {section.content.map((para, i) => {
                   const parts = para.split(/\*\*(.*?)\*\*/g);
