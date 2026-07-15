@@ -14,8 +14,8 @@ export interface IUserRecord {
   tokenBalance: number;
   oauthProviders: IOAuthProvider[];
   refreshToken: string | null;
-  resetPasswordToken: string | null;
-  resetPasswordExpires: Date | null;
+  resetPasswordOtp: string | null;
+  resetPasswordOtpExpires: Date | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;

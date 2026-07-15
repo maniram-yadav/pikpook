@@ -39,8 +39,8 @@ class AuthService {
       tokenBalance: 0,
       oauthProviders: [],
       refreshToken: null,
-      resetPasswordToken: null,
-      resetPasswordExpires: null,
+      resetPasswordOtp: null,
+      resetPasswordOtpExpires: null,
       isActive: true,
     } as Partial<IUserRecord>);
 
@@ -114,8 +114,8 @@ class AuthService {
     const otpExpires = new Date(Date.now() + OTP_EXPIRY_MS);
 
     await userRepository.updateById(user.id, {
-      resetPasswordToken: otp,
-      resetPasswordExpires: otpExpires,
+      resetPasswordOtp: otp,
+      resetPasswordOtpExpires: otpExpires,
     });
 
     logger.info('Password reset OTP generated', { userId: user.id });
@@ -132,9 +132,9 @@ class AuthService {
     const user = await userRepository.findByEmail(email);
     const isValidOtp =
       user &&
-      user.resetPasswordToken === otp &&
-      user.resetPasswordExpires !== null &&
-      user.resetPasswordExpires.getTime() > Date.now();
+      user.resetPasswordOtp === otp &&
+      user.resetPasswordOtpExpires !== null &&
+      user.resetPasswordOtpExpires.getTime() > Date.now();
 
     if (!user || !isValidOtp) {
       throw new AppError('Invalid or expired OTP', 400, 'INVALID_RESET_OTP');
@@ -144,8 +144,8 @@ class AuthService {
 
     await userRepository.updateById(user.id, {
       passwordHash,
-      resetPasswordToken: null,
-      resetPasswordExpires: null,
+      resetPasswordOtp: null,
+      resetPasswordOtpExpires: null,
       refreshToken: null,
     });
 

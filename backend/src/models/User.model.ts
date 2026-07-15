@@ -13,8 +13,8 @@ export interface IUser {
   tokenBalance: number;
   oauthProviders: IOAuthProvider[];
   refreshToken: string | null;
-  resetPasswordToken: string | null;
-  resetPasswordExpires: Date | null;
+  resetPasswordOtp: string | null;
+  resetPasswordOtpExpires: Date | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -48,8 +48,8 @@ const UserSchema = new Schema<IUserDocument>(
     tokenBalance: { type: Number, default: 0 },
     oauthProviders: { type: [OAuthProviderSchema], default: [] },
     refreshToken: { type: String, default: null },
-    resetPasswordToken: { type: String, default: null },
-    resetPasswordExpires: { type: Date, default: null },
+    resetPasswordOtp: { type: String, default: null },
+    resetPasswordOtpExpires: { type: Date, default: null },
     isActive: { type: Boolean, default: true },
   },
   {
