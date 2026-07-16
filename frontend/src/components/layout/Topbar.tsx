@@ -28,8 +28,8 @@ export default function Topbar() {
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-4">
-        <Badge variant="info">{formatTokens(balance)}</Badge>
+      <div className="flex items-center gap-4 ">
+        <Badge variant="success">{formatTokens(balance)}</Badge>
 
         {session?.user && (
           <div className="flex items-center gap-3">

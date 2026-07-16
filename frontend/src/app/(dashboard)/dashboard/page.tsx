@@ -26,7 +26,7 @@ export default function DashboardPage() {
     <PageWrapper title="Dashboard" description="Welcome back! Here's your overview.">
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <Card className="p-5">
+        <Card className="p-5 bg-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-dark-200">Token Balance</p>

@@ -15,7 +15,7 @@ export function Card({ children, className, onClick, hoverable = false }: CardPr
     <div
       onClick={onClick}
       className={cn(
-        'rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 bg-gray-800',
+        'rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700',
         hoverable &&
           'cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 dark:hover:border-gray-600',
         onClick && !hoverable && 'cursor-pointer',
