@@ -13,7 +13,7 @@ const variantClasses: Record<string, string> = {
   default:
     'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
   success:
-    'bg-green-900 text-white-700 dark:bg-green-900/30 dark:text-white-400',
+    'bg-green-100 text-black-700 dark:bg-green-900/30 dark:text-black-400',
   warning:
     'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
   danger:

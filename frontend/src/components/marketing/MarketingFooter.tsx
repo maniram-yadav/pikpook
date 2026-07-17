@@ -31,15 +31,15 @@ const socials = [
 
 export default function MarketingFooter() {
   return (
-    <footer className="bg-dark-800 border-t border-dark-600">
+    <footer className="bg-slate-100 border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-6 py-16">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-10">
           <div className="col-span-2">
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <Sparkles className="h-7 w-7 text-primary-500" />
-              <span className="text-xl font-bold text-black tracking-tight">PikPook</span>
+            <Link href="/" className="flex items-center gap-2 mb-4 group w-fit">
+              <Sparkles className="h-7 w-7 text-primary-600 group-hover:text-primary-500 transition-colors" />
+              <span className="text-xl font-bold text-slate-900 tracking-tight">PikPook</span>
             </Link>
-            <p className="text-sm text-dark-200 mb-6 max-w-xs leading-relaxed">
+            <p className="text-sm text-slate-600 mb-6 max-w-xs leading-relaxed">
               The all-in-one AI content studio. Generate images, videos, and audio using the world&apos;s most powerful AI models — no expertise required.
             </p>
             <div className="flex gap-4">
@@ -48,7 +48,7 @@ export default function MarketingFooter() {
                   key={label}
                   href={href}
                   aria-label={label}
-                  className="text-dark-300 hover:text-primary-400 transition-colors"
+                  className="text-slate-400 hover:text-primary-600 transition-all duration-300 hover:-translate-y-0.5 inline-block"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -60,13 +60,13 @@ export default function MarketingFooter() {
 
           {Object.entries(footerLinks).map(([section, links]) => (
             <div key={section}>
-              <h3 className="text-sm font-semibold text-black mb-4 uppercase tracking-wider">{section}</h3>
+              <h3 className="text-sm font-semibold text-slate-900 mb-4 uppercase tracking-wider">{section}</h3>
               <ul className="space-y-3">
                 {links.map(({ label, href }) => (
                   <li key={label}>
                     <Link
                       href={href}
-                      className="text-sm text-dark-200 hover:text-blue transition-colors"
+                      className="text-sm text-slate-600 hover:text-primary-600 transition-colors"
                     >
                       {label}
                     </Link>
@@ -77,12 +77,12 @@ export default function MarketingFooter() {
           ))}
         </div>
 
-        <div className="mt-12 pt-8 border-t border-dark-600 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span className="text-sm text-dark-300">&copy; {new Date().getFullYear()} PikPook. All rights reserved.</span>
-          <div className="flex gap-6 text-sm text-dark-300">
-            <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
-            <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
-            <Link href="/refunds" className="hover:text-white transition-colors">Refunds</Link>
+        <div className="mt-12 pt-8 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
+          <span className="text-sm text-slate-500">&copy; {new Date().getFullYear()} PikPook. All rights reserved.</span>
+          <div className="flex gap-6 text-sm text-slate-500">
+            <Link href="/privacy" className="hover:text-slate-900 transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-slate-900 transition-colors">Terms</Link>
+            <Link href="/refunds" className="hover:text-slate-900 transition-colors">Refunds</Link>
           </div>
         </div>
       </div>

@@ -66,8 +66,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${inter.className} bg-dark-900 text-dark-50 antialiased`}>
+    <html lang="en">
+      <body className={`${inter.className} bg-slate-50 text-slate-900 antialiased`}>
         <AuthProvider>
           <QueryProvider>
             <ToastProvider>

@@ -149,19 +149,19 @@ const SECTIONS = [
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-dark-900 text-dark-50">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <MarketingNav />
 
-      <section className="py-16 px-6 border-b border-dark-600 bg-dark-800/40">
+      <section className="py-16 px-6 border-b border-slate-200 bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-primary-600/15 rounded-lg">
-              <FileText className="h-6 w-6 text-primary-400" />
+            <div className="p-2 bg-primary-50 rounded-lg">
+              <FileText className="h-6 w-6 text-primary-600" />
             </div>
-            <span className="text-sm text-dark-300">Last Updated: {LAST_UPDATED}</span>
+            <span className="text-sm text-slate-500">Last Updated: {LAST_UPDATED}</span>
           </div>
-          <h1 className="text-4xl font-bold text-black mb-4">Terms of Service</h1>
-          <p className="text-dark-200 leading-relaxed">
+          <h1 className="text-4xl font-bold text-slate-900 mb-4">Terms of Service</h1>
+          <p className="text-slate-600 leading-relaxed">
             Please read these Terms carefully before using PikPook. They set out your rights, our obligations,
             what you can and cannot do with our platform, and how we handle disputes.
           </p>
@@ -171,14 +171,14 @@ export default function TermsPage() {
       <div className="max-w-7xl mx-auto px-6 py-16 flex gap-12 w-full">
         {/* Sidebar TOC */}
         <aside className="hidden lg:block w-64 shrink-0">
-          <div className="sticky top-24 bg-dark-800 border border-dark-600 rounded-xl p-5">
-            <div className="text-xs font-semibold text-dark-300 uppercase tracking-wider mb-4">Contents</div>
+          <div className="sticky top-24 bg-white border border-slate-200 rounded-xl p-5">
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Contents</div>
             <nav className="space-y-1">
               {SECTIONS.map((s) => (
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="block text-sm text-dark-200 hover:text-black py-1.5 px-2 rounded hover:bg-dark-700 transition-colors"
+                  className="block text-sm text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded hover:bg-slate-50 transition-colors"
                 >
                   {s.title}
                 </a>
@@ -191,15 +191,15 @@ export default function TermsPage() {
         <article className="flex-1 max-w-3xl space-y-12">
           {SECTIONS.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-24">
-              <h2 className="text-xl font-bold text-black mb-4 pb-2 border-b border-dark-700">{section.title}</h2>
+              <h2 className="text-xl font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200">{section.title}</h2>
               <div className="space-y-4">
                 {section.content.map((para, i) => {
                   const parts = para.split(/\*\*(.*?)\*\*/g);
                   return (
-                    <p key={i} className="text-sm text-dark-200 leading-relaxed">
+                    <p key={i} className="text-sm text-slate-600 leading-relaxed">
                       {parts.map((part, j) =>
                         j % 2 === 1 ? (
-                          <strong key={j} className="text-dark-50 font-semibold">{part}</strong>
+                          <strong key={j} className="text-slate-900 font-semibold">{part}</strong>
                         ) : (
                           part
                         )
@@ -211,20 +211,20 @@ export default function TermsPage() {
             </section>
           ))}
 
-          <div className="bg-dark-800 border border-dark-600 rounded-xl p-6 mt-8">
-            <p className="text-sm text-dark-200">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 mt-8">
+            <p className="text-sm text-slate-600">
               Questions about our Terms?{' '}
-              <Link href="/contact" className="text-primary-400 hover:text-primary-300 transition-colors">
+              <Link href="/contact" className="text-primary-600 hover:text-primary-700 transition-colors">
                 Contact us
               </Link>{' '}
               or email{' '}
-              <a href="mailto:legal@pikpook.com" className="text-primary-400 hover:text-primary-300 transition-colors">
+              <a href="mailto:legal@pikpook.com" className="text-primary-600 hover:text-primary-700 transition-colors">
                 legal@pikpook.com
               </a>
               . Also see our{' '}
-              <Link href="/privacy" className="text-primary-400 hover:text-primary-300">Privacy Policy</Link>{' '}
+              <Link href="/privacy" className="text-primary-600 hover:text-primary-700">Privacy Policy</Link>{' '}
               and{' '}
-              <Link href="/refunds" className="text-primary-400 hover:text-primary-300">Refund Policy</Link>.
+              <Link href="/refunds" className="text-primary-600 hover:text-primary-700">Refund Policy</Link>.
             </p>
           </div>
         </article>

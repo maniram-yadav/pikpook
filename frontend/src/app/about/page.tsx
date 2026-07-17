@@ -110,21 +110,21 @@ const TEAM = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-dark-900 text-dark-50">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <MarketingNav />
 
       {/* Hero */}
-      <section className="py-24 px-6 text-center border-b border-dark-600 bg-gradient-to-b from-dark-800/50 to-dark-900">
+      <section className="py-24 px-6 text-center border-b border-slate-200 bg-gradient-to-b from-white to-slate-50">
         <div className="max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-primary-900/50 border border-primary-700/50 text-primary-300 text-sm font-medium px-4 py-1.5 rounded-full mb-8">
+          <div className="inline-flex items-center gap-2 bg-primary-50 border border-primary-200 text-primary-700 text-sm font-medium px-4 py-1.5 rounded-full mb-8">
             <Heart className="h-4 w-4" />
             Built by creators, for creators
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-black mb-6 leading-tight">
+          <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-6 leading-tight">
             We&apos;re on a mission to make professional AI content creation
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-purple-400"> accessible to everyone.</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-purple-600"> accessible to everyone.</span>
           </h1>
-          <p className="text-lg text-dark-200 leading-relaxed max-w-2xl mx-auto">
+          <p className="text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
             PikPook was built out of frustration. We were tired of paying for five separate AI tools, juggling API keys, and
             still getting mediocre results. So we built the platform we wished existed.
           </p>
@@ -132,7 +132,7 @@ export default function AboutPage() {
       </section>
 
       {/* Stats */}
-      <section className="py-14 px-6 border-b border-dark-600 bg-dark-800/30">
+      <section className="py-14 px-6 border-b border-slate-200 bg-white">
         <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           {[
             { value: '2M+', label: 'Creations Generated' },
@@ -141,8 +141,8 @@ export default function AboutPage() {
             { value: '15+', label: 'AI Models Integrated' },
           ].map(({ value, label }) => (
             <div key={label}>
-              <div className="text-3xl font-bold text-black mb-1">{value}</div>
-              <div className="text-sm text-dark-300">{label}</div>
+              <div className="text-3xl font-bold text-slate-900 mb-1">{value}</div>
+              <div className="text-sm text-slate-500">{label}</div>
             </div>
           ))}
         </div>
@@ -151,8 +151,8 @@ export default function AboutPage() {
       {/* Our Story */}
       <section className="py-24 px-6">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-black mb-8">Our Story</h2>
-          <div className="space-y-5 text-dark-200 leading-relaxed">
+          <h2 className="text-3xl font-bold text-slate-900 mb-8">Our Story</h2>
+          <div className="space-y-5 text-slate-600 leading-relaxed">
             <p>
               PikPook began as a weekend hack in late 2023. Our founders — a product designer and an AI engineer — were
               both frustrated by the same problem: the AI content creation landscape was fragmented, expensive, and
@@ -181,20 +181,20 @@ export default function AboutPage() {
       </section>
 
       {/* Values */}
-      <section className="py-24 px-6 bg-dark-800/40 border-y border-dark-600">
+      <section className="py-24 px-6 bg-white border-y border-slate-200">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold text-black mb-4">What We Stand For</h2>
-            <p className="text-dark-200 max-w-xl mx-auto">Six principles that shape every decision we make — from pricing to product features.</p>
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">What We Stand For</h2>
+            <p className="text-slate-600 max-w-xl mx-auto">Six principles that shape every decision we make — from pricing to product features.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {VALUES.map((v) => (
-              <div key={v.title} className="bg-dark-800 rounded-2xl p-7 border border-dark-600">
-                <div className="inline-flex p-3 rounded-xl bg-primary-600/15 mb-4">
-                  <v.icon className="h-6 w-6 text-primary-400" />
+              <div key={v.title} className="bg-slate-50 rounded-2xl p-7 border border-slate-200">
+                <div className="inline-flex p-3 rounded-xl bg-primary-50 mb-4">
+                  <v.icon className="h-6 w-6 text-primary-600" />
                 </div>
-                <h3 className="text-lg font-semibold text-black mb-3">{v.title}</h3>
-                <p className="text-sm text-dark-200 leading-relaxed">{v.description}</p>
+                <h3 className="text-lg font-semibold text-slate-900 mb-3">{v.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{v.description}</p>
               </div>
             ))}
           </div>
@@ -204,19 +204,19 @@ export default function AboutPage() {
       {/* Timeline */}
       <section className="py-24 px-6">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-black mb-14 text-center">Our Journey</h2>
+          <h2 className="text-3xl font-bold text-slate-900 mb-14 text-center">Our Journey</h2>
           <div className="relative">
-            <div className="absolute left-[19px] top-0 bottom-0 w-px bg-dark-600" />
+            <div className="absolute left-[19px] top-0 bottom-0 w-px bg-slate-200" />
             <div className="space-y-10">
               {MILESTONES.map((m, i) => (
                 <div key={m.year} className="flex gap-6">
-                  <div className="shrink-0 w-10 h-10 rounded-full bg-primary-600/20 border-2 border-primary-600 flex items-center justify-center z-10">
+                  <div className="shrink-0 w-10 h-10 rounded-full bg-primary-50 border-2 border-primary-600 flex items-center justify-center z-10">
                     <div className="w-3 h-3 rounded-full bg-primary-500" />
                   </div>
                   <div className="pb-4">
-                    <div className="text-xs font-bold text-primary-400 uppercase tracking-wider mb-1">{m.year}</div>
-                    <h3 className="text-lg font-semibold text-black mb-2">{m.title}</h3>
-                    <p className="text-sm text-dark-200 leading-relaxed">{m.body}</p>
+                    <div className="text-xs font-bold text-primary-600 uppercase tracking-wider mb-1">{m.year}</div>
+                    <h3 className="text-lg font-semibold text-slate-900 mb-2">{m.title}</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{m.body}</p>
                   </div>
                 </div>
               ))}
@@ -226,25 +226,25 @@ export default function AboutPage() {
       </section>
 
       {/* Team */}
-      <section id="team" className="py-24 px-6 bg-dark-800/40 border-t border-dark-600">
+      <section id="team" className="py-24 px-6 bg-white border-t border-slate-200">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <h2 className="text-3xl font-bold text-black mb-4">Meet the Team</h2>
-            <p className="text-dark-200 max-w-xl mx-auto">
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">Meet the Team</h2>
+            <p className="text-slate-600 max-w-xl mx-auto">
               A small but mighty team of engineers, designers, and creators passionate about AI and the people who use it.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {TEAM.map((member) => (
-              <div key={member.name} className="bg-dark-800 rounded-2xl p-7 border border-dark-600 flex flex-col gap-4">
-                <div className={`w-14 h-14 rounded-2xl ${member.color} flex items-center justify-center text-black font-bold text-lg`}>
+              <div key={member.name} className="bg-slate-50 rounded-2xl p-7 border border-slate-200 flex flex-col gap-4">
+                <div className={`w-14 h-14 rounded-2xl ${member.color} flex items-center justify-center text-white font-bold text-lg`}>
                   {member.initials}
                 </div>
                 <div>
-                  <div className="font-semibold text-black">{member.name}</div>
-                  <div className="text-sm text-primary-400">{member.role}</div>
+                  <div className="font-semibold text-slate-900">{member.name}</div>
+                  <div className="text-sm text-primary-600">{member.role}</div>
                 </div>
-                <p className="text-sm text-dark-200 leading-relaxed">{member.bio}</p>
+                <p className="text-sm text-slate-600 leading-relaxed">{member.bio}</p>
               </div>
             ))}
           </div>
@@ -252,10 +252,10 @@ export default function AboutPage() {
       </section>
 
       {/* Careers */}
-      <section id="careers" className="py-24 px-6 border-t border-dark-600">
+      <section id="careers" className="py-24 px-6 border-t border-slate-200">
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-black mb-4">Join Our Team</h2>
-          <p className="text-dark-200 mb-8 max-w-xl mx-auto leading-relaxed">
+          <h2 className="text-3xl font-bold text-slate-900 mb-4">Join Our Team</h2>
+          <p className="text-slate-600 mb-8 max-w-xl mx-auto leading-relaxed">
             We&apos;re a fully remote team building the future of AI-powered creativity. If you&apos;re passionate about AI,
             design, or helping creators — we&apos;d love to hear from you.
           </p>
@@ -265,14 +265,14 @@ export default function AboutPage() {
               { title: 'Product Designer', type: 'Full-time · Remote' },
               { title: 'Developer Advocate', type: 'Full-time · Remote' },
             ].map((job) => (
-              <div key={job.title} className="bg-dark-800 border border-dark-600 rounded-xl p-5 text-left">
-                <div className="font-semibold text-black mb-1">{job.title}</div>
-                <div className="text-xs text-dark-300">{job.type}</div>
+              <div key={job.title} className="bg-white border border-slate-200 rounded-xl p-5 text-left">
+                <div className="font-semibold text-slate-900 mb-1">{job.title}</div>
+                <div className="text-xs text-slate-500">{job.type}</div>
               </div>
             ))}
           </div>
           <Link href="/contact">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-semibold px-8 py-4 rounded-xl transition-all">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-semibold px-8 py-4 rounded-xl transition-all">
               Send Your Application <ArrowRight className="h-5 w-5" />
             </button>
           </Link>
@@ -280,13 +280,13 @@ export default function AboutPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-20 px-6 bg-dark-800/40 border-t border-dark-600">
+      <section className="py-20 px-6 bg-gradient-to-b from-slate-50 to-primary-50/50 border-t border-slate-200">
         <div className="max-w-2xl mx-auto text-center">
-          <Sparkles className="h-10 w-10 text-primary-400 mx-auto mb-4" />
-          <h2 className="text-3xl font-bold text-black mb-4">Ready to create something amazing?</h2>
-          <p className="text-dark-200 mb-8">Start free. No credit card. 100 tokens on us.</p>
+          <Sparkles className="h-10 w-10 text-primary-600 mx-auto mb-4" />
+          <h2 className="text-3xl font-bold text-slate-900 mb-4">Ready to create something amazing?</h2>
+          <p className="text-slate-600 mb-8">Start free. No credit card. 100 tokens on us.</p>
           <Link href="/register">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-600/20">
               Start Creating Free <ArrowRight className="h-5 w-5" />
             </button>
           </Link>

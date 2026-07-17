@@ -6,7 +6,7 @@ import LoginForm from '@/components/auth/LoginForm';
 
 export default function LoginPage() {
   return (
-    <>
+    <div className='p-1'>
       <div className="text-center mb-6">
         <div><a href='/' className='float-left text-blue'>Home</a></div>
         <Sparkles className="h-8 w-8 text-primary-500 mx-auto mb-2" />
@@ -20,6 +20,6 @@ export default function LoginPage() {
           Sign up
         </Link>
       </p>
-    </>
+    </div>
   );
 }
