@@ -36,4 +36,20 @@ router.post(
 /** Razorpay-specific webhook – verifies x-razorpay-signature header */
 router.post('/webhook/razorpay', ctrl.handleRazorpayWebhook);
 
+/**
+ * Cashfree-specific webhook – verifies x-webhook-signature/x-webhook-timestamp
+ * headers over the raw body (required for HMAC verification).
+ */
+router.post(
+  '/webhook/cashfree',
+  express.raw({ type: 'application/json' }),
+  ctrl.handleCashfreeWebhook,
+);
+
+/**
+ * Cashfree return_url – browser redirect after hosted checkout. Public
+ * (no auth), re-verifies order status server-side before redirecting.
+ */
+router.get('/callback/cashfree', ctrl.cashfreeCallback);
+
 export default router;
