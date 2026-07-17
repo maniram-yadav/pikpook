@@ -43,11 +43,15 @@ const envSchema = z.object({
   LLM_PROVIDER: z.enum(['openai', 'anthropic']).default('openai'),
   ANTHROPIC_API_KEY: z.string().optional(),
 
-  PAYMENT_PROVIDER: z.enum(['stripe', 'razorpay']).default('stripe'),
+  PAYMENT_PROVIDER: z.enum(['stripe', 'razorpay', 'cashfree']).default('stripe'),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
+  CASHFREE_APP_ID: z.string().optional(),
+  CASHFREE_SECRET_KEY: z.string().optional(),
+  CASHFREE_WEBHOOK_SECRET: z.string().optional(),
+  CASHFREE_SANDBOX_MODE: z.enum(['true', 'false']).default('true'),
 
   AWS_REGION: z.string().min(1, 'AWS_REGION is required'),
   AWS_ACCESS_KEY_ID: z.string().min(1, 'AWS_ACCESS_KEY_ID is required'),
@@ -58,6 +62,7 @@ const envSchema = z.object({
   MIN_RECHARGE_USD: z.string().default('5'),
 
   FRONTEND_URL: z.string().default('http://localhost:3000'),
+  BACKEND_URL: z.string().default('http://localhost:4000'),
 
   // Transactional email
   // 'smtp'   -> EMAIL_USER + EMAIL_PASSWORD (e.g. a Gmail App Password)
@@ -143,6 +148,13 @@ export const config = {
   razorpayKeyId: env.RAZORPAY_KEY_ID,
   razorpayKeySecret: env.RAZORPAY_KEY_SECRET,
 
+  cashfree: {
+    appId: env.CASHFREE_APP_ID,
+    secretKey: env.CASHFREE_SECRET_KEY,
+    webhookSecret: env.CASHFREE_WEBHOOK_SECRET,
+    sandboxMode: env.CASHFREE_SANDBOX_MODE === 'true',
+  },
+
   awsRegion: env.AWS_REGION,
   awsAccessKeyId: env.AWS_ACCESS_KEY_ID,
   awsSecretAccessKey: env.AWS_SECRET_ACCESS_KEY,
@@ -152,6 +164,7 @@ export const config = {
   minRechargeUsd: parseFloat(env.MIN_RECHARGE_USD),
 
   frontendUrl: env.FRONTEND_URL,
+  backendUrl: env.BACKEND_URL,
 
   email: {
     strategy: env.EMAIL_STRATEGY,

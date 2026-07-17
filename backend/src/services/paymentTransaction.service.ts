@@ -40,6 +40,7 @@ class PaymentTransactionService {
     userId: string,
     packageId: string,
     ipAddress?: string,
+    userEmail?: string,
   ): Promise<InitiateTransactionResult & { providerData: unknown }> {
     const pkg = RECHARGE_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
@@ -66,6 +67,7 @@ class PaymentTransactionService {
     const provider = PaymentProviderFactory.getProvider(config.paymentProvider);
     let providerData: unknown;
     try {
+      logger.error("creating payment intent for provider ")
       providerData = await provider.createPaymentIntent({
         amountUsd: pkg.priceUsd,
         userId,
@@ -75,6 +77,7 @@ class PaymentTransactionService {
           packageId:     pkg.id,
           tokens:        String(pkg.tokens),
           userId,
+          ...(userEmail ? { userEmail } : {}),
         },
       });
     } catch (err) {
@@ -148,12 +151,14 @@ class PaymentTransactionService {
     signature?: string,
   ): Promise<{ processed: boolean; transactionId?: string }> {
     // ── Optional signature verification ──────────────────────────────────────
+   logger.info('verifying webhook signature for transactionId ');
     if (config.postgres.webhookSecret && signature) {
       const expected = crypto
         .createHmac('sha256', config.postgres.webhookSecret)
         .update(typeof rawBody === 'string' ? rawBody : rawBody)
         .digest('hex');
       if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+        logger.error('Invalid webhook signature', 401, 'INVALID_SIGNATURE');
         throw new AppError('Invalid webhook signature', 401, 'INVALID_SIGNATURE');
       }
     }
@@ -246,6 +251,75 @@ class PaymentTransactionService {
       },
       JSON.stringify(payload),
     );
+  }
+
+  /**
+   * Async server-to-server webhook. Cashfree signs `${timestamp}.${rawBody}`,
+   * so the raw headers are passed through to the provider for verification.
+   */
+  async handleCashfreeWebhook(
+    payload: unknown,
+    signature: string,
+    timestamp: string,
+    rawBody: string,
+  ): Promise<void> {
+    const provider = PaymentProviderFactory.getProvider('cashfree');
+    const event = await provider.verifyWebhook(payload, signature, timestamp);
+
+    // Cashfree's order_id is our own transaction id (see
+    // CashfreeProvider.createPaymentIntent), stored in payment_intent_id at
+    // initiation time — that's the reliable lookup key here, not the
+    // gateway's own cf_payment_id, which we only retain for audit purposes.
+    const orderId = event.metadata.orderId as string;
+
+    await this.handleWebhook(
+      {
+        paymentIntentId: orderId,
+        status:          event.type === 'payment.success' ? 'completed' : 'failed',
+        provider:        'cashfree',
+        metadata:        { ...event.metadata, cfPaymentId: event.paymentId },
+      },
+      rawBody,
+    );
+  }
+
+  /**
+   * Browser return_url target after Cashfree's hosted checkout. The redirect
+   * query params are never trusted directly — the order status is re-fetched
+   * live from Cashfree's API before the transaction is updated.
+   */
+  async verifyCashfreeCallback(
+    transactionId: string,
+    orderId: string,
+  ): Promise<{ status: 'completed' | 'failed'; transactionId?: string }> {
+    const provider = PaymentProviderFactory.getProvider('cashfree');
+    if (!provider.verifyOrderStatus) {
+      throw new AppError('Cashfree provider does not support order status verification', 500, 'PROVIDER_UNSUPPORTED');
+    }
+    logger.info('verifying cashfree order for TransactionID,OrderID ',transactionId,orderId);
+    const event = await provider.verifyOrderStatus(orderId);
+    if (!event) {
+      return { status: 'failed', transactionId };
+    }
+    logger.info("Ordre Event for Order Id ",orderId,event)
+    // `orderId` was set to the transaction's own id at creation time
+    // (see CashfreeProvider.createPaymentIntent), so it lives in the
+    // payment_intent_id column — that's the lookup key, not `event.paymentId`
+    // (Cashfree's own order/payment id), which is only kept for audit purposes.
+    const result = await this.handleWebhook(
+      {
+        paymentIntentId: orderId,
+        status:          event.type === 'payment.success' ? 'completed' : 'failed',
+        provider:        'cashfree',
+        metadata:        { ...event.metadata, cfPaymentId: event.paymentId },
+      },
+      JSON.stringify(event),
+    );
+    logger.info('Handle webhook Signature verification status ',result)
+    return {
+      status:         event.type === 'payment.success' ? 'completed' : 'failed',
+      transactionId:  result.transactionId,
+    };
   }
 
   private tokensFromUsd(amountUsd: number): number {

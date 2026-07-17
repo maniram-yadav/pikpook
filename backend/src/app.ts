@@ -19,6 +19,7 @@ import { AnthropicProvider } from './providers/llm/anthropic.provider';
 import { PaymentProviderFactory } from './providers/payment/PaymentProviderFactory';
 import { StripeProvider } from './providers/payment/stripe.provider';
 import { RazorpayProvider } from './providers/payment/razorpay.provider';
+import { CashfreeProvider } from './providers/payment/cashfree.provider';
 
 const logger = createLogger('app');
 
@@ -37,6 +38,7 @@ app.use(express.json({ limit: '10mb' }));
 
 // Request logging
 app.use(requestLogger);
+
 
 // Rate limiting
 app.use(generalLimiter);
@@ -89,6 +91,18 @@ if (config.razorpayKeyId && config.razorpayKeySecret) {
     new RazorpayProvider(config.razorpayKeyId, config.razorpayKeySecret, ''),
   );
   logger.info('Registered Razorpay payment provider');
+}
+if (config.cashfree.appId && config.cashfree.secretKey) {
+  PaymentProviderFactory.register(
+    'cashfree',
+    new CashfreeProvider(
+      config.cashfree.appId,
+      config.cashfree.secretKey,
+      config.cashfree.webhookSecret,
+      config.cashfree.sandboxMode,
+    ),
+  );
+  logger.info('Registered Cashfree payment provider');
 }
 
 export default app;

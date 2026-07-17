@@ -9,6 +9,8 @@ export interface PaymentIntent {
   clientSecret?: string;
   orderId?: string;
   keyId?: string;
+  /** Cashfree Drop-in/Checkout SDK session token (payment_session_id) */
+  sessionId?: string;
   amount: number;
   currency: string;
   provider: string;
