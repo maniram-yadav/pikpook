@@ -130,7 +130,7 @@ export default function StyleTransferPage() {
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
                 placeholder="Add extra guidance for the style transfer…"
-                className="w-full rounded-lg bg-dark-800 border border-dark-500 px-3 py-2 text-sm text-dark-50 placeholder-dark-400 focus:border-primary-500 focus:outline-none resize-none"
+                className="w-full rounded-lg  border border-dark-500 px-3 py-2 text-sm text-dark-900 placeholder-dark-400 focus:border-primary-500 focus:outline-none resize-none"
               />
             </div>
 
@@ -143,7 +143,7 @@ export default function StyleTransferPage() {
                 value={negativePrompt}
                 onChange={(e) => setNegativePrompt(e.target.value)}
                 placeholder="Describe what you don't want in the result…"
-                className="w-full rounded-lg bg-dark-800 border border-dark-500 px-3 py-2 text-sm text-dark-50 placeholder-dark-400 focus:border-primary-500 focus:outline-none resize-none"
+                className="w-full rounded-lg bg-white border border-dark-500 px-3 py-2 text-sm text-dark-900 placeholder-dark-400 focus:border-primary-500 focus:outline-none resize-none"
               />
             </div>
 

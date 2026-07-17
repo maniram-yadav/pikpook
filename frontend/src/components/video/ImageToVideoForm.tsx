@@ -173,7 +173,7 @@ export default function ImageToVideoForm({ sourceImageUrl: propImageUrl, initial
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              className="flex flex-col items-center justify-center w-full max-w-sm aspect-video rounded-lg border-2 border-dashed border-dark-500 hover:border-primary-500 bg-dark-700 hover:bg-dark-700/80 transition-colors text-dark-300 hover:text-primary-400"
+              className="flex flex-col items-center justify-center w-full max-w-sm aspect-video rounded-lg border-2 border-dashed border-dark-500 hover:border-primary-500 bg-dark-100 hover:bg-dark-100/80 transition-colors text-dark-900 hover:text-black-400"
             >
               <Upload className="h-8 w-8 mb-2" />
               <span className="text-sm font-medium">Click to upload image</span>
@@ -205,7 +205,7 @@ export default function ImageToVideoForm({ sourceImageUrl: propImageUrl, initial
             rows={4}
             placeholder="Describe the motion or action for this image…"
             required
-            className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-dark-50 focus:border-primary-500 focus:outline-none resize-none"
+            className="w-full rounded-lg  border border-dark-500 px-3 py-2 text-sm text-dark-900 focus:border-primary-500 focus:outline-none resize-none"
           />
         </div>
 
@@ -246,7 +246,7 @@ export default function ImageToVideoForm({ sourceImageUrl: propImageUrl, initial
             placeholder="Leave blank for auto-assign"
             pattern="[a-zA-Z0-9_-]*"
             maxLength={64}
-            className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-dark-50 focus:border-primary-500 focus:outline-none"
+            className="w-full rounded-lg border border-dark-500 px-3 py-2 text-sm text-dark-900 focus:border-primary-500 focus:outline-none"
           />
           <p className="text-[10px] text-dark-400 mt-1">Duplicates get a counter suffix automatically.</p>
         </div>

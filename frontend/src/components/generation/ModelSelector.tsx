@@ -21,6 +21,7 @@ export default function ModelSelector({ value, onChange, error }: ModelSelectorP
       label="Model"
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      className="bg-white text-black"
       options={models.map((m) => ({
         value: m.value,
         label: m.modelEnabled ? m.label : `${m.label} (Coming soon)`,

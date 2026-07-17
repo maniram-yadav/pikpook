@@ -91,7 +91,7 @@ export default function AudioJobsList({ refreshKey }: AudioJobsListProps) {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by identifier…"
-            className="w-full rounded-lg bg-dark-700 border border-dark-500 pl-9 pr-8 py-1.5 text-xs text-dark-50 focus:border-primary-500 focus:outline-none"
+            className="w-full rounded-lg  border border-dark-500 pl-9 pr-8 py-1.5 text-xs text-dark-900 focus:border-primary-500 focus:outline-none"
           />
           {searchInput && (
             <button

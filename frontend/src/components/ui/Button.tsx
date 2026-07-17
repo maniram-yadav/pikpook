@@ -19,7 +19,7 @@ const variantClasses: Record<string, string> = {
   outline:
     'border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800',
   ghost:
-    'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800',
+    'hover:text-green-700 hover:bg-gray-100 dark:text-black dark:hover:bg-gray-800',
   danger:
     'bg-red-600 text-white hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 shadow-sm',
 };

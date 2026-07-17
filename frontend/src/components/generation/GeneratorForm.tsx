@@ -113,7 +113,7 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
               {...field}
               type="text"
               placeholder="e.g. my-hero-portrait (auto-assigned if blank)"
-              className="w-full rounded-lg border border-dark-500 bg-dark-700 px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-primary-500 focus:outline-none"
+              className="w-full rounded-lg border border-dark-500  px-3 py-2 text-sm text-dark-600 placeholder-dark-500 focus:border-primary-500 focus:outline-none"
             />
           )}
         />

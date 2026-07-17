@@ -103,7 +103,7 @@ export default function VideoJobsList() {
             placeholder="Search by identifier…"
             value={filters.search}
             onChange={(e) => setFilter('search', e.target.value)}
-            className="w-full pl-9 pr-3 py-2 rounded-lg bg-dark-700 border border-dark-500 text-sm text-dark-50 focus:border-primary-500 focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border bg-slate-100 border-dark-150  shadow-lg text-sm text-dark-900 focus:border-primary-500 focus:outline-none"
           />
         </div>
         <Select

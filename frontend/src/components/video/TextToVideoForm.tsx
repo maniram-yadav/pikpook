@@ -103,7 +103,7 @@ export default function TextToVideoForm({ onSubmitted }: TextToVideoFormProps) {
             rows={4}
             placeholder="Describe the video you want to generate…"
             required
-            className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-dark-50 focus:border-primary-500 focus:outline-none resize-none"
+            className="w-full rounded-lg border border-dark-500 px-3 py-2 text-sm text-dark-900 focus:border-primary-500 focus:outline-none resize-none"
           />
         </div>
 
@@ -144,7 +144,7 @@ export default function TextToVideoForm({ onSubmitted }: TextToVideoFormProps) {
             placeholder="Leave blank for auto-assign (e.g. my-intro)"
             pattern="[a-zA-Z0-9_-]*"
             maxLength={64}
-            className="w-full rounded-lg bg-dark-700 border border-dark-500 px-3 py-2 text-sm text-dark-50 focus:border-primary-500 focus:outline-none"
+            className="w-full rounded-lg border border-dark-500 px-3 py-2 text-sm text-dark-900 focus:border-primary-500 focus:outline-none"
           />
           <p className="text-[10px] text-dark-400 mt-1">Letters, numbers, hyphens and underscores only. Duplicates get a counter suffix.</p>
         </div>

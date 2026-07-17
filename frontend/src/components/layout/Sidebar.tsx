@@ -36,7 +36,7 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 z-40 h-full bg-gradient-to-b from-white to-slate-50 border-r border-slate-200 transition-all duration-300 flex flex-col shadow-lg shadow-slate-600/5',
+        'fixed left-0 top-0 z-40 h-full bg-gradient-to-b from-white to-slate-50 border-r border-slate-300 transition-all duration-300 flex flex-col shadow-xl shadow-indigo-900/5',
         sidebarOpen ? 'w-64' : 'w-16',
       )}
     >

@@ -26,7 +26,7 @@ export default function DashboardPage() {
     <PageWrapper title="Dashboard" description="Welcome back! Here's your overview.">
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <Card className="p-5 bg-white">
+        <Card className="p-5 bg-white shadow-md">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-dark-200">Token Balance</p>
@@ -39,7 +39,7 @@ export default function DashboardPage() {
           </Link>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-5  shadow-md">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-dark-200">Active Jobs</p>
@@ -51,7 +51,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-5  shadow-md">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-dark-200">Completed</p>
@@ -63,7 +63,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-5">
+        <Card className="p-5  shadow-md">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-dark-200">Failed</p>
@@ -83,7 +83,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {quickActions.map((action) => (
           <Link key={action.href} href={action.href}>
-            <Card className="p-5 hover:border-primary-500/40 transition-colors cursor-pointer text-center">
+            <Card className="p-5 hover:border-primary-500/40   shadow-md hover:shadow-lg hover:scale-105 transition-colors cursor-pointer text-center">
               <action.icon className={`h-8 w-8 mx-auto mb-2 ${action.color}`} />
               <p className="text-sm font-medium">{action.label}</p>
             </Card>

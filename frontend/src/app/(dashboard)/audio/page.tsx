@@ -21,7 +21,7 @@ export default function AudioPage() {
 
         <div>
           <h2 className="text-base font-semibold mb-4">Quick Guide</h2>
-          <div className="space-y-3 text-sm text-dark-300 leading-relaxed">
+          <div className="space-y-3 text-sm text-white leading-relaxed">
             <div className="bg-dark-800 border border-dark-600 rounded-lg p-4 space-y-2">
               <p className="font-medium text-dark-100">Providers</p>
               <p><span className="text-primary-400">OpenAI TTS</span> — Fast, natural voices. Best for short content. Supports speed control.</p>

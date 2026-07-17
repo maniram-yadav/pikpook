@@ -30,7 +30,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (status === 'unauthenticated') return null;
 
   return (
-    <div className="dark bg-slate-50 text-slate-900 min-h-screen">
+    <div className="bg-gray-50 text-slate-900 min-h-screen">
       <Sidebar />
       <Topbar />
       {children}
