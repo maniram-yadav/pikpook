@@ -14,7 +14,7 @@ export default function TransactionTable({ transactions, loading }: TransactionT
     return (
       <div className="animate-pulse space-y-2">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="h-12 bg-dark-700 rounded-lg" />
+          <div key={i} className="h-12 bg-dark-200 rounded-lg" />
         ))}
       </div>
     );

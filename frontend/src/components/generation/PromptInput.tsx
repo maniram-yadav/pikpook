@@ -38,13 +38,13 @@ export default function PromptInput({ value, onChange, error }: PromptInputProps
           onChange={(e) => onChange(e.target.value)}
           placeholder="Describe the image you want to generate..."
           rows={4}
-          className="w-full rounded-lg bg-dark-800 border border-dark-500 px-4 py-3 text-sm text-dark-50 placeholder-dark-300 focus:border-primary-500 focus:outline-none resize-none"
+          className="w-full rounded-lg bg-cyan-50 border border-dark-500 px-4 py-3 text-sm text-dark-500 placeholder-dark-300 focus:border-primary-500 focus:outline-none resize-none"
         />
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="absolute bottom-2 right-2"
+          className="absolute bottom-2 right-2 text-green"
           onClick={handleEnhance}
           loading={enhancing}
           disabled={!value.trim()}

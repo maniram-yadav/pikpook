@@ -156,20 +156,20 @@ const SECTIONS = [
 
 export default function RefundsPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-dark-900 text-dark-50">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <MarketingNav />
 
       {/* Header */}
-      <section className="py-16 px-6 border-b border-dark-600 bg-dark-800/40">
+      <section className="py-16 px-6 border-b border-slate-200 bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-primary-600/15 rounded-lg">
-              <RefreshCw className="h-6 w-6 text-primary-400" />
+            <div className="p-2 bg-primary-50 rounded-lg">
+              <RefreshCw className="h-6 w-6 text-primary-600" />
             </div>
-            <span className="text-sm text-dark-300">Last Updated: {LAST_UPDATED}</span>
+            <span className="text-sm text-slate-500">Last Updated: {LAST_UPDATED}</span>
           </div>
-          <h1 className="text-4xl font-bold text-black mb-4">Refund Policy</h1>
-          <p className="text-dark-200 leading-relaxed">
+          <h1 className="text-4xl font-bold text-slate-900 mb-4">Refund Policy</h1>
+          <p className="text-slate-600 leading-relaxed">
             We believe in being fair. If PikPook didn&apos;t work out for you, here&apos;s everything you need to know
             about getting your money back — quickly and without hassle.
           </p>
@@ -177,17 +177,17 @@ export default function RefundsPage() {
       </section>
 
       {/* Quick Summary */}
-      <section className="py-12 px-6 border-b border-dark-600 bg-dark-900">
+      <section className="py-12 px-6 border-b border-slate-200 bg-slate-50">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-lg font-bold text-black mb-6 text-center">Summary at a Glance</h2>
+          <h2 className="text-lg font-bold text-slate-900 mb-6 text-center">Summary at a Glance</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {PROCESS_STEPS.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="bg-dark-800 border border-dark-600 rounded-xl p-6 flex flex-col gap-3">
-                <div className="inline-flex p-2.5 bg-primary-600/15 rounded-lg w-fit">
-                  <Icon className="h-5 w-5 text-primary-400" />
+              <div key={title} className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-3">
+                <div className="inline-flex p-2.5 bg-primary-50 rounded-lg w-fit">
+                  <Icon className="h-5 w-5 text-primary-600" />
                 </div>
-                <div className="font-semibold text-black text-sm">{title}</div>
-                <div className="text-xs text-dark-200 leading-relaxed">{body}</div>
+                <div className="font-semibold text-slate-900 text-sm">{title}</div>
+                <div className="text-xs text-slate-600 leading-relaxed">{body}</div>
               </div>
             ))}
           </div>
@@ -195,16 +195,16 @@ export default function RefundsPage() {
       </section>
 
       {/* Eligible / Not Eligible */}
-      <section className="py-12 px-6 border-b border-dark-600">
+      <section className="py-12 px-6 border-b border-slate-200">
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-6">
-          <div className="bg-green-950/30 border border-green-800/50 rounded-xl p-6">
+          <div className="bg-green-50 border border-green-200 rounded-xl p-6">
             <div className="flex items-center gap-2 mb-4">
-              <CheckCircle className="h-5 w-5 text-green-400" />
-              <h3 className="font-bold text-black">Eligible for Refund</h3>
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              <h3 className="font-bold text-slate-900">Eligible for Refund</h3>
             </div>
             <ul className="space-y-2">
               {ELIGIBLE.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-sm text-dark-200">
+                <li key={item} className="flex items-start gap-2 text-sm text-slate-600">
                   <CheckCircle className="h-4 w-4 text-green-500 shrink-0 mt-0.5" />
                   {item}
                 </li>
@@ -212,14 +212,14 @@ export default function RefundsPage() {
             </ul>
           </div>
 
-          <div className="bg-red-950/30 border border-red-800/50 rounded-xl p-6">
+          <div className="bg-red-50 border border-red-200 rounded-xl p-6">
             <div className="flex items-center gap-2 mb-4">
-              <XCircle className="h-5 w-5 text-red-400" />
-              <h3 className="font-bold text-black">Not Eligible for Refund</h3>
+              <XCircle className="h-5 w-5 text-red-600" />
+              <h3 className="font-bold text-slate-900">Not Eligible for Refund</h3>
             </div>
             <ul className="space-y-2">
               {NOT_ELIGIBLE.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-sm text-dark-200">
+                <li key={item} className="flex items-start gap-2 text-sm text-slate-600">
                   <XCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
                   {item}
                 </li>
@@ -233,14 +233,14 @@ export default function RefundsPage() {
       <div className="max-w-7xl mx-auto px-6 py-16 flex gap-12 w-full">
         {/* Sidebar TOC */}
         <aside className="hidden lg:block w-64 shrink-0">
-          <div className="sticky top-24 bg-dark-800 border border-dark-600 rounded-xl p-5">
-            <div className="text-xs font-semibold text-dark-300 uppercase tracking-wider mb-4">Contents</div>
+          <div className="sticky top-24 bg-white border border-slate-200 rounded-xl p-5">
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Contents</div>
             <nav className="space-y-1">
               {SECTIONS.map((s) => (
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="block text-sm text-dark-200 hover:text-black py-1.5 px-2 rounded hover:bg-dark-700 transition-colors"
+                  className="block text-sm text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded hover:bg-slate-50 transition-colors"
                 >
                   {s.title}
                 </a>
@@ -253,15 +253,15 @@ export default function RefundsPage() {
         <article className="flex-1 max-w-3xl space-y-12">
           {SECTIONS.map((section) => (
             <section key={section.id} id={section.id} className="scroll-mt-24">
-              <h2 className="text-xl font-bold text-black mb-4 pb-2 border-b border-dark-700">{section.title}</h2>
+              <h2 className="text-xl font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200">{section.title}</h2>
               <div className="space-y-4">
                 {section.content.map((para, i) => {
                   const parts = para.split(/\*\*(.*?)\*\*/g);
                   return (
-                    <p key={i} className="text-sm text-dark-200 leading-relaxed">
+                    <p key={i} className="text-sm text-slate-600 leading-relaxed">
                       {parts.map((part, j) =>
                         j % 2 === 1 ? (
-                          <strong key={j} className="text-dark-50 font-semibold">{part}</strong>
+                          <strong key={j} className="text-slate-900 font-semibold">{part}</strong>
                         ) : (
                           part
                         )
@@ -273,17 +273,17 @@ export default function RefundsPage() {
             </section>
           ))}
 
-          <div className="bg-primary-900/20 border border-primary-800/50 rounded-xl p-6 flex gap-4">
-            <AlertCircle className="h-5 w-5 text-primary-400 shrink-0 mt-0.5" />
+          <div className="bg-primary-50 border border-primary-200 rounded-xl p-6 flex gap-4">
+            <AlertCircle className="h-5 w-5 text-primary-600 shrink-0 mt-0.5" />
             <div>
-              <div className="text-sm font-semibold text-black mb-1">Need a refund?</div>
-              <p className="text-sm text-dark-200">
+              <div className="text-sm font-semibold text-slate-900 mb-1">Need a refund?</div>
+              <p className="text-sm text-slate-600">
                 Email{' '}
-                <a href="mailto:support@pikpook.com" className="text-primary-400 hover:text-primary-300 transition-colors">
+                <a href="mailto:support@pikpook.com" className="text-primary-600 hover:text-primary-700 transition-colors">
                   support@pikpook.com
                 </a>{' '}
                 with subject "Refund Request" and your transaction ID. Or{' '}
-                <Link href="/contact" className="text-primary-400 hover:text-primary-300 transition-colors">
+                <Link href="/contact" className="text-primary-600 hover:text-primary-700 transition-colors">
                   use our contact form
                 </Link>
                 .

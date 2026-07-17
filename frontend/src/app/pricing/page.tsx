@@ -165,27 +165,27 @@ const ADDITIONAL = [
 ];
 
 const QUALITY_COLORS: Record<string, string> = {
-  Standard: 'bg-dark-600 text-dark-100',
-  High: 'bg-blue-900/50 text-blue-300',
-  Ultra: 'bg-purple-900/50 text-purple-300',
+  Standard: 'bg-slate-100 text-slate-600',
+  High: 'bg-blue-50 text-blue-600',
+  Ultra: 'bg-purple-50 text-purple-600',
 };
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-dark-900 text-dark-50">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <MarketingNav />
 
       {/* Header */}
-      <section className="py-20 px-6 text-center border-b border-dark-600 bg-gradient-to-b from-dark-800/50 to-dark-900">
+      <section className="py-20 px-6 text-center border-b border-slate-200 bg-gradient-to-b from-white to-slate-50">
         <div className="max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-primary-900/50 border border-primary-700/50 text-primary-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6">
+          <div className="inline-flex items-center gap-2 bg-primary-50 border border-primary-200 text-primary-700 text-sm font-medium px-4 py-1.5 rounded-full mb-6">
             <Zap className="h-4 w-4" />
             Tokens never expire — buy once, use any time
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-black mb-4">
+          <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
             Simple, Honest Pricing
           </h1>
-          <p className="text-dark-200 text-lg max-w-xl mx-auto leading-relaxed">
+          <p className="text-slate-600 text-lg max-w-xl mx-auto leading-relaxed">
             No subscriptions. No hidden fees. Buy token packs one time and use them to generate images, videos,
             and audio at your own pace. Start completely free.
           </p>
@@ -195,7 +195,7 @@ export default function PricingPage() {
       {/* Token Packages */}
       <section className="py-20 px-6">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-black text-center mb-12">Token Packages</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 text-center mb-12">Token Packages</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             {TOKEN_PACKAGES.map((pkg) => (
@@ -203,34 +203,34 @@ export default function PricingPage() {
                 key={pkg.name}
                 className={`relative rounded-2xl p-6 border flex flex-col ${
                   pkg.highlight
-                    ? 'bg-primary-600/15 border-primary-500 ring-2 ring-primary-500/50 shadow-xl shadow-primary-900/30'
-                    : 'bg-dark-800 border-dark-600'
+                    ? 'bg-primary-50 border-primary-500 ring-2 ring-primary-500/50 shadow-xl shadow-primary-600/15'
+                    : 'bg-white border-slate-200'
                 }`}
               >
                 {pkg.highlight && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="inline-flex items-center gap-1 bg-primary-500 text-black text-xs font-bold px-3 py-1 rounded-full">
+                    <span className="inline-flex items-center gap-1 bg-primary-500 text-white text-xs font-bold px-3 py-1 rounded-full">
                       <Star className="h-3 w-3 fill-white" /> Most Popular
                     </span>
                   </div>
                 )}
 
                 <div className="mb-5">
-                  <div className="text-sm font-semibold text-dark-200 mb-1">{pkg.name}</div>
-                  <div className="text-3xl font-bold text-black mb-1">{pkg.price}</div>
-                  <div className="text-xs text-dark-300">{pkg.priceNote}</div>
+                  <div className="text-sm font-semibold text-slate-600 mb-1">{pkg.name}</div>
+                  <div className="text-3xl font-bold text-slate-900 mb-1">{pkg.price}</div>
+                  <div className="text-xs text-slate-500">{pkg.priceNote}</div>
                 </div>
 
-                <div className="bg-dark-700/60 rounded-xl p-3 mb-5 text-center">
-                  <div className="text-2xl font-bold text-black">{pkg.total.toLocaleString()}</div>
-                  <div className="text-xs text-dark-300">
+                <div className="bg-slate-100 rounded-xl p-3 mb-5 text-center">
+                  <div className="text-2xl font-bold text-slate-900">{pkg.total.toLocaleString()}</div>
+                  <div className="text-xs text-slate-500">
                     tokens{pkg.bonus > 0 && ` (+${pkg.bonus} bonus)`}
                   </div>
                 </div>
 
                 <ul className="space-y-2 flex-1 mb-6">
                   {pkg.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-xs text-dark-200">
+                    <li key={f} className="flex items-start gap-2 text-xs text-slate-600">
                       <CheckCircle className="h-3.5 w-3.5 text-green-500 shrink-0 mt-0.5" />
                       {f}
                     </li>
@@ -241,8 +241,8 @@ export default function PricingPage() {
                   <button
                     className={`w-full py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors ${
                       pkg.highlight
-                        ? 'bg-primary-600 hover:bg-primary-500 text-black'
-                        : 'bg-dark-700 hover:bg-dark-600 text-black border border-dark-500'
+                        ? 'bg-primary-600 hover:bg-primary-500 text-white'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200'
                     }`}
                   >
                     {pkg.cta}
@@ -252,7 +252,7 @@ export default function PricingPage() {
             ))}
           </div>
 
-          <p className="text-center text-sm text-dark-300 mt-8 flex items-center justify-center gap-2">
+          <p className="text-center text-sm text-slate-500 mt-8 flex items-center justify-center gap-2">
             <Info className="h-4 w-4" />
             All purchases are one-time. Tokens never expire and roll over to future purchases.
           </p>
@@ -260,7 +260,7 @@ export default function PricingPage() {
       </section>
 
       {/* What Can You Create */}
-      <section className="py-4 px-6 bg-dark-800/40 border-y border-dark-600">
+      <section className="py-4 px-6 bg-white border-y border-slate-200">
         <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 py-10 text-center">
           {[
             { label: 'Images with DALL-E 3', value: '~33', unit: 'per Pro pack' },
@@ -269,9 +269,9 @@ export default function PricingPage() {
             { label: 'Flux Schnell images', value: '~2,500', unit: 'per Pro pack' },
           ].map((item) => (
             <div key={item.label}>
-              <div className="text-3xl font-bold text-primary-400 mb-1">{item.value}</div>
-              <div className="text-sm font-semibold text-black mb-0.5">{item.label}</div>
-              <div className="text-xs text-dark-300">{item.unit}</div>
+              <div className="text-3xl font-bold text-primary-600 mb-1">{item.value}</div>
+              <div className="text-sm font-semibold text-slate-900 mb-0.5">{item.label}</div>
+              <div className="text-xs text-slate-500">{item.unit}</div>
             </div>
           ))}
         </div>
@@ -280,42 +280,42 @@ export default function PricingPage() {
       {/* Image Model Pricing */}
       <section className="py-20 px-6">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2">Image Generation</h2>
-          <p className="text-dark-300 mb-8">Token cost per image generated.</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">Image Generation</h2>
+          <p className="text-slate-500 mb-8">Token cost per image generated.</p>
 
-          <div className="overflow-x-auto rounded-xl border border-dark-600">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-dark-800 border-b border-dark-600">
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Model</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Provider</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Quality</th>
-                  <th className="text-right px-5 py-4 text-dark-200 font-semibold">Tokens / Image</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Note</th>
+                <tr className="bg-slate-100 border-b border-slate-200">
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Model</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Provider</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Quality</th>
+                  <th className="text-right px-5 py-4 text-slate-600 font-semibold">Tokens / Image</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Note</th>
                 </tr>
               </thead>
               <tbody>
                 {IMAGE_MODELS.map((m, i) => (
                   <tr
                     key={m.model + m.tokens}
-                    className={`border-b border-dark-700 hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}
+                    className={`border-b border-slate-100 hover:bg-slate-50 transition-colors ${i % 2 === 0 ? '' : 'bg-slate-50'}`}
                   >
-                    <td className="px-5 py-4 font-medium text-black">{m.model}</td>
-                    <td className="px-5 py-4 text-dark-200">{m.provider}</td>
+                    <td className="px-5 py-4 font-medium text-slate-900">{m.model}</td>
+                    <td className="px-5 py-4 text-slate-600">{m.provider}</td>
                     <td className="px-5 py-4">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${QUALITY_COLORS[m.quality]}`}>
                         {m.quality}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-right font-bold text-primary-400">{m.tokens}</td>
-                    <td className="px-5 py-4 text-dark-300 text-xs">{m.note}</td>
+                    <td className="px-5 py-4 text-right font-bold text-primary-600">{m.tokens}</td>
+                    <td className="px-5 py-4 text-slate-500 text-xs">{m.note}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <p className="text-xs text-dark-400 mt-3 flex items-start gap-1.5">
+          <p className="text-xs text-slate-400 mt-3 flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             Larger resolutions (e.g. 1792×1024) may cost 1.5× the base token rate. Parallel generation uses tokens per image, not per request.
           </p>
@@ -323,44 +323,44 @@ export default function PricingPage() {
       </section>
 
       {/* Video Model Pricing */}
-      <section className="py-20 px-6 bg-dark-800/40 border-y border-dark-600">
+      <section className="py-20 px-6 bg-white border-y border-slate-200">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2">Video Generation</h2>
-          <p className="text-dark-300 mb-8">Token cost per video generated.</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">Video Generation</h2>
+          <p className="text-slate-500 mb-8">Token cost per video generated.</p>
 
-          <div className="overflow-x-auto rounded-xl border border-dark-600">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-dark-800 border-b border-dark-600">
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Model</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Provider</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Duration</th>
-                  <th className="text-right px-5 py-4 text-dark-200 font-semibold">Tokens / Video</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Note</th>
+                <tr className="bg-slate-100 border-b border-slate-200">
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Model</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Provider</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Duration</th>
+                  <th className="text-right px-5 py-4 text-slate-600 font-semibold">Tokens / Video</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Note</th>
                 </tr>
               </thead>
               <tbody>
                 {VIDEO_MODELS.map((m, i) => (
                   <tr
                     key={m.model + m.tokens + m.duration}
-                    className={`border-b border-dark-700 hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}
+                    className={`border-b border-slate-100 hover:bg-slate-50 transition-colors ${i % 2 === 0 ? '' : 'bg-slate-50'}`}
                   >
-                    <td className="px-5 py-4 font-medium text-black">{m.model}</td>
-                    <td className="px-5 py-4 text-dark-200">{m.provider}</td>
+                    <td className="px-5 py-4 font-medium text-slate-900">{m.model}</td>
+                    <td className="px-5 py-4 text-slate-600">{m.provider}</td>
                     <td className="px-5 py-4">
-                      <span className="text-xs font-medium bg-purple-900/40 text-purple-300 px-2 py-0.5 rounded-full">
+                      <span className="text-xs font-medium bg-purple-50 text-purple-600 px-2 py-0.5 rounded-full">
                         {m.duration}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-right font-bold text-primary-400">{m.tokens}</td>
-                    <td className="px-5 py-4 text-dark-300 text-xs">{m.note}</td>
+                    <td className="px-5 py-4 text-right font-bold text-primary-600">{m.tokens}</td>
+                    <td className="px-5 py-4 text-slate-500 text-xs">{m.note}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <p className="text-xs text-dark-400 mt-3 flex items-start gap-1.5">
+          <p className="text-xs text-slate-400 mt-3 flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             Video generation typically takes 1–5 minutes. Jobs are queued and processed in the background — you&apos;ll be notified when ready.
           </p>
@@ -370,36 +370,36 @@ export default function PricingPage() {
       {/* Audio Model Pricing */}
       <section className="py-20 px-6">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2">Audio & Speech Generation</h2>
-          <p className="text-dark-300 mb-8">Token cost per 1,000 characters of text input.</p>
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-2">Audio & Speech Generation</h2>
+          <p className="text-slate-500 mb-8">Token cost per 1,000 characters of text input.</p>
 
-          <div className="overflow-x-auto rounded-xl border border-dark-600">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-dark-800 border-b border-dark-600">
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Model</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Provider</th>
-                  <th className="text-right px-5 py-4 text-dark-200 font-semibold">Tokens / 1K chars</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Note</th>
+                <tr className="bg-slate-100 border-b border-slate-200">
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Model</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Provider</th>
+                  <th className="text-right px-5 py-4 text-slate-600 font-semibold">Tokens / 1K chars</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Note</th>
                 </tr>
               </thead>
               <tbody>
                 {AUDIO_MODELS.map((m, i) => (
                   <tr
                     key={m.model}
-                    className={`border-b border-dark-700 hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}
+                    className={`border-b border-slate-100 hover:bg-slate-50 transition-colors ${i % 2 === 0 ? '' : 'bg-slate-50'}`}
                   >
-                    <td className="px-5 py-4 font-medium text-black">{m.model}</td>
-                    <td className="px-5 py-4 text-dark-200">{m.provider}</td>
-                    <td className="px-5 py-4 text-right font-bold text-primary-400">{m.tokens}</td>
-                    <td className="px-5 py-4 text-dark-300 text-xs">{m.note}</td>
+                    <td className="px-5 py-4 font-medium text-slate-900">{m.model}</td>
+                    <td className="px-5 py-4 text-slate-600">{m.provider}</td>
+                    <td className="px-5 py-4 text-right font-bold text-primary-600">{m.tokens}</td>
+                    <td className="px-5 py-4 text-slate-500 text-xs">{m.note}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <p className="text-xs text-dark-400 mt-3 flex items-start gap-1.5">
+          <p className="text-xs text-slate-400 mt-3 flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
             1,000 characters ≈ 150–180 spoken words (roughly 1 minute of audio). Audio files are delivered as high-quality MP3.
           </p>
@@ -407,28 +407,28 @@ export default function PricingPage() {
       </section>
 
       {/* Style Transfer & Additional */}
-      <section className="py-20 px-6 bg-dark-800/40 border-t border-dark-600">
+      <section className="py-20 px-6 bg-white border-t border-slate-200">
         <div className="max-w-5xl mx-auto grid md:grid-cols-2 gap-12">
           {/* Style Transfer */}
           <div>
-            <h2 className="text-2xl font-bold text-black mb-2">Style Transfer</h2>
-            <p className="text-dark-300 mb-6 text-sm">Upload an image and transform it into any artistic style.</p>
-            <div className="rounded-xl border border-dark-600 overflow-hidden">
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Style Transfer</h2>
+            <p className="text-slate-500 mb-6 text-sm">Upload an image and transform it into any artistic style.</p>
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-dark-800 border-b border-dark-600">
-                    <th className="text-left px-5 py-3 text-dark-200 font-semibold">Type</th>
-                    <th className="text-right px-5 py-3 text-dark-200 font-semibold">Tokens</th>
+                  <tr className="bg-slate-100 border-b border-slate-200">
+                    <th className="text-left px-5 py-3 text-slate-600 font-semibold">Type</th>
+                    <th className="text-right px-5 py-3 text-slate-600 font-semibold">Tokens</th>
                   </tr>
                 </thead>
                 <tbody>
                   {STYLE_TRANSFER.map((s, i) => (
-                    <tr key={s.type} className={`border-b border-dark-700 last:border-0 ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}>
+                    <tr key={s.type} className={`border-b border-slate-100 last:border-0 ${i % 2 === 0 ? '' : 'bg-slate-50'}`}>
                       <td className="px-5 py-3">
-                        <div className="font-medium text-black">{s.type}</div>
-                        <div className="text-xs text-dark-300">{s.note}</div>
+                        <div className="font-medium text-slate-900">{s.type}</div>
+                        <div className="text-xs text-slate-500">{s.note}</div>
                       </td>
-                      <td className="px-5 py-3 text-right font-bold text-primary-400">{s.tokens}</td>
+                      <td className="px-5 py-3 text-right font-bold text-primary-600">{s.tokens}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -438,24 +438,24 @@ export default function PricingPage() {
 
           {/* Additional features */}
           <div>
-            <h2 className="text-2xl font-bold text-black mb-2">Additional Features</h2>
-            <p className="text-dark-300 mb-6 text-sm">Optional enhancements and utilities.</p>
-            <div className="rounded-xl border border-dark-600 overflow-hidden">
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">Additional Features</h2>
+            <p className="text-slate-500 mb-6 text-sm">Optional enhancements and utilities.</p>
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-dark-800 border-b border-dark-600">
-                    <th className="text-left px-5 py-3 text-dark-200 font-semibold">Feature</th>
-                    <th className="text-right px-5 py-3 text-dark-200 font-semibold">Tokens</th>
+                  <tr className="bg-slate-100 border-b border-slate-200">
+                    <th className="text-left px-5 py-3 text-slate-600 font-semibold">Feature</th>
+                    <th className="text-right px-5 py-3 text-slate-600 font-semibold">Tokens</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ADDITIONAL.map((a, i) => (
-                    <tr key={a.type} className={`border-b border-dark-700 last:border-0 ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}>
+                    <tr key={a.type} className={`border-b border-slate-100 last:border-0 ${i % 2 === 0 ? '' : 'bg-slate-50'}`}>
                       <td className="px-5 py-3">
-                        <div className="font-medium text-black">{a.type}</div>
-                        <div className="text-xs text-dark-300">{a.note}</div>
+                        <div className="font-medium text-slate-900">{a.type}</div>
+                        <div className="text-xs text-slate-500">{a.note}</div>
                       </td>
-                      <td className="px-5 py-3 text-right font-bold text-primary-400">{a.tokens}</td>
+                      <td className="px-5 py-3 text-right font-bold text-primary-600">{a.tokens}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -466,26 +466,26 @@ export default function PricingPage() {
       </section>
 
       {/* Market Comparison */}
-      <section className="py-20 px-6 border-t border-dark-600">
+      <section className="py-20 px-6 border-t border-slate-200">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-black mb-3">How We Compare to Market Rates</h2>
-            <p className="text-dark-300 max-w-xl mx-auto">
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">How We Compare to Market Rates</h2>
+            <p className="text-slate-500 max-w-xl mx-auto">
               PikPook aggregates top AI providers so you get competitive pricing, one billing system, and zero API management overhead.
             </p>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-dark-600">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-dark-800 border-b border-dark-600">
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Service</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Direct API Price</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">PikPook Price</th>
-                  <th className="text-left px-5 py-4 text-dark-200 font-semibold">Advantage</th>
+                <tr className="bg-slate-100 border-b border-slate-200">
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Service</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Direct API Price</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">PikPook Price</th>
+                  <th className="text-left px-5 py-4 text-slate-600 font-semibold">Advantage</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dark-700">
+              <tbody className="divide-y divide-slate-100">
                 {[
                   { service: 'DALL-E 3 HD image', direct: '$0.080 / image', pikpook: '15 tokens (~$0.12)', advantage: 'All models, one wallet' },
                   { service: 'Flux Pro image', direct: '$0.055 / image', pikpook: '10 tokens (~$0.08)', advantage: 'No Replicate API key needed' },
@@ -495,26 +495,26 @@ export default function PricingPage() {
                   { service: 'OpenAI TTS HD', direct: '$0.030 / 1K chars', pikpook: '10 tokens (~$0.08)', advantage: 'Integrated with image workflow' },
                   { service: 'Midjourney Pro', direct: '$60/month unlimited', pikpook: 'Pay only what you use', advantage: 'No wasted subscription cost' },
                 ].map((row, i) => (
-                  <tr key={row.service} className={`hover:bg-dark-800/50 transition-colors ${i % 2 === 0 ? '' : 'bg-dark-800/20'}`}>
-                    <td className="px-5 py-4 font-medium text-black">{row.service}</td>
-                    <td className="px-5 py-4 text-dark-300">{row.direct}</td>
-                    <td className="px-5 py-4 text-primary-400 font-medium">{row.pikpook}</td>
-                    <td className="px-5 py-4 text-green-400 text-xs font-medium">{row.advantage}</td>
+                  <tr key={row.service} className={`hover:bg-slate-50 transition-colors ${i % 2 === 0 ? '' : 'bg-slate-50'}`}>
+                    <td className="px-5 py-4 font-medium text-slate-900">{row.service}</td>
+                    <td className="px-5 py-4 text-slate-500">{row.direct}</td>
+                    <td className="px-5 py-4 text-primary-600 font-medium">{row.pikpook}</td>
+                    <td className="px-5 py-4 text-green-600 text-xs font-medium">{row.advantage}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-dark-400 mt-3">
+          <p className="text-xs text-slate-400 mt-3">
             * Prices are approximate and subject to change. PikPook price is shown at $0.008/token (Pro pack rate). Direct API prices as of Q2 2025.
           </p>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="py-20 px-6 bg-dark-800/40 border-t border-dark-600">
+      <section className="py-20 px-6 bg-white border-t border-slate-200">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-black text-center mb-10">Pricing FAQ</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-slate-900 text-center mb-10">Pricing FAQ</h2>
           <div className="space-y-4">
             {[
               { q: 'Do tokens expire?', a: 'No. Your tokens never expire and carry over indefinitely. Buy now, use whenever you want.' },
@@ -524,12 +524,12 @@ export default function PricingPage() {
               { q: 'Do you offer API access?', a: 'API access is available on the Business plan and above. Contact us for custom enterprise pricing and volume discounts.' },
               { q: 'What payment methods do you accept?', a: 'We accept all major credit/debit cards (Visa, Mastercard, Amex), UPI, and net banking via Razorpay and Stripe.' },
             ].map((faq) => (
-              <details key={faq.q} className="group bg-dark-800 border border-dark-600 rounded-xl overflow-hidden">
+              <details key={faq.q} className="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
                 <summary className="flex items-center justify-between px-6 py-5 cursor-pointer list-none gap-4">
-                  <span className="text-sm font-semibold text-black">{faq.q}</span>
-                  <span className="text-dark-300 text-lg group-open:rotate-45 transition-transform shrink-0">+</span>
+                  <span className="text-sm font-semibold text-slate-900">{faq.q}</span>
+                  <span className="text-slate-500 text-lg group-open:rotate-45 transition-transform shrink-0">+</span>
                 </summary>
-                <div className="px-6 pb-5 text-sm text-dark-200 leading-relaxed border-t border-dark-600 pt-4">
+                <div className="px-6 pb-5 text-sm text-slate-600 leading-relaxed border-t border-slate-200 pt-4">
                   {faq.a}
                 </div>
               </details>
@@ -539,13 +539,13 @@ export default function PricingPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-20 px-6 border-t border-dark-600">
+      <section className="py-20 px-6 bg-gradient-to-b from-slate-50 to-primary-50/50 border-t border-slate-200">
         <div className="max-w-2xl mx-auto text-center">
-          <Sparkles className="h-10 w-10 text-primary-400 mx-auto mb-4" />
-          <h2 className="text-3xl font-bold text-black mb-4">Start with 100 free tokens</h2>
-          <p className="text-dark-200 mb-8">No credit card. No commitment. Just create.</p>
+          <Sparkles className="h-10 w-10 text-primary-600 mx-auto mb-4" />
+          <h2 className="text-3xl font-bold text-slate-900 mb-4">Start with 100 free tokens</h2>
+          <p className="text-slate-600 mb-8">No credit card. No commitment. Just create.</p>
           <Link href="/register">
-            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-black font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-900/40">
+            <button className="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-500 text-white font-bold px-10 py-4 rounded-xl text-base transition-all shadow-xl shadow-primary-600/20">
               Create Free Account <ArrowRight className="h-5 w-5" />
             </button>
           </Link>

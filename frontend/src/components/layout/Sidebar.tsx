@@ -36,46 +36,58 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 z-40 h-full bg-dark-800 border-r border-dark-600 transition-all duration-300 flex flex-col',
+        'fixed left-0 top-0 z-40 h-full bg-gradient-to-b from-white to-slate-50 border-r border-slate-300 transition-all duration-300 flex flex-col shadow-xl shadow-indigo-900/5',
         sidebarOpen ? 'w-64' : 'w-16',
       )}
     >
       {/* Logo */}
-      <div className="flex items-center justify-between h-16 px-4 border-b border-dark-600">
+      <div className="flex items-center justify-between h-16 px-4 border-b border-slate-200">
         {sidebarOpen && (
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary-500 shrink-0" />
-            <span className="font-bold text-sm whitespace-nowrap">AI Image Gen</span>
+          <div className="flex items-center gap-2 group animate-fade-up">
+            <div className="relative shrink-0">
+              <Sparkles className="h-5 w-5 text-primary-600 group-hover:text-primary-500 group-hover:rotate-12 transition-all duration-300" />
+              <div className="absolute inset-0 blur-md bg-primary-500/20 rounded-full" />
+            </div>
+            <span className="font-bold text-sm whitespace-nowrap text-slate-900">AI Image Gen</span>
           </div>
         )}
         <button
           onClick={toggleSidebar}
-          className="p-1.5 rounded-lg hover:bg-dark-600 text-dark-200 transition-colors"
+          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-all duration-200 hover:scale-110 active:scale-95"
           aria-label="Toggle sidebar"
         >
           <ChevronLeft
-            className={cn('h-5 w-5 transition-transform', !sidebarOpen && 'rotate-180')}
+            className={cn('h-5 w-5 transition-transform duration-300', !sidebarOpen && 'rotate-180')}
           />
         </button>
       </div>
 
       {/* Nav */}
       <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
-        {navItems.map((item) => {
+        {navItems.map((item, i) => {
           const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                'group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 animate-fade-up',
                 isActive
-                  ? 'bg-primary-600/20 text-primary-400'
-                  : 'text-dark-200 hover:bg-dark-600 hover:text-dark-50',
+                  ? 'bg-primary-50 text-primary-700 shadow-sm shadow-primary-900/5'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 hover:translate-x-1',
               )}
+              style={{ animationDelay: `${i * 40}ms` }}
               title={!sidebarOpen ? item.label : undefined}
             >
-              <item.icon className="h-5 w-5 shrink-0" />
+              {isActive && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary-500 animate-pulse-slow" />
+              )}
+              <item.icon
+                className={cn(
+                  'h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3',
+                  isActive && 'text-primary-600',
+                )}
+              />
               {sidebarOpen && <span>{item.label}</span>}
             </Link>
           );
