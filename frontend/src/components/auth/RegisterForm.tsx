@@ -77,11 +77,11 @@ export default function RegisterForm() {
       </Button>
 
       <div className="relative my-4">
-        <div className="absolute inset-0 flex items-center">
+        <div className="absolute inset-0 flex items-center mt-4">
           <div className="w-full border-t border-dark-500" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-dark-700 px-2 text-dark-300">or continue with</span>
+          <span className="bg-dark-50 px-2 text-white-300">or continue with</span>
         </div>
       </div>
 
