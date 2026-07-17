@@ -10,6 +10,7 @@ import paymentRoutes from './payment.routes';
 import videoRoutes from './video.routes';
 import audioRoutes from './audio.routes';
 import transactionRoutes from './paymentTransaction.routes';
+import contactRoutes from './contact.routes';
 
 const router = Router();
 
@@ -22,6 +23,7 @@ router.use('/api/payment', paymentRoutes);
 router.use('/api/video', videoRoutes);
 router.use('/api/audio', audioRoutes);
 router.use('/api/transactions', transactionRoutes);
+router.use('/api/contact', contactRoutes);
 
 // Config routes (inline)
 const configRouter = Router();
