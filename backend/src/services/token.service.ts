@@ -9,6 +9,27 @@ import { ITransactionDocument } from '../models/Transaction.model';
 const logger = createLogger('token-service');
 
 class TokenService {
+  /**
+   * The wallet transaction ledger (`transactionRepository`) is always
+   * Mongoose-backed, but `userRepository` switches to Postgres when
+   * DB_PROVIDER=postgres — in that mode user ids are UUIDs, not ObjectIds,
+   * and writing them straight into the Mongo ledger throws a cast error.
+   * Skip the ledger write rather than crash the caller (deduct/refund/credit
+   * already succeeded against the source of truth by this point).
+   */
+  private async logTransaction(
+    entry: Omit<Partial<ITransactionDocument>, 'userId'> & { userId: string },
+  ): Promise<void> {
+    if (!Types.ObjectId.isValid(entry.userId)) {
+      logger.warn('Skipping Mongo transaction log for non-ObjectId userId (Postgres-backed user)', {
+        userId: entry.userId,
+        type: entry.type,
+      });
+      return;
+    }
+    await transactionRepository.create(entry as unknown as Partial<ITransactionDocument>);
+  }
+
   async getBalance(userId: string): Promise<number> {
     const user = await userRepository.findById(userId);
     if (!user) {
@@ -42,8 +63,8 @@ class TokenService {
       throw new AppError('User not found', 404, 'USER_NOT_FOUND');
     }
 
-    await transactionRepository.create({
-      userId: updatedUser.id as any,
+    await this.logTransaction({
+      userId: updatedUser.id,
       type: 'deduction',
       tokens: amount,
       amountUsd: null,
@@ -52,7 +73,7 @@ class TokenService {
       imageJobId: Types.ObjectId.isValid(jobId) ? (jobId as any) : null,
       balanceAfter: updatedUser.tokenBalance,
       description: `Token deduction for job ${jobId}`,
-    } as Partial<ITransactionDocument>);
+    });
 
     logger.info('Tokens deducted', {
       userId,
@@ -73,8 +94,8 @@ class TokenService {
       throw new AppError('User not found', 404, 'USER_NOT_FOUND');
     }
 
-    await transactionRepository.create({
-      userId: updatedUser.id as any,
+    await this.logTransaction({
+      userId: updatedUser.id,
       type: 'refund',
       tokens: amount,
       amountUsd: null,
@@ -83,7 +104,7 @@ class TokenService {
       imageJobId: null,
       balanceAfter: updatedUser.tokenBalance,
       description: `Token refund of ${amount} tokens`,
-    } as Partial<ITransactionDocument>);
+    });
 
     logger.info('Tokens refunded', {
       userId,
@@ -102,8 +123,8 @@ class TokenService {
       throw new AppError('User not found', 404, 'USER_NOT_FOUND');
     }
 
-    await transactionRepository.create({
-      userId: updatedUser.id as any,
+    await this.logTransaction({
+      userId: updatedUser.id,
       type: 'credit',
       tokens: amount,
       amountUsd: null,
@@ -112,7 +133,7 @@ class TokenService {
       imageJobId: null,
       balanceAfter: updatedUser.tokenBalance,
       description: `Token credit of ${amount} tokens`,
-    } as Partial<ITransactionDocument>);
+    });
 
     logger.info('Tokens credited', {
       userId,

@@ -30,17 +30,29 @@ export default function RechargeModal({ isOpen, onClose }: RechargeModalProps) {
   const handleRecharge = async () => {
     setLoading(true);
     try {
-      const { data } = await apiClient.post('/api/wallet/recharge/initiate', {
+      const { data } = await apiClient.post('/api/transactions/initiate', {
         packageId: selected,
       });
 
-      if (data.success) {
+      const providerData = data?.data?.providerData;
+
+      if (providerData?.sessionId) {
+        // Cashfree: hand off to the hosted Drop-in checkout via the session id.
+        const { load } = await import('@cashfreepayments/cashfree-js');
+        const cashfree = await load({
+          mode: process.env.NEXT_PUBLIC_CASHFREE_MODE === 'production' ? 'production' : 'sandbox',
+        });
+        addToast('Redirecting to Cashfree checkout...', 'info');
+        await cashfree.checkout({
+          paymentSessionId: providerData.sessionId,
+          redirectTarget: '_self',
+        });
+        return;
+      }
+
+      if (providerData?.clientSecret) {
         addToast('Payment initiated! Redirecting...', 'info');
-        // In production, redirect to Stripe/Razorpay checkout
-        // For now, simulate success
-        if (data.data?.clientSecret) {
-          // Stripe checkout would happen here
-        }
+        // In production, confirm the Stripe PaymentIntent here via @stripe/stripe-js
       }
     } catch (err: any) {
       addToast(err.response?.data?.error?.message || 'Recharge failed', 'error');

@@ -2,7 +2,10 @@ import { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler';
 import { paymentTransactionService } from '../services/paymentTransaction.service';
 import { AppError } from '../middleware/errorHandler';
+import { createLogger } from '../config/logger';
 import { WebhookPayload } from '../types/paymentTransaction.types';
+
+const logger = createLogger('payment-transaction-controller');
 
 // ─── Authenticated endpoints ──────────────────────────────────────────────────
 
@@ -28,6 +31,7 @@ const initiateTransaction = asyncHandler(async (req: Request, res: Response) => 
     req.user!.id,
     packageId,
     ipAddress,
+    req.user!.email,
   );
 
   res.status(200).json({ success: true, data: result });
@@ -131,6 +135,58 @@ const handleRazorpayWebhook = asyncHandler(async (req: Request, res: Response) =
   res.status(200).json({ success: true, data: { received: true } });
 });
 
+/**
+ * POST /api/transactions/webhook/cashfree
+ *
+ * Verifies the `x-webhook-signature`/`x-webhook-timestamp` headers then
+ * processes the event. Always responds 200 (even on internal failure) so
+ * Cashfree doesn't retry-storm the endpoint — failures are logged instead.
+ */
+const handleCashfreeWebhook = asyncHandler(async (req: Request, res: Response) => {
+  const signature = req.headers['x-webhook-signature'] as string | undefined;
+  const timestamp = req.headers['x-webhook-timestamp'] as string | undefined;
+  const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body);
+  logger.info("cashfree webhook api called.")
+  try {
+    if (!signature || !timestamp) {
+      throw new AppError('Missing Cashfree webhook signature headers', 400, 'VALIDATION_ERROR');
+    }
+    await paymentTransactionService.handleCashfreeWebhook(rawBody, signature, timestamp, rawBody);
+  } catch (err) {
+    logger.error('Cashfree webhook processing failed', { error: (err as Error).message });
+  }
+
+  res.status(200).json({ success: true, data: { received: true } });
+});
+
+/**
+ * GET /api/transactions/callback/cashfree
+ *
+ * Called server-to-server by the frontend's `/api/payment/cashfree/callback`
+ * route proxy (not hit directly by the browser — Cashfree's return_url points
+ * at the frontend so the frontend owns the eventual browser redirect). Re-
+ * verifies the order status live against Cashfree's API and reports the
+ * outcome as JSON.
+ */
+const cashfreeCallback = asyncHandler(async (req: Request, res: Response) => {
+  const transactionId = req.query.transactionId as string;
+  const orderId = (req.query.order_id as string) || transactionId;
+
+  let status: 'completed' | 'failed' = 'failed';
+  try {
+    const result = await paymentTransactionService.verifyCashfreeCallback(transactionId, orderId);
+    status = result.status;
+  } catch (err) {
+    logger.error('Cashfree callback verification failed', {
+      error: (err as Error).message,
+      transactionId,
+      orderId,
+    });
+  }
+  logger.info('cashfree callback result', { transactionId, status });
+  res.status(200).json({ success: true, data: { status, transactionId } });
+});
+
 export {
   initiateTransaction,
   listTransactions,
@@ -138,4 +194,6 @@ export {
   handleWebhook,
   handleStripeWebhook,
   handleRazorpayWebhook,
+  handleCashfreeWebhook,
+  cashfreeCallback,
 };
