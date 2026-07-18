@@ -10,10 +10,10 @@ import { useToast } from '@/providers/ToastProvider';
 import { useWalletStore } from '@/store/walletStore';
 
 const packages = [
-  { id: 'starter', name: 'Starter', priceUsd: 5, tokens: 5000, bonus: 0 },
-  { id: 'creator', name: 'Creator', priceUsd: 10, tokens: 11000, bonus: 10 },
-  { id: 'pro', name: 'Pro', priceUsd: 25, tokens: 30000, bonus: 20 },
-  { id: 'studio', name: 'Studio', priceUsd: 50, tokens: 65000, bonus: 30 },
+  { id: 'starter', name: 'Starter', priceUsd: 499, tokens: 550, bonus: 0 },
+  { id: 'creator', name: 'Creator', priceUsd: 1499, tokens: 1750, bonus: 10 },
+  { id: 'pro', name: 'Pro', priceUsd: 2999, tokens: 3800, bonus: 27 },
+  { id: 'studio', name: 'Studio', priceUsd: 5999, tokens: 8000, bonus: 30 },
 ];
 
 interface RechargeModalProps {

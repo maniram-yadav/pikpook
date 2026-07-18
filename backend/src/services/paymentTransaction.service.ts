@@ -18,10 +18,10 @@ import { RechargePackage } from '../types/payment.types';
 const logger = createLogger('payment-transaction-service');
 
 const RECHARGE_PACKAGES: RechargePackage[] = [
-  { id: 'starter', name: 'Starter', priceUsd: 5,  tokens: 5000,  bonusPercent: 0  },
-  { id: 'creator', name: 'Creator', priceUsd: 10, tokens: 11000, bonusPercent: 10 },
-  { id: 'pro',     name: 'Pro',     priceUsd: 25, tokens: 30000, bonusPercent: 20 },
-  { id: 'studio',  name: 'Studio',  priceUsd: 50, tokens: 65000, bonusPercent: 30 },
+  { id: 'starter', name: 'Starter', priceUsd: 499,  tokens: 550,  bonusPercent: 0  },
+  { id: 'creator', name: 'Creator', priceUsd: 1499, tokens: 1750, bonusPercent: 17 },
+  { id: 'pro',     name: 'Pro',     priceUsd: 2999, tokens: 3800, bonusPercent: 27 },
+  { id: 'studio',  name: 'Studio',  priceUsd: 5999, tokens: 8000, bonusPercent: 38 },
 ];
 
 class PaymentTransactionService {

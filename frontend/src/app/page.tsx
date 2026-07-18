@@ -392,10 +392,10 @@ export default function HomePage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
             {[
-              { name: 'Starter', price: '$5', tokens: '650 tokens', highlight: false },
-              { name: 'Basic', price: '$15', tokens: '2,200 tokens', highlight: false },
-              { name: 'Pro', price: '$30', tokens: '5,000 tokens', highlight: true },
-              { name: 'Business', price: '$60', tokens: '11,500 tokens', highlight: false },
+              { name: 'Starter', price: '₹499', tokens: '550 tokens', highlight: false },
+              { name: 'Basic', price: '₹1499', tokens: '1,750 tokens', highlight: false },
+              { name: 'Pro', price: '₹2999', tokens: '3,800 tokens', highlight: true },
+              { name: 'Business', price: '₹5999', tokens: '8,000 tokens', highlight: false },
             ].map((p) => (
               <div
                 key={p.name}

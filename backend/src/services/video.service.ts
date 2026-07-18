@@ -19,7 +19,7 @@ function generateShortId(): string {
   return randomBytes(4).toString('hex'); // 8 hex chars
 }
 
-const TOKENS_PER_SECOND = 10;
+const TOKENS_PER_SECOND = 15;
 
 class VideoService {
   private async resolveIdentifier(requestedId?: string): Promise<string> {
