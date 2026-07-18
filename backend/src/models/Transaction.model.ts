@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 
 export interface ITransaction {
-  userId: Types.ObjectId;
+  userId: string;
   type: 'credit' | 'deduction' | 'refund';
   tokens: number;
   amountUsd: number | null;
@@ -18,7 +18,7 @@ export interface ITransactionDocument extends ITransaction, Document {}
 const TransactionSchema = new Schema<ITransactionDocument>(
   {
     userId: {
-      type: Schema.Types.ObjectId,
+      type: String,
       ref: 'User',
       required: true,
       index: true,

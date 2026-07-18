@@ -30,7 +30,7 @@ export interface IImageConfig {
 }
 
 export interface IStory {
-  userId: Types.ObjectId;
+  userId: String;
   title: string;
   rawText: string;
   scenes: IScene[];
@@ -78,7 +78,7 @@ const SceneSchema = new Schema<IScene>(
 const StorySchema = new Schema<IStoryDocument>(
   {
     userId: {
-      type: Schema.Types.ObjectId,
+      type: String,
       ref: 'User',
       required: true,
       index: true,

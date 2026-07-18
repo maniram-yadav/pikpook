@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 
 export interface IImageJob {
-  userId: Types.ObjectId;
+  userId: string;
   identifier: string;
   status: 'queued' | 'processing' | 'done' | 'failed' | 'cancelled';
   jobType: 'text2image' | 'style-transfer';
@@ -34,7 +34,7 @@ export interface IImageJobDocument extends IImageJob, Document {}
 const ImageJobSchema = new Schema<IImageJobDocument>(
   {
     userId: {
-      type: Schema.Types.ObjectId,
+      type: String,
       ref: 'User',
       required: true,
       index: true,

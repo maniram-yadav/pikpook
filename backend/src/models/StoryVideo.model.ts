@@ -4,7 +4,7 @@ export type StoryVideoStatus = 'queued' | 'processing' | 'done' | 'failed' | 'ca
 
 export interface IStoryVideoDocument extends Document {
   _id: mongoose.Types.ObjectId;
-  userId: mongoose.Types.ObjectId;
+  userId: string;
   storyId: mongoose.Types.ObjectId;
   identifier: string;
   transition: string;
@@ -22,7 +22,7 @@ export interface IStoryVideoDocument extends Document {
 
 const StoryVideoSchema = new Schema<IStoryVideoDocument>(
   {
-    userId:             { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId:             { type: String, ref: 'User', required: true, index: true },
     storyId:            { type: Schema.Types.ObjectId, ref: 'Story', required: true, index: true },
     identifier:         { type: String, unique: true, sparse: true, index: true },
     transition:         { type: String, default: 'fade' },

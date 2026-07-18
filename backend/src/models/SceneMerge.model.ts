@@ -4,7 +4,7 @@ import type { VideoEffect } from '../services/ffmpeg.service';
 export type MergeStatus = 'queued' | 'processing' | 'done' | 'failed' | 'cancelled';
 
 export interface ISceneMergeDocument extends Document {
-  _id: Types.ObjectId;
+  _id: string;
   userId: Types.ObjectId;
   storyId: Types.ObjectId;
   identifier: string;
@@ -24,7 +24,7 @@ export interface ISceneMergeDocument extends Document {
 
 const SceneMergeSchema = new Schema<ISceneMergeDocument>(
   {
-    userId:       { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId:       { type: String, ref: 'User', required: true, index: true },
     storyId:      { type: Schema.Types.ObjectId, ref: 'Story', required: true, index: true },
     identifier:   { type: String, unique: true, sparse: true, index: true },
     sceneIndex:   { type: Number, required: true },
