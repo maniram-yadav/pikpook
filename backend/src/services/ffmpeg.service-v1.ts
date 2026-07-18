@@ -57,6 +57,13 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
   // t = current time in seconds (0 → duration)
   // n = frame number (0 → totalFrames-1)
 
+  // Pre-scale width fed into zoompan. Only needs to be large enough to stay
+  // sharp at the highest zoom level used below (max 1.3×) at 1920 output
+  // width — 2560 gives comfortable headroom. The previous 8000 forced
+  // zoompan to process ~10x more pixels per frame than necessary, which
+  // was the single biggest cost in these effects.
+  const preScale = 2560;
+
   // Fit the image inside the 1920x1080 canvas without stretching it,
   // padding any leftover space with black bars (letterbox/pillarbox).
   const fitFilter =
@@ -67,7 +74,7 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
     case 'zoom-in':
       // Slowly zoom from 1× to 1.3×, always centred
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z='min(zoom+0.0015,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
@@ -75,7 +82,7 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
     case 'zoom-out':
       // Start at 1.3× and slowly zoom back to 1×
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z='if(eq(on,1),1.3,max(zoom-0.0015,1))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
@@ -83,7 +90,7 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
     case 'pan-left':
       // Pan from right edge to left edge
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z=1.2:x='iw-(iw/zoom)-(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
@@ -91,21 +98,21 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
     case 'pan-right':
       // Pan from left edge to right edge
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z=1.2:x='(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
 
     case 'pan-up':
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z=1.2:x='iw/2-(iw/zoom/2)':y='ih-(ih/zoom)-(ih-(ih/zoom))*on/${totalFrames}':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
 
     case 'pan-down':
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z=1.2:x='iw/2-(iw/zoom/2)':y='(ih-(ih/zoom))*on/${totalFrames}':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
@@ -119,7 +126,7 @@ function buildVideoFilter(effect: VideoEffect, duration: number): string {
     case 'ken-burns':
       // Combined zoom-in + gentle pan right — classic Ken Burns
       return (
-        `scale=8000:-1,` +
+        `scale=${preScale}:-1,` +
         `zoompan=z='min(zoom+0.001,1.25)':x='(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
         `scale=1920:1080`
       );
@@ -264,7 +271,7 @@ async function renderStillToClip(opts: {
       .outputOptions([
         `-vf ${vf},setsar=1`,
         '-c:v libx264',
-        '-preset fast',
+        '-preset veryfast',
         '-crf 22',
         '-pix_fmt yuv420p',
         '-r 25',
@@ -279,11 +286,33 @@ async function renderStillToClip(opts: {
   });
 }
 
+/** Run `fn` over `items` with at most `limit` calls in flight at once. */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let nextIndex = 0;
+
+  async function worker(): Promise<void> {
+    while (nextIndex < items.length) {
+      const current = nextIndex++;
+      results[current] = await fn(items[current], current);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 /**
  * Merge multiple images with a single audio track. Each image gets an equal
  * share of the total audio duration. Approach: render each image to a silent
- * clip first, then concat all clips and mux in the audio. This is more
- * reliable than a single complex filtergraph when zoompan/concat interact.
+ * clip first (in parallel — each clip is an independent CPU-bound encode),
+ * then concat the clips via the concat demuxer with `-c:v copy` (no
+ * re-encode, since every clip already shares the same codec/resolution/fps)
+ * and mux in the audio.
  */
 export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<void> {
   const { imageUrls, audioUrl, effect, outputPath, onProgress } = opts;
@@ -296,46 +325,45 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
   logger.info('Downloading assets for multi-image merge', { imageCount: imageUrls.length, effect });
   const imagePaths = await Promise.all(imageUrls.map((u) => downloadToTemp(u, 'jpg')));
   const audioPath  = await downloadToTemp(audioUrl, 'mp3');
-  const clipPaths: string[] = [];
+  let clipPaths: string[] = [];
+  let listPath: string | undefined;
 
   try {
     const totalDuration = await getAudioDuration(audioPath);
     const perImage = totalDuration / imageUrls.length;
     logger.info('Multi-image merge timing', { totalDuration, perImage, imageCount: imageUrls.length });
 
-    // Pass 1 — render each image to a silent clip
-    for (let i = 0; i < imagePaths.length; i++) {
+    // Pass 1 — render each image to a silent clip, several at once
+    const concurrency = Math.max(1, Math.min(imagePaths.length, os.cpus().length));
+    let completed = 0;
+    clipPaths = await mapWithConcurrency(imagePaths, concurrency, async (imagePath, i) => {
       const clipPath = path.join(
         os.tmpdir(),
         `clip-${Date.now()}-${Math.random().toString(36).slice(2)}-${i}.mp4`,
       );
-      await renderStillToClip({ imagePath: imagePaths[i], duration: perImage, effect, outputPath: clipPath });
-      clipPaths.push(clipPath);
+      await renderStillToClip({ imagePath, duration: perImage, effect, outputPath: clipPath });
+      completed += 1;
       // Spread 5 % → 65 % across per-clip rendering
-      onProgress?.(Math.round(5 + ((i + 1) / imagePaths.length) * 60));
-    }
+      onProgress?.(Math.round(5 + (completed / imagePaths.length) * 60));
+      return clipPath;
+    });
 
-    // Pass 2 — concat all clips and mux audio
+    // Pass 2 — concat all clips (stream copy, no re-encode) and mux audio
+    listPath = path.join(os.tmpdir(), `concat-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`);
+    const listContent = clipPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n');
+    fs.writeFileSync(listPath, listContent);
+
     await new Promise<void>((resolve, reject) => {
-      const cmd = ffmpeg();
-      clipPaths.forEach((p) => cmd.input(p));
-      cmd.input(audioPath);
-
-      const n = clipPaths.length;
-      const concatInputs = clipPaths.map((_, i) => `[${i}:v]`).join('');
-      const filterComplex = `${concatInputs}concat=n=${n}:v=1:a=0[vout]`;
-
-      cmd
-        .complexFilter(filterComplex)
+      ffmpeg()
+        .input(listPath as string)
+        .inputOptions(['-f concat', '-safe 0'])
+        .input(audioPath)
         .outputOptions([
-          '-map [vout]',
-          `-map ${n}:a`,
-          '-c:v libx264',
-          '-preset fast',
-          '-crf 22',
+          '-map 0:v:0',
+          '-map 1:a:0',
+          '-c:v copy',
           '-c:a aac',
           '-b:a 192k',
-          '-pix_fmt yuv420p',
           '-movflags +faststart',
           `-t ${totalDuration.toFixed(3)}`,
         ])
@@ -352,7 +380,9 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
         .run();
     });
   } finally {
-    for (const f of [...imagePaths, ...clipPaths, audioPath]) {
+    const cleanupFiles = [...imagePaths, ...clipPaths.filter(Boolean), audioPath];
+    if (listPath) cleanupFiles.push(listPath);
+    for (const f of cleanupFiles) {
       try { fs.unlinkSync(f); } catch { /* ignore */ }
     }
   }
@@ -382,7 +412,7 @@ export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
         .outputOptions([
           `-vf ${vf}`,
           '-c:v libx264',
-          '-preset fast',
+          '-preset veryfast',
           '-crf 22',
           '-c:a aac',
           '-b:a 192k',
@@ -392,12 +422,6 @@ export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
           `-t ${duration}`,
         ])
         .output(outputPath)
-        .on('start', (cmd) => {
-          logger.info('[FFMPEG CMD] merge', { cmd });
-        })
-        .on('progress', (info) => {
-          if (onProgress && typeof info.percent === 'number' && !isNaN(info.percent)) {
-            onProgress(Math.min(99, Math.round(info.percent)));
           }
         })
         .on('end', () => {
