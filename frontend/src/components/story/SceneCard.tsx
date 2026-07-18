@@ -235,7 +235,7 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
             </Badge>
           </div>
 
-          <p className="text-xs text-dark-300 mb-3">{scene.description}</p>
+          <p className="text-xs text-dark-700 mb-3">{scene.description}</p>
 
           {/* Prompt editor */}
           {onPromptChange && editing ? (
@@ -249,10 +249,11 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
             />
           ) : (
             <p
-              className={`text-xs text-dark-200 bg-dark-800 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
+              className={`text-xs text-dark-900 bg-cyan-100 border-1 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
               onClick={() => onPromptChange && setEditing(true)}
               title={onPromptChange ? 'Click to edit prompt' : undefined}
             >
+              <b>Scene Image Prompt : </b><br/>
               {scene.imagePrompt}
             </p>
           )}

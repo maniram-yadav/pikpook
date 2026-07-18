@@ -192,7 +192,7 @@ export default function SceneMergePanel({
           <button
             type="button"
             onClick={() => setShowEffects((o) => !o)}
-            className="text-[11px] text-primary-400 hover:text-primary-300 underline-offset-2 hover:underline"
+            className="text-[11px] text-primary-700 hover:text-primary-300 underline-offset-2 hover:underline"
           >
             Effect: <span className="font-medium">{EFFECTS.find((e) => e.value === effect)?.label}</span> ▾
           </button>

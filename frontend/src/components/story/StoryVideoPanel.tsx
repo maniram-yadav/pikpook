@@ -137,10 +137,10 @@ export default function StoryVideoPanel({
   };
 
   return (
-    <div className="border-t-2 border-primary-600/30 bg-dark-800/60 px-4 py-4">
+    <div className="border-t-2 border-primary-600/30 bg-cyan-100 px-4 py-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-dark-100 flex items-center gap-2">
+        <p className="text-sm font-semibold text-dark-800 flex items-center gap-2">
           <Film className="h-4 w-4 text-primary-400" />
           Full Story Video
           {status && (
