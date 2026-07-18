@@ -136,11 +136,13 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
   };
 
   const handleDeleteImage = async () => {
+    alert("Image deletion is disaled temporarily.");
+    return;
     if (!storyId || deletingImage) return;
     setDeletingImage(true);
     try {
-      await apiClient.delete(`/api/story/${storyId}/scenes/${scene.sceneIndex}/images/${carouselIndex}`);
-      onImageDeleted?.(carouselIndex);
+      // await apiClient.delete(`/api/story/${storyId}/scenes/${scene.sceneIndex}/images/${carouselIndex}`);
+      // onImageDeleted?.(carouselIndex);
     } catch { /* ignore — parent will refresh on next poll */ }
     finally { setDeletingImage(false); }
   };
@@ -197,8 +199,9 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
                 <button
                   onClick={handleDeleteImage}
                   disabled={deletingImage}
-                  className="absolute bottom-2 right-2 p-1.5 rounded-full bg-red-600/80 hover:bg-red-600 transition-colors disabled:opacity-50"
+                  className="absolute hidden bottom-2 right-2 p-1.5 rounded-full bg-red-600/80 hover:bg-red-600 transition-colors disabled:opacity-50"
                   title="Delete this image"
+
                 >
                   <Trash2 className="h-3.5 w-3.5 text-white" />
                 </button>

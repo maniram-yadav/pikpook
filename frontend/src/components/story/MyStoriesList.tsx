@@ -71,13 +71,15 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
   };
 
   const handleDelete = async () => {
+    alert("Delete is temporarily disabled.");
+    return;
     if (!window.confirm(`Delete "${story.title}" and all its images, audio, and videos? This cannot be undone.`)) {
       return;
     }
     setDeleting(true);
     try {
-      await apiClient.delete(`/api/story/${story._id}`);
-      onDeleted(story._id);
+      // await apiClient.delete(`/api/story/${story._id}`);
+      // onDeleted(story._id);
     } catch {
       setDeleting(false);
     }
@@ -205,7 +207,7 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
             type="button"
             onClick={(e) => { e.stopPropagation(); handleDelete(); }}
             disabled={deleting}
-            className="p-1.5 rounded hover:bg-red-900/40 transition-colors disabled:opacity-50"
+            className=" hidden p-1.5 rounded hover:bg-red-900/40 transition-colors disabled:opacity-50 disabled"
             title="Delete story and all resources"
           >
             <Trash2 className="h-4 w-4 text-red-400 hover:text-red-300" />
