@@ -107,7 +107,7 @@ export default function SettingsPage() {
         </Card>
 
         {/* Preferences */}
-        <Card className="p-6">
+        {/* <Card className="p-6">
           <h2 className="text-lg font-semibold mb-4">Preferences</h2>
           <div className="space-y-4">
             <Select
@@ -120,7 +120,7 @@ export default function SettingsPage() {
               ]}
             />
           </div>
-        </Card>
+        </Card> */}
       </div>
     </PageWrapper>
   );
