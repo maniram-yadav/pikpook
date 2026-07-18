@@ -422,6 +422,12 @@ export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
           `-t ${duration}`,
         ])
         .output(outputPath)
+        .on('start', (cmd) => {
+          logger.info('[FFMPEG CMD] merge', { cmd });
+        })
+        .on('progress', (info) => {
+          if (onProgress && typeof info.percent === 'number' && !isNaN(info.percent)) {
+            onProgress(Math.min(99, Math.round(info.percent)));
           }
         })
         .on('end', () => {
