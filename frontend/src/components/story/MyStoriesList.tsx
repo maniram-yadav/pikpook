@@ -258,13 +258,13 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
         <>
           {/* Original story (collapsible) */}
           {story.rawText && (
-            <div className="border-t border-dark-600 bg-dark-800">
+            <div className="border-t border-dark-600 bg-cyan-100">
               <button
                 type="button"
                 onClick={() => setRawOpen((o) => !o)}
                 className="w-full flex items-center justify-between px-4 py-2 hover:bg-dark-750 transition-colors"
               >
-                <span className="text-xs font-semibold text-dark-200">
+                <span className="text-xs font-semibold text-blue-800 font-bold underline">
                   Original story
                 </span>
                 {rawOpen
@@ -273,7 +273,7 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
               </button>
               {rawOpen && (
                 <div className="px-4 pb-4">
-                  <p className="text-sm text-dark-200 whitespace-pre-wrap leading-relaxed">
+                  <p className="text-sm text-dark-800 whitespace-pre-wrap leading-relaxed">
                     {story.rawText}
                   </p>
                 </div>
