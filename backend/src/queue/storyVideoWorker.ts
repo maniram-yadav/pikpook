@@ -17,13 +17,19 @@ const logger = createLogger('story-video-worker');
 const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
 
 async function downloadToTemp(url: string, ext: string, onDownloadProgress?: (progress: number) => void): Promise<string> {
+  let lastUpdate = 0;
+  const THROTTLE_MS = 10000; // ⏱️ Increase or decrease this time layout as needed (e.g., 500ms)
+
   const dest = path.join(
     os.tmpdir(),
     `svid-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`,
   );
   const response = await axios.get(url, { responseType: 'arraybuffer', timeout: 180000, 
     onDownloadProgress: (progressEvent) => {
-    if (onDownloadProgress) {
+    const now = Date.now();
+
+    if (onDownloadProgress && (now - lastUpdate > THROTTLE_MS) ) {
+      lastUpdate = now;
       const pct = Math.round((progressEvent.loaded / (progressEvent.total ?? progressEvent.loaded)) * 100);
       onDownloadProgress(pct);
     }}
