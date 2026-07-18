@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { config } from './index';
 import { createLogger } from './logger';
+import dns from 'node:dns/promises'; 
+dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 const logger = createLogger('database');
 
