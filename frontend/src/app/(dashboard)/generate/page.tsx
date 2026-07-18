@@ -23,9 +23,10 @@ export default function GeneratePage() {
           </Card>
           <GenerationQueue />
         </div>
-        <div className="lg:col-span-2">
+        {/* will be enabled later */}
+        {/* <div className="lg:col-span-2">
           <ParallelGrid jobIds={activeJobIds} />
-        </div>
+        </div> */}
       </div>
     </PageWrapper>
   );

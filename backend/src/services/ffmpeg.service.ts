@@ -47,80 +47,129 @@ export function getAudioDuration(filePath: string): Promise<number> {
   });
 }
 
+interface Dimensions {
+  width: number;
+  height: number;
+}
+
+/** Read the pixel dimensions of an image file using ffprobe */
+export function getImageDimensions(filePath: string): Promise<Dimensions> {
+  return new Promise((resolve, reject) => {
+    ffmpeg.ffprobe(filePath, (err, meta) => {
+      if (err) return reject(err);
+      const stream = meta?.streams?.find((s) => s.width && s.height);
+      if (!stream?.width || !stream?.height) return reject(new Error('Could not read image dimensions'));
+      resolve({ width: stream.width, height: stream.height });
+    });
+  });
+}
+
+/**
+ * Derive the output video canvas from the source image's aspect ratio,
+ * capping the longer side at 1920px. libx264 requires even dimensions.
+ */
+export function computeOutputDimensions({ width, height }: Dimensions): Dimensions {
+  const maxSide = 1920;
+  let outWidth: number;
+  let outHeight: number;
+
+  if (width >= height) {
+    outWidth = maxSide;
+    outHeight = Math.round((maxSide * height) / width);
+  } else {
+    outHeight = maxSide;
+    outWidth = Math.round((maxSide * width) / height);
+  }
+
+  outWidth = outWidth % 2 === 0 ? outWidth : outWidth + 1;
+  outHeight = outHeight % 2 === 0 ? outHeight : outHeight + 1;
+
+  return { width: outWidth, height: outHeight };
+}
+
 /**
  * Build the vf (video filter) string for the chosen effect.
- * The filter animates over `duration` seconds at 25 fps.
+ * The filter animates over `duration` seconds at 25 fps, rendering onto a
+ * canvas that matches the source image's aspect ratio (`outWidth`x`outHeight`).
  */
-function buildVideoFilter(effect: VideoEffect, duration: number): string {
+function buildVideoFilter(effect: VideoEffect, duration: number, { width: outWidth, height: outHeight }: Dimensions): string {
   const fps = 25;
   const totalFrames = Math.ceil(duration * fps);
+  const size = `${outWidth}x${outHeight}`;
+  const scaleOut = `scale=${outWidth}:${outHeight}`;
   // t = current time in seconds (0 → duration)
   // n = frame number (0 → totalFrames-1)
+
+  // Fit the image inside the canvas without stretching it, padding any
+  // leftover space with black bars (letterbox/pillarbox).
+  const fitFilter =
+    `scale=${outWidth}:${outHeight}:force_original_aspect_ratio=decrease,` +
+    `pad=${outWidth}:${outHeight}:(ow-iw)/2:(oh-ih)/2:color=black`;
 
   switch (effect) {
     case 'zoom-in':
       // Slowly zoom from 1× to 1.3×, always centred
       return (
         `scale=8000:-1,` +
-        `zoompan=z='min(zoom+0.0015,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z='min(zoom+0.0015,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'zoom-out':
       // Start at 1.3× and slowly zoom back to 1×
       return (
         `scale=8000:-1,` +
-        `zoompan=z='if(eq(on,1),1.3,max(zoom-0.0015,1))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z='if(eq(on,1),1.3,max(zoom-0.0015,1))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'pan-left':
       // Pan from right edge to left edge
       return (
         `scale=8000:-1,` +
-        `zoompan=z=1.2:x='iw-(iw/zoom)-(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z=1.2:x='iw-(iw/zoom)-(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'pan-right':
       // Pan from left edge to right edge
       return (
         `scale=8000:-1,` +
-        `zoompan=z=1.2:x='(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z=1.2:x='(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'pan-up':
       return (
         `scale=8000:-1,` +
-        `zoompan=z=1.2:x='iw/2-(iw/zoom/2)':y='ih-(ih/zoom)-(ih-(ih/zoom))*on/${totalFrames}':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z=1.2:x='iw/2-(iw/zoom/2)':y='ih-(ih/zoom)-(ih-(ih/zoom))*on/${totalFrames}':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'pan-down':
       return (
         `scale=8000:-1,` +
-        `zoompan=z=1.2:x='iw/2-(iw/zoom/2)':y='(ih-(ih/zoom))*on/${totalFrames}':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z=1.2:x='iw/2-(iw/zoom/2)':y='(ih-(ih/zoom))*on/${totalFrames}':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'fade-in':
-      return `scale=1920:1080,fade=t=in:st=0:d=1.5`;
+      return `${fitFilter},fade=t=in:st=0:d=1.5`;
 
     case 'fade-out':
-      return `scale=1920:1080,fade=t=out:st=${Math.max(0, duration - 1.5)}:d=1.5`;
+      return `${fitFilter},fade=t=out:st=${Math.max(0, duration - 1.5)}:d=1.5`;
 
     case 'ken-burns':
       // Combined zoom-in + gentle pan right — classic Ken Burns
       return (
         `scale=8000:-1,` +
-        `zoompan=z='min(zoom+0.001,1.25)':x='(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=1920x1080:fps=${fps},` +
-        `scale=1920:1080`
+        `zoompan=z='min(zoom+0.001,1.25)':x='(iw-(iw/zoom))*on/${totalFrames}':y='ih/2-(ih/zoom/2)':d=${totalFrames}:s=${size}:fps=${fps},` +
+        scaleOut
       );
 
     case 'none':
     default:
-      return `scale=1920:1080`;
+      return fitFilter;
   }
 }
 
@@ -248,9 +297,10 @@ async function renderStillToClip(opts: {
   duration: number;
   effect: VideoEffect;
   outputPath: string;
+  dimensions: Dimensions;
 }): Promise<void> {
-  const { imagePath, duration, effect, outputPath } = opts;
-  const vf = buildVideoFilter(effect, duration);
+  const { imagePath, duration, effect, outputPath, dimensions } = opts;
+  const vf = buildVideoFilter(effect, duration, dimensions);
   return new Promise<void>((resolve, reject) => {
     ffmpeg()
       .input(imagePath)
@@ -297,13 +347,18 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
     const perImage = totalDuration / imageUrls.length;
     logger.info('Multi-image merge timing', { totalDuration, perImage, imageCount: imageUrls.length });
 
+    // Derive the output canvas from the first image's aspect ratio and reuse
+    // it for every clip — concat requires all inputs to share one resolution.
+    const dimensions = computeOutputDimensions(await getImageDimensions(imagePaths[0]));
+    logger.info('Multi-image merge output canvas', { dimensions });
+
     // Pass 1 — render each image to a silent clip
     for (let i = 0; i < imagePaths.length; i++) {
       const clipPath = path.join(
         os.tmpdir(),
         `clip-${Date.now()}-${Math.random().toString(36).slice(2)}-${i}.mp4`,
       );
-      await renderStillToClip({ imagePath: imagePaths[i], duration: perImage, effect, outputPath: clipPath });
+      await renderStillToClip({ imagePath: imagePaths[i], duration: perImage, effect, outputPath: clipPath, dimensions });
       clipPaths.push(clipPath);
       // Spread 5 % → 65 % across per-clip rendering
       onProgress?.(Math.round(5 + ((i + 1) / imagePaths.length) * 60));
@@ -364,9 +419,10 @@ export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
 
   try {
     const duration = await getAudioDuration(audioPath);
-    logger.info('Audio duration resolved', { duration });
+    const dimensions = computeOutputDimensions(await getImageDimensions(imagePath));
+    logger.info('Audio duration resolved', { duration, dimensions });
 
-    const vf = buildVideoFilter(effect, duration);
+    const vf = buildVideoFilter(effect, duration, dimensions);
 
     await new Promise<void>((resolve, reject) => {
       ffmpeg()

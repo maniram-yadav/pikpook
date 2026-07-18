@@ -49,13 +49,23 @@ function isConfigured(): boolean {
   return !!config.email.password;
 }
 
-async function sendMail(to: string, subject: string, html: string): Promise<void> {
+async function sendMail(to: string, subject: string, html: string, replyTo?: string): Promise<void> {
   await getTransporter().sendMail({
     from: `"${config.email.fromName}" <${config.email.user}>`,
     to,
     subject,
     html,
+    replyTo,
   });
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 const layout = (title: string, bodyHtml: string): string => `
@@ -227,6 +237,36 @@ export const emailService = {
       logger.info('Payment failure email sent', { email, packageName });
     } catch (error) {
       logger.error('Failed to send payment failure email', { email, error });
+    }
+  },
+
+  async sendContactUsEmail(
+    name: string,
+    email: string,
+    reason: string | undefined,
+    message: string,
+  ): Promise<void> {
+    if (!isConfigured()) {
+      logger.warn('Email not configured — skipping contact-us email', { email });
+      return;
+    }
+    try {
+      await sendMail(
+        config.email.supportEmail!,
+        `[Contact Form] ${reason || 'General inquiry'} — ${name}`,
+        layout(
+          'New Contact Form Submission',
+          `<p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+           <p><strong>Reason:</strong> ${escapeHtml(reason || 'General inquiry')}</p>
+           <p><strong>Message:</strong></p>
+           <p style="white-space: pre-wrap; background: #f4f4f4; padding: 16px; border-radius: 8px;">${escapeHtml(message)}</p>`,
+        ),
+        email,
+      );
+      logger.info('Contact-us email sent', { email, reason });
+    } catch (error) {
+      logger.error('Failed to send contact-us email', { email, error });
+      throw error;
     }
   },
 };

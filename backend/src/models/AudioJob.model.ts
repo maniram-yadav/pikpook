@@ -3,7 +3,7 @@ import type { AudioStatus } from '../types/audio.types';
 
 export interface IAudioJobDocument extends Omit<Document, 'model'> {
   _id: Types.ObjectId;
-  userId: Types.ObjectId;
+  userId: String;
   identifier: string;
   text: string;
   provider: string;
@@ -24,7 +24,7 @@ export interface IAudioJobDocument extends Omit<Document, 'model'> {
 
 const AudioJobSchema = new Schema<IAudioJobDocument>(
   {
-    userId:       { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId:       { type: String, ref: 'User', required: true, index: true },
     identifier:   { type: String, required: true, index: true },
     text:         { type: String, required: true, maxlength: 5000 },
     provider:     { type: String, required: true },

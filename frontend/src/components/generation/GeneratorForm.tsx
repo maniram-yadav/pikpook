@@ -77,7 +77,7 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
         });
 
         onJobsCreated(jobIds);
-        addToast(`${jobIds.length} image(s) queued for generation`, 'success');
+        addToast(`${jobIds.length} image(s) queued for generation. result will appear in Gallery.`, 'success');
       }
     } catch (err: any) {
       addToast(err.response?.data?.error?.message || 'Generation failed', 'error');

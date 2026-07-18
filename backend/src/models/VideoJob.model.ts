@@ -10,7 +10,7 @@ export interface ITextOverlay {
 }
 
 export interface IVideoJob {
-  userId: Types.ObjectId;
+  userId: string;
   identifier: string;
   status: VideoStatus;
   jobType: VideoJobType;
@@ -51,7 +51,7 @@ const TextOverlaySchema = new Schema<ITextOverlay>(
 
 const VideoJobSchema = new Schema<IVideoJobDocument>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: String, ref: 'User', required: true, index: true },
     identifier: { type: String, required: true, unique: true, index: true },
     status: {
       type: String,

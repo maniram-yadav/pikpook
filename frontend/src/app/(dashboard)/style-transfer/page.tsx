@@ -19,8 +19,8 @@ import { useGenerationJob } from '@/hooks/useGenerationJob';
 
 const SIZE_OPTIONS = [
   { value: '1024x1024', label: '1024 × 1024 (Square)' },
-  { value: '1024x1792', label: '1024 × 1792 (Portrait)' },
-  { value: '1792x1024', label: '1792 × 1024 (Landscape)' },
+  { value: '1024x1820', label: '1024 × 1820 (Portrait)' },
+  { value: '1820x1024', label: '1820 × 1024 (Landscape)' },
 ];
 
 export default function StyleTransferPage() {
@@ -79,7 +79,7 @@ export default function StyleTransferPage() {
         deductOptimistic(estimatedCost);
         const firstJobId = data.data.jobIds?.[0];
         if (firstJobId) setJobId(firstJobId);
-        addToast('Style transfer queued!', 'success');
+        addToast('Style transfer queued! result will appear in Gallery.', 'success');
       }
     } catch (err: any) {
       addToast(err.response?.data?.error?.message || 'Style transfer failed', 'error');

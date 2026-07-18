@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Mail, MessageSquare, Clock, MapPin, Send, CheckCircle, Sparkles } from 'lucide-react';
 import MarketingNav from '@/components/marketing/MarketingNav';
 import MarketingFooter from '@/components/marketing/MarketingFooter';
+import apiClient from '@/lib/apiClient';
 
 const CONTACT_REASONS = [
   'General inquiry',
@@ -73,9 +74,14 @@ export default function ContactPage() {
     }
     setError('');
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    setLoading(false);
-    setSubmitted(true);
+    try {
+      await apiClient.post('/api/contact', form);
+      setSubmitted(true);
+    } catch (err: any) {
+      setError(err.response?.data?.error?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
