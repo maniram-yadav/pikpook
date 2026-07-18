@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../config';
-import { mergeImageAndAudio, mergeImagesWithAudio } from '../services/ffmpeg.service';
+import { mergeImageAndAudio, mergeImagesWithAudio } from '../services/ffmpeg.service-v1';
 import { storageService } from '../services/storage.service';
 import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
 import { storyRepository } from '../repositories/story.repository';

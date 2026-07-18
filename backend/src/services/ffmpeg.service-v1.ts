@@ -228,28 +228,44 @@ export async function concatenateVideos(opts: {
       filterComplex = `${segments}concat=n=${N}:v=1:a=1[vout][aout]`;
     } else {
       const T = transitionDuration;
-      const filters: string[] = [];
+
+      // Video — xfade blends the shared frames between adjacent clips,
+      // which is what actually produces the visual transition.
+      const videoFilters: string[] = [];
       let prevVideo = '[0:v]';
-      let prevAudio = '[0:a]';
       let cumDur = durations[0];
 
       for (let i = 1; i < N; i++) {
         const isLast = i === N - 1;
         const outV = isLast ? '[vout]' : `[v${i}]`;
-        const outA = isLast ? '[aout]' : `[a${i}]`;
         const offset = Math.max(0, cumDur - T);
 
-        filters.push(
+        videoFilters.push(
           `${prevVideo}[${i}:v]xfade=transition=${transition}:duration=${T}:offset=${offset.toFixed(3)}${outV}`,
         );
-        filters.push(`${prevAudio}[${i}:a]acrossfade=d=${T}${outA}`);
 
         cumDur += durations[i] - T;
         prevVideo = outV;
-        prevAudio = outA;
       }
 
-      filterComplex = filters.join(';');
+      // Audio — hard-cut concatenation instead of acrossfade. Crossfading
+      // two different narration tracks plays both simultaneously for the
+      // transition window, which sounds like overlapping/garbled speech.
+      // Instead, trim the same `T` seconds the video transition borrows off
+      // the tail of every clip but the last, then concatenate back-to-back
+      // with no blending — this keeps audio in sync with the shortened
+      // video timeline while only ever playing one clip's audio at a time.
+      const audioFilters: string[] = [];
+      const audioLabels: string[] = [];
+      for (let i = 0; i < N; i++) {
+        const trimDur = i === N - 1 ? durations[i] : Math.max(0, durations[i] - T);
+        const label = `a${i}`;
+        audioFilters.push(`[${i}:a]atrim=0:${trimDur.toFixed(3)},asetpts=PTS-STARTPTS[${label}]`);
+        audioLabels.push(`[${label}]`);
+      }
+      audioFilters.push(`${audioLabels.join('')}concat=n=${N}:v=0:a=1[aout]`);
+
+      filterComplex = [...videoFilters, ...audioFilters].join(';');
     }
 
     cmd
@@ -377,6 +393,7 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
     const perImage = totalDuration / imageUrls.length;
     logger.info('Multi-image merge timing', { totalDuration, perImage, imageCount: imageUrls.length });
 
+    // Derive the output canvas from the first image's aspect ratio and reuse
     // it for every clip — concat requires all inputs to share one resolution.
     const dimensions = computeOutputDimensions(await getImageDimensions(imagePaths[0]));
     logger.info('Multi-image merge output canvas', { dimensions });
