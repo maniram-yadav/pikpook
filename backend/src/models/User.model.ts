@@ -24,7 +24,7 @@ export interface IUser {
   updatedAt: Date;
 }
 
-export interface IUserDocument extends IUser, Document {}
+export interface IUserDocument extends IUser, Document<string> {}
 
 const OAuthProviderSchema = new Schema<IOAuthProvider>(
   {
