@@ -136,11 +136,13 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
   };
 
   const handleDeleteImage = async () => {
+    alert("Image deletion is disaled temporarily.");
+    return;
     if (!storyId || deletingImage) return;
     setDeletingImage(true);
     try {
-      await apiClient.delete(`/api/story/${storyId}/scenes/${scene.sceneIndex}/images/${carouselIndex}`);
-      onImageDeleted?.(carouselIndex);
+      // await apiClient.delete(`/api/story/${storyId}/scenes/${scene.sceneIndex}/images/${carouselIndex}`);
+      // onImageDeleted?.(carouselIndex);
     } catch { /* ignore — parent will refresh on next poll */ }
     finally { setDeletingImage(false); }
   };
@@ -197,8 +199,9 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
                 <button
                   onClick={handleDeleteImage}
                   disabled={deletingImage}
-                  className="absolute bottom-2 right-2 p-1.5 rounded-full bg-red-600/80 hover:bg-red-600 transition-colors disabled:opacity-50"
+                  className="absolute hidden bottom-2 right-2 p-1.5 rounded-full bg-red-600/80 hover:bg-red-600 transition-colors disabled:opacity-50"
                   title="Delete this image"
+
                 >
                   <Trash2 className="h-3.5 w-3.5 text-white" />
                 </button>
@@ -235,7 +238,7 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
             </Badge>
           </div>
 
-          <p className="text-xs text-dark-300 mb-3">{scene.description}</p>
+          <p className="text-xs text-dark-700 mb-3">{scene.description}</p>
 
           {/* Prompt editor */}
           {onPromptChange && editing ? (
@@ -249,10 +252,11 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
             />
           ) : (
             <p
-              className={`text-xs text-dark-200 bg-dark-800 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
+              className={`text-xs text-dark-900 bg-cyan-100 border-1 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
               onClick={() => onPromptChange && setEditing(true)}
               title={onPromptChange ? 'Click to edit prompt' : undefined}
             >
+              <b>Scene Image Prompt : </b><br/>
               {scene.imagePrompt}
             </p>
           )}

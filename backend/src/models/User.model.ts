@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
+import { randomUUID } from 'crypto';
 
 export interface IOAuthProvider {
   provider: string;
@@ -35,6 +36,12 @@ const OAuthProviderSchema = new Schema<IOAuthProvider>(
 
 const UserSchema = new Schema<IUserDocument>(
   {
+    _id: {
+      type: String,
+      default: () => randomUUID(),
+      index: true,
+      unique:true,
+    },
     email: {
       type: String,
       required: true,

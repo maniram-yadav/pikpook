@@ -71,13 +71,15 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
   };
 
   const handleDelete = async () => {
+    alert("Delete is temporarily disabled.");
+    return;
     if (!window.confirm(`Delete "${story.title}" and all its images, audio, and videos? This cannot be undone.`)) {
       return;
     }
     setDeleting(true);
     try {
-      await apiClient.delete(`/api/story/${story._id}`);
-      onDeleted(story._id);
+      // await apiClient.delete(`/api/story/${story._id}`);
+      // onDeleted(story._id);
     } catch {
       setDeleting(false);
     }
@@ -205,7 +207,7 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
             type="button"
             onClick={(e) => { e.stopPropagation(); handleDelete(); }}
             disabled={deleting}
-            className="p-1.5 rounded hover:bg-red-900/40 transition-colors disabled:opacity-50"
+            className=" hidden p-1.5 rounded hover:bg-red-900/40 transition-colors disabled:opacity-50 disabled"
             title="Delete story and all resources"
           >
             <Trash2 className="h-4 w-4 text-red-400 hover:text-red-300" />
@@ -256,13 +258,13 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
         <>
           {/* Original story (collapsible) */}
           {story.rawText && (
-            <div className="border-t border-dark-600 bg-dark-800">
+            <div className="border-t border-dark-600 bg-cyan-100">
               <button
                 type="button"
                 onClick={() => setRawOpen((o) => !o)}
                 className="w-full flex items-center justify-between px-4 py-2 hover:bg-dark-750 transition-colors"
               >
-                <span className="text-xs font-semibold text-dark-200">
+                <span className="text-xs font-semibold text-blue-800 font-bold underline">
                   Original story
                 </span>
                 {rawOpen
@@ -271,7 +273,7 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
               </button>
               {rawOpen && (
                 <div className="px-4 pb-4">
-                  <p className="text-sm text-dark-200 whitespace-pre-wrap leading-relaxed">
+                  <p className="text-sm text-dark-800 whitespace-pre-wrap leading-relaxed">
                     {story.rawText}
                   </p>
                 </div>

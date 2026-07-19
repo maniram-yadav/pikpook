@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model, Types } from 'mongoose';
+import { randomUUID } from 'crypto';
 
 export interface ITransaction {
   userId: string;
@@ -17,6 +18,13 @@ export interface ITransactionDocument extends ITransaction, Document {}
 
 const TransactionSchema = new Schema<ITransactionDocument>(
   {
+    
+        _id: {
+          type: String,
+          default: () => randomUUID(),
+          index: true,
+          unique:true,
+        },
     userId: {
       type: String,
       ref: 'User',

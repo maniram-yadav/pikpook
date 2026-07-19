@@ -48,7 +48,7 @@ export default function Sidebar() {
               <Sparkles className="h-5 w-5 text-primary-600 group-hover:text-primary-500 group-hover:rotate-12 transition-all duration-300" />
               <div className="absolute inset-0 blur-md bg-primary-500/20 rounded-full" />
             </div>
-            <span className="font-bold text-sm whitespace-nowrap text-slate-900">AI Image Gen</span>
+            <span className="font-bold text-sm whitespace-nowrap text-slate-900">PikPook</span>
           </div>
         )}
         <button
