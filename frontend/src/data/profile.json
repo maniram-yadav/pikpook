@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "name": "Maniram Yadav",
+    "role": "Associate Staff Engineer",
+    "company": "Nagarro",
+    "tagline": "Backend Systems Engineer — Microservices, Event-Driven Architecture & Gen AI / LLM Systems",
+    "location": "India",
+    "status": "Open to opportunities",
+    "email": "maniramy3@gmail.com",
+    "phone": "+91-979546****",
+    "linkedin": "https://www.linkedin.com/in/maniram-yadav/",
+    "github": "https://github.com/maniram-yadav"
+  },
+  "summary": "Backend-focused software engineer with 7+ years building microservice and event-driven systems for logistics, marketplace and enterprise platforms — and, over the last year, applying that same systems discipline to Generative AI: retrieval pipelines, LLM orchestration and conversational agents. Comfortable owning a service from protocol design (gRPC/Kafka) through to production Kubernetes deployment, and leading small engineering teams to ship it. This very site, PikPook, is one of my personal builds — an end-to-end AI SaaS platform.",
+  "highlights": ["RAG Pipelines", "Event-Driven Microservices", "gRPC & Kafka", "Team Leadership", "LLM Orchestration"],
+  "stats": [
+    { "value": "7+", "label": "Years Experience" },
+    { "value": "5", "label": "Companies" },
+    { "value": "36", "label": "Technologies" },
+    { "value": "7", "label": "Major Projects Shipped" }
+  ],
+  "bootLines": [
+    "loading engineer_profile.json ...",
+    "linking stack :: java · go · typescript · python",
+    "rag_pipeline (7-layer) :: ONLINE",
+    "event_bus :: kafka · redis · activemq :: CONNECTED",
+    "status :: OPEN_TO_WORK"
+  ],
+  "networkNodes": ["FrontEnd","Backend","Java","Python", "Go", "TypeScript","Node.js","GenAI","System Design",
+   "Langchain","Kafka", "gRPC", "Redis", "LLM/RAG", "React"],
+
+  "skills": [
+    { "category": "Languages", "items": ["Java", "JavaScript", "TypeScript", "Python", "Go", "Rust"] },
+    { "category": "AI / Gen AI", "items": ["LLM Orchestration", "RAG Pipelines", "LangChain", "AI Agents", "Prompt Engineering"] },
+    { "category": "Cloud (AWS)", "items": ["S3", "SQS", "SNS", "Lambda", "EC2", "DynamoDB"] },
+    { "category": "Frameworks", "items": ["React", "Next.js", "Spring", "Hibernate", "gRPC", "HTML"] },
+    { "category": "Messaging", "items": ["Kafka", "ActiveMQ", "RabbitMQ", "Redis"] },
+    { "category": "Data & Ops", "items": ["Elasticsearch", "Logstash", "Kibana", "MySQL", "NoSQL", "Apache Camel", "Docker", "Kubernetes", "Jenkins"] }
+  ],
+  "experience": [
+    {
+      "company": "Nagarro",
+      "role": "Associate Staff Engineer",
+      "period": "Aug 2025 — Present",
+      "projects": [
+        {
+          "name": "Conversational Chat Assistant",
+          "context": "Banking Customer Chatbot",
+          "period": "Jan 2026 — Present",
+          "stack": ["Java", "OpenAI", "RAG", "WebSocket"],
+          "bullets": [
+            "Built the document ingestion pipeline to process PDFs and mixed file formats into retrieval-ready text chunks.",
+            "Implemented a 7-layer RAG pipeline (safety, parsing, caching, ranking, query rewriting, hybrid retrieval, response generation) to optimize query resolution.",
+            "Implemented hybrid search to improve accuracy and relevance of customer query responses."
+          ]
+        }
+      ]
+    },
+    {
+      "company": "OLX",
+      "role": "Software Engineer 2",
+      "period": "Jun 2022 — Apr 2023",
+      "projects": [
+        {
+          "name": "WFM Proxy",
+          "context": "OLX Auto Service Integration",
+          "period": "Jun 2022 — Apr 2023",
+          "stack": ["Go", "Redis", "REST"],
+          "bullets": [
+            "Built a proxy service in Go and Redis to apply transformation, business logic and filtering before delegating to downstream services.",
+            "Implemented API request deduplication using Redis caching to meet custom performance requirements.",
+            "Designed a microservice architecture combining REST and event-driven patterns for varied integration needs."
+          ]
+        },
+        {
+          "name": "OLX Auto Protean",
+          "context": "OLX Auto Customer Onboarding Automation",
+          "period": "Jun 2022 — Apr 2023",
+          "stack": ["Java", "TypeScript", "n8n", "Kafka", "GraphQL"],
+          "bullets": [
+            "Implemented Task Service and Form Service to store and manage automation details.",
+            "Built custom n8n workflows to support multiple business use cases.",
+            "Led a team of 4 engineers to deliver the end-to-end requirement."
+          ]
+        }
+      ]
+    },
+    {
+      "company": "Klearnow",
+      "role": "Senior Software Engineer",
+      "period": "Apr 2020 — Jun 2022",
+      "projects": [
+        {
+          "name": "KN — Custom Broker Panel",
+          "context": "Shipment Tracking Dashboard for Brokers",
+          "period": "Apr 2020 — Jun 2022",
+          "stack": ["Java", "React", "Go", "gRPC", "Protobuf", "Kafka", "Kubernetes"],
+          "bullets": [
+            "Implemented APIs for various business requirements using the gRPC protocol.",
+            "Designed end-to-end microservice workflows to support multiple use cases.",
+            "Built a custom EDI data model to interact with different countries' API services.",
+            "Used Kafka to implement event-based microservice communication.",
+            "Monitored the Kubernetes cluster hosting the deployed microservices.",
+            "Developed the broker form UI using React."
+          ]
+        },
+        {
+          "name": "KN — Jarvis",
+          "context": "Background Service for Shipment Data Analytics",
+          "period": "Jul 2021 — Jun 2022",
+          "stack": ["Go", "Redis", "Java", "Jersey"],
+          "bullets": [
+            "Worked with brokers to collect shipment metrics for a shipment analytics dashboard.",
+            "Developed a Go microservice for aggregating shipment data.",
+            "Integrated the KN-Jarvis microservice with a Redis cluster and supported all required APIs."
+          ]
+        }
+      ]
+    },
+    {
+      "company": "Glaucus",
+      "role": "Software Engineer",
+      "period": "Dec 2018 — Apr 2020",
+      "projects": [
+        {
+          "name": "FMS",
+          "context": "Freight Management System",
+          "period": "Nov 2018 — Apr 2020",
+          "stack": ["Java", "Spring", "Hibernate", "MySQL", "ActiveMQ"],
+          "bullets": [
+            "Contributed to a system managing address-to-address pricing of shipment transportation.",
+            "Worked with vendors and internal teams to gather requirements across use cases.",
+            "Designed and implemented a microservice architecture using ActiveMQ, Spring and Hibernate."
+          ]
+        },
+        {
+          "name": "Shipcoord",
+          "context": "Shipment Coordinator Service",
+          "period": "Apr 2019 — Mar 2020",
+          "stack": ["Java", "JMS", "Apache Camel", "Spring Boot", "ELK"],
+          "bullets": [
+            "Developed a loosely coupled coordinator service to exchange shipment data across microservices via event-driven communication.",
+            "Deployed and managed an ELK (Elasticsearch, Logstash, Kibana) stack for server log analytics.",
+            "Continuously monitored web servers to ensure smooth business processing."
+          ]
+        }
+      ]
+    },
+    {
+      "company": "Wipro",
+      "role": "Project Engineer",
+      "period": "Jun 2018 — Dec 2018",
+      "projects": []
+    }
+  ],
+  "projects": [
+    {
+      "id": "pikpook",
+      "name": "PikPook",
+      "tag": "Personal · MERN + Gen AI",
+      "tagline": "All-in-one generative AI SaaS — images, video, audio & automated story production",
+      "description": "A token-billed SaaS platform (the site you're on right now) that unifies image, video and audio generation behind one dashboard, with a pluggable provider architecture so new AI models drop in without touching business logic.",
+      "repo": "https://github.com/maniram-yadav/ai-image-generator",
+      "link": null,
+      "tech": ["Next.js 15", "React 19", "TypeScript", "Node.js / Express", "MongoDB", "Redis + BullMQ", "OpenAI", "Google Gemini", "Stripe / Razorpay / Cashfree", "Docker"],
+      "features": [
+        "Multi-model image generation (DALL-E 3, Stable Diffusion XL, Flux Pro, Google Imagen) with parallel batch generation and live job-status streaming",
+        "Text-to-video & image-to-video generation via Runway, Google Veo 3, Kling AI and Luma, with text-overlay compositing",
+        "Story Mode: an LLM pipeline that parses raw story text into scenes, generates per-scene art + narration, then merges them into a narrated video",
+        "Provider-pluggable architecture using Factory, Strategy and Observer patterns for image/video/LLM/payment providers",
+        "Token-based wallet & billing engine across three payment gateways",
+        "Redis-backed BullMQ job queues with dedicated background workers, JWT/OAuth auth, and Dockerized deployment"
+      ]
+    },
+    {
+      "id": "pitchperfect",
+      "name": "PitchPerfect",
+      "tag": "MERN + LLM",
+      "tagline": "Role-aware AI cold email generator for sales outreach & job applications",
+      "description": "A SaaS tool that generates cold emails tailored to the recipient's exact role rather than a generic template, with automated follow-up sequencing.",
+      "repo": null,
+      "link": "http://picthper.com/",
+      "tech": ["MERN Stack", "MongoDB", "Express", "React", "Node.js", "LLM (GPT-based) generation engine"],
+      "features": [
+        "Role intelligence across 38 business decision-maker roles and 21 job-seeker recipient roles",
+        "Dual generation engines: business outreach (sales/B2B) and job-application emails",
+        "Up to 3 unique email angles per request, plus automated 4-email follow-up sequences (Day 1 / 3 / 7 / 14)",
+        "Persona-adaptive tone, content and CTA generated automatically per recipient role",
+        "Free tier with no credit card required; encrypted handling of user data"
+      ]
+    },
+    {
+      "id": "leadlood",
+      "name": "LeadLood",
+      "tag": "MERN + Maps API",
+      "tagline": "Map-based B2B lead generation platform on top of Google Places data",
+      "description": "Turns any geographic area into a filtered, exportable prospect list by combining an interactive map UI with Google Places search.",
+      "repo": null,
+      "link": "https://leadlood.com/",
+      "tech": ["MERN Stack", "MongoDB", "Express", "React", "Node.js", "Google Places / Maps API", "JWT Auth"],
+      "features": [
+        "Map-based lead discovery — draw a custom radius or rectangle to pull business prospects from Google Places",
+        "Advanced filtering by category, keyword, rating, price level and operating hours",
+        "Real-time contact enrichment: phone, email, website and address per lead",
+        "One-click export to CSV, Excel and PDF for CRM import",
+        "Search history & analytics to track prospecting patterns over time",
+        "Token-based subscription billing with tiered plans; JWT auth and encrypted storage"
+      ]
+    }
+  ],
+  "education": [
+    { "school": "B.Tech, Computer Science & Engineering", "period": "Jul 2014 — May 2018", "sub": "" }
+  ]
+}
