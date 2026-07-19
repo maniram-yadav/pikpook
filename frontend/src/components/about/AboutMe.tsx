@@ -198,7 +198,7 @@ export default function AboutMe() {
             {profile.highlights.map((h) => (
               <span
                 key={h}
-                className="text-xs font-mono px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600"
+                className="text-xs font-mono px-3 py-1.5 rounded-full border border-black-50 bg-slate-50 text-slate-900"
               >
                 {h}
               </span>
@@ -225,7 +225,7 @@ export default function AboutMe() {
                   {group.items.map((item) => (
                     <span
                       key={item}
-                      className="text-xs font-mono px-2.5 py-1 rounded-md border border-slate-200 text-slate-600 transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 hover:-translate-y-0.5"
+                      className="text-xs font-mono px-2.5 py-1 rounded-md border border-blue-400 text-slate-600 transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 hover:-translate-y-0.5"
                     >
                       {item}
                     </span>
@@ -279,7 +279,7 @@ export default function AboutMe() {
                     </ul>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {p.stack.map((t) => (
-                        <span key={t} className="text-[11px] font-mono px-2 py-0.5 rounded border border-slate-200 text-slate-500">
+                        <span key={t} className="text-[11px] font-mono px-2 py-0.5 rounded border border-blue-400 text-slate-500">
                           {t}
                         </span>
                       ))}
@@ -330,26 +330,29 @@ export default function AboutMe() {
                   ))}
                 </div>
 
-                <div className="mt-5 flex gap-4">
+                <div className="mt-5 flex gap-4 bg-green-50 max-w-fit rounded-lg pl-2  pr-2">
                   {p.link && (
-                    <a
+                   <b> <a
                       href={p.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-mono text-slate-900 border-b border-primary-500 hover:text-primary-600 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-mono text-blue-800 border-b border-primary-500 hover:text-blue-600 transition-colors"
                     >
                       Live site <ExternalLink className="h-3 w-3" />
                     </a>
+                    </b>
                   )}
                   {p.repo && (
+                    <b>
                     <a
                       href={p.repo}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-mono text-slate-900 border-b border-primary-500 hover:text-primary-600 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-mono text-blue-800 border-b border-primary-500 hover:text-blue-600 transition-colors"
                     >
                       Source <Github className="h-3 w-3" />
                     </a>
+                    </b>
                   )}
                 </div>
               </div>
@@ -379,7 +382,7 @@ export default function AboutMe() {
             <Eyebrow>contact.init</Eyebrow>
             <h2 className="mt-2 mb-4 text-3xl font-bold text-slate-900">Let&apos;s build something.</h2>
             <p className="text-slate-600 leading-relaxed max-w-md">
-              I&apos;m currently open to backend / systems engineering and Gen AI roles. Reach out directly — I usually
+              I&apos;m currently open to Fullstack / Backend / and Gen AI roles. Reach out directly — I usually
               reply within a day.
             </p>
             <div className="mt-6 inline-flex items-center gap-2 text-xs font-mono text-green-600 border border-green-200 bg-green-50 px-3 py-1.5 rounded-full">
@@ -387,7 +390,7 @@ export default function AboutMe() {
               {profile.meta.status}
             </div>
             <div className="mt-8 inline-flex items-center gap-2 text-xs font-mono text-primary-600">
-              <Sparkles className="h-3.5 w-3.5" /> Built with this very platform&apos;s Next.js frontend.
+              <Sparkles className="h-3.5 w-3.5" /> Built with this very platform&apos;s MERN stack.
             </div>
           </div>
 

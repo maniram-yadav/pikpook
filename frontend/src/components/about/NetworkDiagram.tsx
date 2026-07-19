@@ -86,9 +86,11 @@ export function NetworkDiagram({ nodes, rotationSpeed = 3 }: NetworkDiagramProps
       ctx.arc(hub.x, hub.y, 8, 0, Math.PI * 2);
       ctx.fillStyle = ACCENT;
       ctx.fill();
-      ctx.font = '600 10px ui-monospace, monospace';
+      ctx.font = '600 13px ui-monospace, monospace';
       ctx.fillStyle = MUTED;
       ctx.textAlign = 'center';
+
+      ctx.fillStyle = 'blue'; 
       ctx.fillText('Skills Network', hub.x, hub.y + 22);
 
       points.forEach((n) => {
