@@ -12,6 +12,7 @@ services:
 
   backend:
     build: .
+    image: ${BACKEND_IMAGE:-ai-img-backend}:${IMAGE_TAG:-latest}
     container_name: ai-img-backend
     ports:
       - '4000:4000'

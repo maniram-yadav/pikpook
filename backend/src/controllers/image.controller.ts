@@ -7,7 +7,7 @@ import { jobEvents } from '../patterns/observer/JobEventEmitter';
 import { parsePaginationQuery } from '../utils/pagination';
 import { AppError } from '../middleware/errorHandler';
 import { log } from 'console';
-import {createLogger} from '@/config/logger';
+import { createLogger } from '../config/logger';
 
 const logger = createLogger('image.controller');
 
