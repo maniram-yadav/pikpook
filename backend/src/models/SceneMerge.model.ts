@@ -3,9 +3,8 @@ import type { VideoEffect } from '../services/ffmpeg.service';
 
 export type MergeStatus = 'queued' | 'processing' | 'done' | 'failed' | 'cancelled';
 
-export interface ISceneMergeDocument extends Document {
-  _id: string;
-  userId: Types.ObjectId;
+export interface ISceneMergeDocument extends Document<string> {
+  userId: string;
   storyId: Types.ObjectId;
   identifier: string;
   sceneIndex: number;

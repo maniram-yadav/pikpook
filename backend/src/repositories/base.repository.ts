@@ -14,7 +14,7 @@ export interface PaginatedResult<T> {
   totalPages: number;
 }
 
-export abstract class BaseRepository<T extends Omit<Document, 'model'>> {
+export abstract class BaseRepository<T extends Omit<Document<any>, 'model'>> {
   constructor(protected model: Model<T>) {}
 
   async findById(id: string): Promise<T | null> {

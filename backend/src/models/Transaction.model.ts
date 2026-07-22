@@ -14,7 +14,7 @@ export interface ITransaction {
   createdAt: Date;
 }
 
-export interface ITransactionDocument extends ITransaction, Document {}
+export interface ITransactionDocument extends ITransaction, Document<string> {}
 
 const TransactionSchema = new Schema<ITransactionDocument>(
   {

@@ -16,12 +16,14 @@ async function main(): Promise<void> {
   await connectDatabase();
   logger.info('MongoDB Database connected');
 
-  await connectPostgres();
-  logger.info('PostgreSQL connected');
+  if(config.dbProvider==='postgres'){    
+    await connectPostgres();
+    logger.info('PostgreSQL connected');
+    
+    await runMigrations();
+    logger.info('PostgreSQL migrations applied');
 
-  await runMigrations();
-  logger.info('PostgreSQL migrations applied');
-
+  }
   await startWorker();
   logger.info('Image processing worker started');
 

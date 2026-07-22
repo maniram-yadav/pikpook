@@ -1,15 +1,6 @@
 version: '3.8'
 
 services:
-  mongodb:
-    image: mongo:7
-    container_name: ai-img-mongodb
-    ports:
-      - '27017:27017'
-    volumes:
-      - mongodb_data:/data/db
-    restart: unless-stopped
-
   redis:
     image: redis:7-alpine
     container_name: ai-img-redis
@@ -21,18 +12,17 @@ services:
 
   backend:
     build: .
+    image: ${BACKEND_IMAGE:-ai-img-backend}:${IMAGE_TAG:-latest}
     container_name: ai-img-backend
     ports:
       - '4000:4000'
     env_file:
       - .env
     depends_on:
-      - mongodb
       - redis
     restart: unless-stopped
     volumes:
       - ./logs:/app/logs
 
 volumes:
-  mongodb_data:
   redis_data:
