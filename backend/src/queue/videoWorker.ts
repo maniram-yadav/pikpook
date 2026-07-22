@@ -1,19 +1,16 @@
 import { Worker } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import { videoGenerationService } from '../services/videoGeneration.service';
 import { createLogger } from '../config/logger';
 import { VideoJobData } from '../types/video.types';
 
 const logger = createLogger('video-worker');
 
-const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 const worker = new Worker<VideoJobData>(
   'video-generation',
   async (job) => videoGenerationService.processJob(job),
   {
-    connection: workerRedis,
+    connection: bullRedis,
     concurrency: 5,
     limiter: {
       max: 20,

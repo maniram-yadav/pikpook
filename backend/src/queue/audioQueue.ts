@@ -1,12 +1,9 @@
 import { Queue, Job } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import { AudioJobData } from '../types/audio.types';
 
-const queueRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 export const audioQueue = new Queue<AudioJobData>('audio-generation', {
-  connection: queueRedis,
+  connection: bullRedis,
   defaultJobOptions: {
     attempts: 2,
     backoff: { type: 'exponential', delay: 3000 },

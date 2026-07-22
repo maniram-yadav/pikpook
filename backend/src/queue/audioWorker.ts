@@ -1,19 +1,16 @@
 import { Worker } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import { audioGenerationService } from '../services/audioGeneration.service';
 import { createLogger } from '../config/logger';
 import { AudioJobData } from '../types/audio.types';
 
 const logger = createLogger('audio-worker');
 
-const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 const worker = new Worker<AudioJobData>(
   'audio-generation',
   async (job) => audioGenerationService.processJob(job),
   {
-    connection: workerRedis,
+    connection: bullRedis,
     concurrency: 5,
   },
 );

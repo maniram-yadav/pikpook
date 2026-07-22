@@ -1,6 +1,5 @@
 import { Queue, Job } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import type { VideoEffect } from '../services/ffmpeg.service';
 
 export interface MergeJobData {
@@ -14,10 +13,8 @@ export interface MergeJobData {
   effect: VideoEffect;
 }
 
-const queueRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 export const mergeQueue = new Queue<MergeJobData>('scene-merge', {
-  connection: queueRedis,
+  connection: bullRedis,
   defaultJobOptions: {
     attempts: 2,
     backoff: { type: 'exponential', delay: 3000 },

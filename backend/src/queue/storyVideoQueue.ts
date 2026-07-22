@@ -1,6 +1,5 @@
 import { Queue, Job } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import type { TransitionEffect } from '../services/ffmpeg.service';
 
 export interface StoryVideoJobData {
@@ -11,10 +10,8 @@ export interface StoryVideoJobData {
   transitionDuration: number;
 }
 
-const queueRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 export const storyVideoQueue = new Queue<StoryVideoJobData>('story-video', {
-  connection: queueRedis,
+  connection: bullRedis,
   defaultJobOptions: {
     attempts: 2,
     backoff: { type: 'exponential', delay: 5000 },

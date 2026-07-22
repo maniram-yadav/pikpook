@@ -1,19 +1,16 @@
 import { Worker } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import { generationService } from '../services/generation.service';
 import { createLogger } from '../config/logger';
 import { ImageJobData } from '../types/image.types';
 
 const logger = createLogger('image-worker');
 
-const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 const worker = new Worker<ImageJobData>(
   'image-generation',
   async (job) => generationService.processJob(job),
   {
-    connection: workerRedis,
+    connection: bullRedis,
     concurrency: 10,
     limiter: {
       max: 50,

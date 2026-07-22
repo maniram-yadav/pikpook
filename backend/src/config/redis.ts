@@ -47,5 +47,18 @@ redis.on('end', () => {
   logger.warn('Redis connection ended');
 });
 
-export { redis };
+// Shared connection for all BullMQ Queue/Worker instances. BullMQ requires
+// maxRetriesPerRequest: null on any connection passed to a Worker, and one
+// connection can safely be reused across many Queues/Workers — avoids
+// opening a separate Redis connection per queue (matters on providers like
+// Upstash that cap concurrent connections).
+const bullRedis = new Redis(config.redisUrl, {
+  maxRetriesPerRequest: null,
+});
+
+bullRedis.on('error', (error: Error) => {
+  logger.error('BullMQ redis connection error', { error: error.message });
+});
+
+export { redis, bullRedis };
 export default redis;

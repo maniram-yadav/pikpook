@@ -1,12 +1,9 @@
 import { Queue, Job } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import { ImageJobData } from '../types/image.types';
 
-const queueRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
 export const imageQueue = new Queue<ImageJobData>('image-generation', {
-  connection: queueRedis,
+  connection: bullRedis,
   defaultJobOptions: {
     attempts: 3,
     backoff: {

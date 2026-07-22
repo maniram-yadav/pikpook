@@ -1,9 +1,8 @@
 import { Worker, Job } from 'bullmq';
-import Redis from 'ioredis';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { config } from '../config';
+import { bullRedis } from '../config/redis';
 import { mergeImageAndAudio, mergeImagesWithAudio } from '../services/ffmpeg.service-v1';
 import { storageService } from '../services/storage.service';
 import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
@@ -12,8 +11,6 @@ import { createLogger } from '../config/logger';
 import type { MergeJobData } from './mergeQueue';
 
 const logger = createLogger('merge-worker');
-
-const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
 
 async function processMerge(job: Job<MergeJobData>): Promise<void> {
   const { mergeJobId, userId, storyId, sceneIndex, imageUrl, imageUrls, audioUrl, effect } = job.data;
@@ -110,7 +107,7 @@ async function processMerge(job: Job<MergeJobData>): Promise<void> {
 }
 
 const worker = new Worker<MergeJobData>('scene-merge', processMerge, {
-  connection: workerRedis,
+  connection: bullRedis,
   concurrency: 2,            // FFmpeg is CPU-heavy, keep concurrency low
 });
 
