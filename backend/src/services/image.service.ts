@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { imageJobRepository } from '../repositories/imageJob.repository';
+import { imageJobRepository, ImageJobFilter } from '../repositories/imageJob.repository';
 import { tokenService } from '../services/token.service';
 import { storageService } from '../services/storage.service';
 import { imageQueue } from '../queue/imageQueue';
@@ -178,8 +178,9 @@ class ImageService {
   async getUserHistory(
     userId: string,
     options: PaginationOptions,
+    filter: ImageJobFilter = {},
   ): Promise<PaginatedResult<IImageJobDocument>> {
-    const result = await imageJobRepository.findByUserId(userId, options);
+    const result = await imageJobRepository.findByUserIdWithFilter(userId, filter, options);
 
     await Promise.all(
       result.data.map(async (job) => {

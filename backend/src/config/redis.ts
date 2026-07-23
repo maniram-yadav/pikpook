@@ -53,7 +53,7 @@ const logger = createLogger('redis');
 // opening a separate Redis connection per queue (matters on providers like
 // Upstash that cap concurrent connections).
 // Set your desired maximum retry attempts (e.g., 20 attempts)
-const MAX_RECONNECT_ATTEMPTS = 5;
+const MAX_RECONNECT_ATTEMPTS = 2;
 // TLS is only enabled when REDIS_URL uses the `rediss://` scheme (ioredis
 // detects this from the URL itself) — forcing `tls: {}` unconditionally here
 // broke plain `redis://` endpoints (e.g. a self-hosted Redis on a private
