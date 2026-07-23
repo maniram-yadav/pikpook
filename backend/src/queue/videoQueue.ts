@@ -1,9 +1,9 @@
 import { Queue, Job } from 'bullmq';
-import { bullRedis } from '../config/redis';
+import { redis } from '../config/redis';
 import { VideoJobData } from '../types/video.types';
 
 export const videoQueue = new Queue<VideoJobData>('video-generation', {
-  connection: bullRedis,
+  connection: redis,
   defaultJobOptions: {
     attempts: 2,
     backoff: {

@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { bullRedis } from '../config/redis';
+import { redis } from '../config/redis';
 import { generationService } from '../services/generation.service';
 import { createLogger } from '../config/logger';
 import { ImageJobData } from '../types/image.types';
@@ -10,7 +10,7 @@ const worker = new Worker<ImageJobData>(
   'image-generation',
   async (job) => generationService.processJob(job),
   {
-    connection: bullRedis,
+    connection: redis,
     concurrency: 10,
     limiter: {
       max: 50,

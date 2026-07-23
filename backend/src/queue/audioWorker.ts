@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { bullRedis } from '../config/redis';
+import { redis } from '../config/redis';
 import { audioGenerationService } from '../services/audioGeneration.service';
 import { createLogger } from '../config/logger';
 import { AudioJobData } from '../types/audio.types';
@@ -10,7 +10,7 @@ const worker = new Worker<AudioJobData>(
   'audio-generation',
   async (job) => audioGenerationService.processJob(job),
   {
-    connection: bullRedis,
+    connection: redis,
     concurrency: 5,
   },
 );

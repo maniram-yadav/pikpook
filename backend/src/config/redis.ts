@@ -5,7 +5,7 @@ import { createLogger } from './logger';
 const logger = createLogger('redis');
 
 const redis = new Redis(config.redisUrl, {
-  maxRetriesPerRequest: 3,
+  maxRetriesPerRequest: null,
   retryStrategy(times: number): number | null {
     if (times > 10) {
       logger.error('Redis max retry attempts reached. Giving up.');
@@ -52,13 +52,31 @@ redis.on('end', () => {
 // connection can safely be reused across many Queues/Workers — avoids
 // opening a separate Redis connection per queue (matters on providers like
 // Upstash that cap concurrent connections).
-const bullRedis = new Redis(config.redisUrl, {
-  maxRetriesPerRequest: null,
-});
+// Set your desired maximum retry attempts (e.g., 20 attempts)
+// const MAX_RECONNECT_ATTEMPTS = 20;
 
-bullRedis.on('error', (error: Error) => {
-  logger.error('BullMQ redis connection error', { error: error.message });
-});
+// const bullRedis = new Redis(config.redisUrl, {
+//   tls: {}, 
+//   maxRetriesPerRequest: null, // Keep this null to satisfy BullMQ's internal validator
+  
+//   retryStrategy(times: number): number | null {
+//     // Stop trying if we have hit our maximum limit
+//     if (times > MAX_RECONNECT_ATTEMPTS) {
+//       logger.error(`BullMQ redis reconnection failed permanently after ${MAX_RECONNECT_ATTEMPTS} attempts.`);
+//       return null; // Returning null tells ioredis to stop retrying
+//     }
 
-export { redis, bullRedis };
+//     const delay = Math.min(times * 200, 5000);
+//     logger.warn(`BullMQ redis retry attempt ${times}/${MAX_RECONNECT_ATTEMPTS}, reconnecting in ${delay}ms`);
+//     return delay;
+//   },
+// });
+
+// bullRedis.on('connect', () => logger.info('BullMQ redis connected'));
+// bullRedis.on('ready', () => logger.info('BullMQ redis ready'));
+// bullRedis.on('error', (error: Error) => {
+//   logger.error('BullMQ redis connection error', { error: error.message });
+// });
+
+export { redis };
 export default redis;

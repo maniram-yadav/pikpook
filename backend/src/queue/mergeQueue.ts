@@ -1,5 +1,5 @@
 import { Queue, Job } from 'bullmq';
-import { bullRedis } from '../config/redis';
+import { redis } from '../config/redis';
 import type { VideoEffect } from '../services/ffmpeg.service';
 
 export interface MergeJobData {
@@ -14,7 +14,7 @@ export interface MergeJobData {
 }
 
 export const mergeQueue = new Queue<MergeJobData>('scene-merge', {
-  connection: bullRedis,
+  connection: redis,
   defaultJobOptions: {
     attempts: 2,
     backoff: { type: 'exponential', delay: 3000 },

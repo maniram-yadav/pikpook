@@ -2,7 +2,7 @@ import { Worker, Job } from 'bullmq';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { bullRedis } from '../config/redis';
+import { redis } from '../config/redis';
 import { mergeImageAndAudio, mergeImagesWithAudio } from '../services/ffmpeg.service-v1';
 import { storageService } from '../services/storage.service';
 import { sceneMergeRepository } from '../repositories/sceneMerge.repository';
@@ -107,7 +107,7 @@ async function processMerge(job: Job<MergeJobData>): Promise<void> {
 }
 
 const worker = new Worker<MergeJobData>('scene-merge', processMerge, {
-  connection: bullRedis,
+  connection: redis,
   concurrency: 2,            // FFmpeg is CPU-heavy, keep concurrency low
 });
 
