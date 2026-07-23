@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { LLMProviderFactory } from '../providers/llm/LLMProviderFactory';
-import { redis as redisClient } from '../config/redis';
+import { bullRedis as redisClient } from '../config/redis';
 import { createLogger } from '../config/logger';
 import { StoryScene, StoryCharacter } from '../types/prompt.types';
 import { tokenService } from './token.service';

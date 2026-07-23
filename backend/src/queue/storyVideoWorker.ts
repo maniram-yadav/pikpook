@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import axios from 'axios';
-import { redis } from '../config/redis';
+import { bullRedis } from '../config/redis';
 import { concatenateVideos } from '../services/ffmpeg.service';
 import { storageService } from '../services/storage.service';
 import { storyVideoRepository } from '../repositories/storyVideo.repository';
@@ -164,7 +164,7 @@ async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
 }
 
 const worker = new Worker<StoryVideoJobData>('story-video', processStoryVideo, {
-  connection: redis,
+  connection: bullRedis,
   concurrency: 1, // very CPU-heavy: concatenating multiple videos
 });
 

@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { redis } from '../config/redis';
+import { bullRedis } from '../config/redis';
 import { videoGenerationService } from '../services/videoGeneration.service';
 import { createLogger } from '../config/logger';
 import { VideoJobData } from '../types/video.types';
@@ -10,7 +10,7 @@ const worker = new Worker<VideoJobData>(
   'video-generation',
   async (job) => videoGenerationService.processJob(job),
   {
-    connection: redis,
+    connection: bullRedis,
     concurrency: 5,
     limiter: {
       max: 20,
