@@ -1,5 +1,5 @@
-import { Queue, Job } from 'bullmq';
-import { bullRedis } from '../config/redis';
+import { createQueue } from './factory';
+import { JobLike } from './types';
 import type { TransitionEffect } from '../services/ffmpeg.service';
 
 export interface StoryVideoJobData {
@@ -10,19 +10,16 @@ export interface StoryVideoJobData {
   transitionDuration: number;
 }
 
-export const storyVideoQueue = new Queue<StoryVideoJobData>('story-video', {
-  connection: bullRedis,
-  defaultJobOptions: {
-    attempts: 2,
-    backoff: { type: 'exponential', delay: 5000 },
-    removeOnComplete: { age: 3600 * 24 },
-    removeOnFail:    { age: 3600 * 72 },
-  },
+export const storyVideoQueue = createQueue<StoryVideoJobData>('story-video', 'story-video-queue', {
+  attempts: 2,
+  backoff: { type: 'exponential', delay: 5000 },
+  removeOnComplete: { age: 3600 * 24 },
+  removeOnFail:    { age: 3600 * 72 },
 });
 
 export async function addStoryVideoJob(
   data: StoryVideoJobData,
-): Promise<Job<StoryVideoJobData>> {
+): Promise<JobLike<StoryVideoJobData>> {
   return storyVideoQueue.add('story-video', data);
 }
 

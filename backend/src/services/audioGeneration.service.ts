@@ -1,4 +1,4 @@
-import { Job } from 'bullmq';
+import { JobLike } from '../queue/types';
 import { AudioProviderFactory } from '../providers/audio/AudioProviderFactory';
 import { storageService } from './storage.service';
 import { audioJobRepository } from '../repositories/audioJob.repository';
@@ -9,7 +9,7 @@ import { AudioJobData } from '../types/audio.types';
 const logger = createLogger('audio-generation-service');
 
 class AudioGenerationService {
-  async processJob(job: Job<AudioJobData>): Promise<void> {
+  async processJob(job: JobLike<AudioJobData>): Promise<void> {
     const { data } = job;
     const jobId = data.jobId!;
 

@@ -1,27 +1,24 @@
-import { Queue, Job } from 'bullmq';
-import { bullRedis } from '../config/redis';
+import { createQueue } from './factory';
+import { JobLike } from './types';
 import { ImageJobData } from '../types/image.types';
 
-export const imageQueue = new Queue<ImageJobData>('image-generation', {
-  connection: bullRedis,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 2000,
-    },
-    removeOnComplete: {
-      age: 3600 * 24,
-    },
-    removeOnFail: {
-      age: 3600 * 72,
-    },
+export const imageQueue = createQueue<ImageJobData>('image-generation', 'image-queue', {
+  attempts: 3,
+  backoff: {
+    type: 'exponential',
+    delay: 2000,
+  },
+  removeOnComplete: {
+    age: 3600 * 24,
+  },
+  removeOnFail: {
+    age: 3600 * 72,
   },
 });
 
 export async function addImageJob(
   data: ImageJobData,
-): Promise<Job<ImageJobData>> {
+): Promise<JobLike<ImageJobData>> {
   return imageQueue.add('generate', data);
 }
 

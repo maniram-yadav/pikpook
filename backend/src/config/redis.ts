@@ -55,8 +55,8 @@ const logger = createLogger('redis');
 // Set your desired maximum retry attempts (e.g., 20 attempts)
 const MAX_RECONNECT_ATTEMPTS = 20;
 logger.info(config.redisUrl);
+// TLS is only enabled when REDIS_URL uses the `rediss://` scheme (ioredis
 const bullRedis = new Redis(config.redisUrl, {
-  tls: {}, 
   maxRetriesPerRequest: null, // Keep this null to satisfy BullMQ's internal validator
   
   retryStrategy(times: number): number | null {
@@ -65,8 +65,8 @@ const bullRedis = new Redis(config.redisUrl, {
       logger.error(`BullMQ redis reconnection failed permanently after ${MAX_RECONNECT_ATTEMPTS} attempts.`);
       return null; // Returning null tells ioredis to stop retrying
     }
-
-    const delay = Math.min(times * 200, 5000);
+    times += 1;
+    const delay = Math.min(times * 1000, 5000);
     logger.warn(`BullMQ redis retry attempt ${times}/${MAX_RECONNECT_ATTEMPTS}, reconnecting in ${delay}ms`);
     return delay;
   },
@@ -77,6 +77,46 @@ bullRedis.on('ready', () => logger.info('BullMQ redis ready'));
 bullRedis.on('error', (error: Error) => {
   logger.error('BullMQ redis connection error', { error: error.message });
 });
+
+// All Queues/Workers share the single `bullRedis` connection above, so its
+// own 'connect'/'ready' events don't say which queue or worker is actually
+// using it. Each queue/worker module calls this with its own identifier
+// (e.g. 'audio-queue', 'audio-worker') to register tagged log lines for
+// that identifier against the shared connection's lifecycle events.
+const labeledConsumers = new Set<string>();
+
+export function withConnectionLabel(label: string): typeof bullRedis {
+  if (!labeledConsumers.has(label)) {
+    labeledConsumers.add(label);
+    logger.info(`[${label}] attached to shared BullMQ redis connection`);
+    bullRedis.on('connect', () => logger.info(`[${label}] BullMQ redis connected`));
+    bullRedis.on('ready', () => logger.info(`[${label}] BullMQ redis ready`));
+    bullRedis.on('reconnecting', () => logger.warn(`[${label}] BullMQ redis reconnecting`));
+    bullRedis.on('error', (error: Error) => {
+      logger.error(`[${label}] BullMQ redis connection error`, { error: error.message });
+    });
+  }
+  return bullRedis;
+}
+
+// BullMQ Workers hold their connection in a blocking read while waiting for
+// jobs, so multiplexing several Workers onto the single shared `bullRedis`
+// connection leaves it parked in a blocking call most of the time. Managed
+// providers with a connection-proxy layer (e.g. Upstash) reset connections
+// held in that state, which shows up as a repeating connect/ECONNRESET/retry
+// loop. Each Worker gets its own dedicated connection (cloned from the same
+// options via `.duplicate()`) so its blocking waits can't affect anyone else.
+export function createWorkerConnection(label: string): typeof bullRedis {
+  const connection = bullRedis.duplicate();
+  logger.info(`[${label}] created dedicated BullMQ redis connection`);
+  connection.on('connect', () => logger.info(`[${label}] BullMQ redis connected`));
+  connection.on('ready', () => logger.info(`[${label}] BullMQ redis ready`));
+  connection.on('reconnecting', () => logger.warn(`[${label}] BullMQ redis reconnecting`));
+  connection.on('error', (error: Error) => {
+    logger.error(`[${label}] BullMQ redis connection error`, { error: error.message });
+  });
+  return connection;
+}
 
 export { bullRedis };
 export default bullRedis;
