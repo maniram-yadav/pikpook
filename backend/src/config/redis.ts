@@ -53,9 +53,12 @@ const logger = createLogger('redis');
 // opening a separate Redis connection per queue (matters on providers like
 // Upstash that cap concurrent connections).
 // Set your desired maximum retry attempts (e.g., 20 attempts)
-const MAX_RECONNECT_ATTEMPTS = 20;
-logger.info(config.redisUrl);
+const MAX_RECONNECT_ATTEMPTS = 5;
 // TLS is only enabled when REDIS_URL uses the `rediss://` scheme (ioredis
+// detects this from the URL itself) — forcing `tls: {}` unconditionally here
+// broke plain `redis://` endpoints (e.g. a self-hosted Redis on a private
+// VPC) because ioredis would send a TLS handshake to a server that only
+// speaks plain TCP, causing an endless connect/retry loop.
 const bullRedis = new Redis(config.redisUrl, {
   maxRetriesPerRequest: null, // Keep this null to satisfy BullMQ's internal validator
   
