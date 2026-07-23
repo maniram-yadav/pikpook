@@ -303,6 +303,20 @@ docker push $FRONTEND_IMAGE:$IMAGE_TAG
 docker push $FRONTEND_IMAGE:${ENV}-latest
 ```
 
+
+```bash
+export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+export FRONTEND_URL_PREDICTED="https://${SVC_FRONTEND}-${PROJECT_NUMBER}.${REGION}.run.app"
+
+docker build \
+  --build-arg NEXT_PUBLIC_API_URL=$BACKEND_URL \
+  --build-arg NEXT_PUBLIC_APP_URL=$FRONTEND_URL_PREDICTED \
+  -t $FRONTEND_IMAGE:$IMAGE_TAG ./frontend
+docker tag  $FRONTEND_IMAGE:$IMAGE_TAG $FRONTEND_IMAGE:${ENV}-latest
+docker push $FRONTEND_IMAGE:$IMAGE_TAG
+docker push $FRONTEND_IMAGE:${ENV}-latest
+```
+
 > **Using Cloud Build instead of local Docker:**
 > ```bash
 > gcloud builds submit ./backend \
