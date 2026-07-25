@@ -25,7 +25,7 @@ export default function WalletPage() {
           apiClient.get('/api/wallet/transactions'),
         ]);
         if (balRes.data.success) setBalance(balRes.data.data.balance);
-        if (txRes.data.success) setTransactions(txRes.data.data.transactions);
+        if (txRes.data.success) setTransactions(txRes.data.data.data);
       } catch {
         // handled by interceptor
       } finally {

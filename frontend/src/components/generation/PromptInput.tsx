@@ -44,13 +44,13 @@ export default function PromptInput({ value, onChange, error }: PromptInputProps
           type="button"
           variant="ghost"
           size="sm"
-          className="absolute bottom-2 right-2 text-green"
+          className="absolute bottom-2 border-1 shadow-sm right-2 text-green"
           onClick={handleEnhance}
           loading={enhancing}
           disabled={!value.trim()}
         >
           <Sparkles className="h-3.5 w-3.5 mr-1" />
-          Enhance
+          Enhance Prompt
         </Button>
       </div>
       {error && <p className="text-xs text-red-400 mt-1">{error}</p>}

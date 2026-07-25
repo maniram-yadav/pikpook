@@ -1,5 +1,5 @@
 export interface Transaction {
-  id: string;
+  _id: string;
   type: string;
   tokens: number;
   amountUsd?: number;

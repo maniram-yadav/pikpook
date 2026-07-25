@@ -20,13 +20,13 @@ class TokenService {
   private async logTransaction(
     entry: Omit<Partial<ITransactionDocument>, 'userId'> & { userId: string },
   ): Promise<void> {
-    if (!Types.ObjectId.isValid(entry.userId)) {
-      logger.warn('Skipping Mongo transaction log for non-ObjectId userId (Postgres-backed user)', {
-        userId: entry.userId,
-        type: entry.type,
-      });
-      return;
-    }
+    // if (!Types.ObjectId.isValid(entry.userId)) {
+    //   logger.warn('Skipping Mongo transaction log for non-ObjectId userId (Postgres-backed user)', {
+    //     userId: entry.userId,
+    //     type: entry.type,
+    //   });
+    //   return;
+    // }
     await transactionRepository.create(entry as unknown as Partial<ITransactionDocument>);
   }
 
