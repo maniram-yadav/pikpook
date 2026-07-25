@@ -1,6 +1,7 @@
 'use client';
 
 import { useUIStore } from '@/store/uiStore';
+import { cn } from '@/utils/cn';
 
 interface PageWrapperProps {
   children: React.ReactNode;
@@ -13,8 +14,10 @@ export default function PageWrapper({ children, title, description }: PageWrappe
 
   return (
     <main
-      className="min-h-[calc(100vh-4rem)] transition-all duration-300 p-6"
-      style={{ marginLeft: sidebarOpen ? '16rem' : '4rem' }}
+      className={cn(
+        'min-h-[calc(100vh-4rem)] transition-all duration-300 p-6',
+        sidebarOpen ? 'lg:ml-64' : 'lg:ml-16',
+      )}
     >
       {(title || description) && (
         <div className="mb-6">

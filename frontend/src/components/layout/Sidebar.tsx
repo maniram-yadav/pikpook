@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -40,12 +41,23 @@ export default function Sidebar() {
   }, [setSidebarOpen]);
 
   return (
-    <aside
-      className={cn(
-        'fixed left-0 top-0 z-40 h-full bg-gradient-to-b from-white to-slate-50 border-r border-slate-300 transition-all duration-300 flex flex-col shadow-xl shadow-indigo-900/5',
-        sidebarOpen ? 'w-64' : 'w-16',
+    <>
+      {/* Mobile backdrop — closes the drawer without affecting main content layout */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden"
+          onClick={toggleSidebar}
+          aria-hidden="true"
+        />
       )}
-    >
+      <aside
+        className={cn(
+          'fixed left-0 top-0 z-40 h-full w-64 bg-gradient-to-b from-white to-slate-50 border-r border-slate-300 transition-all duration-300 flex flex-col shadow-xl shadow-indigo-900/5',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+          'lg:translate-x-0',
+          sidebarOpen ? 'lg:w-64' : 'lg:w-16',
+        )}
+      >
       {/* Logo */}
       <div className="flex items-center justify-between h-16 px-4 border-b border-slate-200">
         {sidebarOpen && (
@@ -99,6 +111,7 @@ export default function Sidebar() {
           );
         })}
       </nav>
-    </aside>
+      </aside>
+    </>
   );
 }

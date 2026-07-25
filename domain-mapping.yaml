@@ -1,0 +1,7 @@
+apiVersion: ://cloudrun.com
+kind: DomainMapping
+metadata:
+  name: ://pikpok.maniram.xyz # Replace with your actual domain
+  namespace: default
+spec:
+  routeName: frontend-dev # Matches your mappedRouteName

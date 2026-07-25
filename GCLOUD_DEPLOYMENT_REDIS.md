@@ -508,7 +508,27 @@ gcloud run services update-traffic backend-prod \
 
 ---
 
-## 14. Custom Domain (Optional)
+## 14. Custom Domain (GoDaddy → Cloud Run)
+
+Cloud Run's `domain-mappings` feature lets you point a domain you bought on GoDaddy straight at a Cloud Run service. Domain mapping is only available in [certain regions](https://cloud.google.com/run/docs/mapping-custom-domains) — if `$REGION` isn't supported, map the domain in a supported region (e.g. `us-central1`) even if your services run elsewhere, or front Cloud Run with a Global External HTTPS Load Balancer instead (see [note](#alternative-load-balancer--cloud-run) below).
+
+### 14.1 Verify domain ownership
+
+Google requires proof you own the domain before it will map it. Run:
+
+```bash
+gcloud domains verify yourdomain.com
+```
+
+This opens a browser flow via **Google Search Console**. Sign in with the same account used for `gcloud auth login`, then add/confirm the domain as a property. Search Console will show a TXT record — add it in GoDaddy:
+
+1. GoDaddy → **My Products** → your domain → **DNS** → **Manage DNS**
+2. Add a record: Type `TXT`, Name `@`, Value `<the string Search Console gave you>`, TTL 1 hour
+3. Back in Search Console, click **Verify** (DNS can take a few minutes to a few hours to propagate)
+
+> If the domain is already a verified property in Search Console under this Google account, you can skip straight to the next step.
+
+### 14.2 Create the domain mappings
 
 ```bash
 # Prod backend API
@@ -517,7 +537,7 @@ gcloud run domain-mappings create \
   --domain=api.yourdomain.com \
   --region=$REGION
 
-# Prod frontend
+# Prod frontend (apex/root domain)
 gcloud run domain-mappings create \
   --service=frontend-prod \
   --domain=yourdomain.com \
@@ -529,6 +549,57 @@ gcloud run domain-mappings create \
   --domain=dev.yourdomain.com \
   --region=$REGION
 ```
+
+If a mapping fails with a permission/ownership error, the domain (or its apex, for subdomains) isn't verified yet under the account running `gcloud` — redo step 14.1.
+
+### 14.3 Get the DNS records Cloud Run expects
+
+```bash
+gcloud run domain-mappings describe \
+  --domain=yourdomain.com \
+  --region=$REGION \
+  --format="table(status.resourceRecords)"
+```
+
+Repeat for `api.yourdomain.com` and `dev.yourdomain.com`. Each mapping returns either:
+- **Apex domain (`yourdomain.com`)** → a set of `A` and `AAAA` records (Cloud Run doesn't support CNAME at the root)
+- **Subdomain (`api.yourdomain.com`, `dev.yourdomain.com`)** → a single `CNAME` record pointing to `ghs.googlehosted.com.`
+
+### 14.4 Add the records in GoDaddy
+
+In GoDaddy → **DNS Management** for the domain:
+
+| Cloud Run needs | GoDaddy record | Name | Value | TTL |
+|---|---|---|---|---|
+| Apex `A` records | Type `A` | `@` | each IP from step 14.3 (add one row per IP) | 1 hour |
+| Apex `AAAA` records | Type `AAAA` | `@` | each IPv6 from step 14.3 | 1 hour |
+| Subdomain `CNAME` | Type `CNAME` | `api` (or `dev`) | `ghs.googlehosted.com.` | 1 hour |
+
+Notes specific to GoDaddy:
+- GoDaddy auto-creates a default `A @ Parked` record and sometimes a wildcard `CNAME` — delete/edit those if they conflict with the ones above (only one set of records per name/type is allowed).
+- GoDaddy typically doesn't allow a `CNAME` at `@` (the apex) — this is why Cloud Run gives you `A`/`AAAA` records for apex domains instead.
+- Leave "Forwarding" off for `yourdomain.com` in GoDaddy if it's set up — forwarding conflicts with serving the domain directly from Cloud Run.
+
+### 14.5 Wait for propagation and SSL provisioning
+
+```bash
+# Poll mapping status until CertificateStatus is CERTIFICATE_STATUS_ACTIVE
+gcloud run domain-mappings describe \
+  --domain=yourdomain.com \
+  --region=$REGION \
+  --format="value(status.conditions)"
+```
+
+DNS propagation from GoDaddy is usually 10–60 minutes; Google's managed SSL certificate provisions automatically after DNS resolves correctly and can take up to ~24 hours (usually much faster). Once active:
+
+```bash
+curl -I https://yourdomain.com
+curl -I https://api.yourdomain.com
+```
+
+#### Alternative: Load Balancer + Cloud Run
+
+If your Cloud Run region doesn't support domain mappings, or you want a CDN, Cloud Armor, or multiple services under one domain via URL paths, create a **Global External HTTPS Load Balancer** with a **Serverless NEG** pointing at each Cloud Run service, then in GoDaddy point the domain's `A`/`AAAA` records at the load balancer's static IP instead of using `domain-mappings`. This is more setup but removes the region restriction.
 
 ---
 
