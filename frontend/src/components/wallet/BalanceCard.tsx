@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { useWalletStore } from '@/store/walletStore';
 import { formatTokens, formatUsd } from '@/utils/formatTokens';
 
-const TOKENS_PER_USD = 1000;
+const TOKENS_PER_USD = 1.2;
 
 export default function BalanceCard() {
   const balance = useWalletStore((s) => s.balance);

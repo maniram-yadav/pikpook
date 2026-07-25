@@ -41,6 +41,7 @@ class PaymentTransactionService {
     packageId: string,
     ipAddress?: string,
     userEmail?: string,
+    customerPhone?: string,
   ): Promise<InitiateTransactionResult & { providerData: unknown }> {
     const pkg = RECHARGE_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
@@ -59,7 +60,7 @@ class PaymentTransactionService {
       tokens:      pkg.tokens,
       packageId:   pkg.id,
       description: `Recharge – ${pkg.name} package (${pkg.tokens.toLocaleString()} tokens)`,
-      metadata:    { packageName: pkg.name, bonusPercent: pkg.bonusPercent },
+      metadata:    { packageName: pkg.name, bonusPercent: pkg.bonusPercent, customerPhone },
       ipAddress,
     });
 
@@ -78,6 +79,7 @@ class PaymentTransactionService {
           tokens:        String(pkg.tokens),
           userId,
           ...(userEmail ? { userEmail } : {}),
+          ...(customerPhone ? { customerPhone } : {}),
         },
       });
     } catch (err) {

@@ -75,10 +75,9 @@ export class CashfreeProvider implements IPaymentProvider {
           customer_details: {
             customer_id: params.userId,
             customer_email: params.metadata.userEmail || undefined,
-            // Cashfree requires a phone number on every order; the app doesn't
-            // collect one at recharge time, so the Drop-in checkout page
-            // prompts the customer for it directly.
-            customer_phone: '9999999999',
+            // Cashfree requires a phone number on every order; collected from
+            // the user on the recharge form (with country code).
+            customer_phone: params.metadata.customerPhone || '9999999999',
           },
           // Both URLs point at the frontend, which proxies through to the
           // backend's /api/transactions/callback|webhook/cashfree endpoints —
