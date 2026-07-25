@@ -48,7 +48,8 @@ export default function WalletPage() {
 
         <div className="lg:col-span-2">
           <h2 className="text-lg font-semibold mb-3">Transaction History</h2>
-          <TransactionTable transactions={transactions} loading={loading} />
+          <div className='m-20 '>Comming Soon</div>
+          {/* <TransactionTable transactions={transactions} loading={loading} /> */}
         </div>
       </div>
 
