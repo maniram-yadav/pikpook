@@ -20,8 +20,8 @@ export default function TransactionTable({ transactions, loading }: TransactionT
     );
   }
 
-  if (!transactions || transactions.length === 0) {
-    return <p className="text-sm text-dark-400 text-center py-8">No transactions yet.</p>;
+  if (!transactions || transactions.length === 0 || transactions) {
+    return <p className="text-sm text-dark-400 text-center py-8">Under development</p>;
   }
 
   return (

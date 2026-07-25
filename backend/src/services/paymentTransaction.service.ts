@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
-import { paymentTransactionRepository } from '../repositories/paymentTransaction.repository';
+import { paymentTransactionRepository } from '../repositories/paymentTransaction.repository.factory';
 import { PaymentProviderFactory } from '../providers/payment/PaymentProviderFactory';
 import { tokenService } from './token.service';
 import { config } from '../config';
