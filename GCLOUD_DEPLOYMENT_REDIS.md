@@ -375,7 +375,12 @@ export SECRET_PREFIX="${ENV^^}"   # DEV or PROD (uppercased)
 
 > Deploy backend first to capture its URL for the frontend.
 
+> **Why `FRONTEND_URL` is set here even though the frontend doesn't exist yet:** Cloud Run service URLs are predictable (`SERVICE-PROJECT_NUMBER.REGION.run.app`), so we compute it up front. This matters because `--set-env-vars` **replaces the entire env-var set** on the revision it creates (unlike `--update-env-vars`, which merges). If `FRONTEND_URL` is left out of this base list, any later redeploy that reuses this same command wipes out the value patched in by step 11 and silently falls back to the app's `http://localhost:3000` default — which is what causes Cashfree's `return_url`/`notify_url` to point at localhost in production. Always include `FRONTEND_URL` here, and prefer `--update-env-vars` (not `--set-env-vars`) for one-off patches to a live service.
+
 ```bash
+export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+export FRONTEND_URL_PREDICTED="https://${SVC_FRONTEND}-${PROJECT_NUMBER}.${REGION}.run.app"
+
 gcloud run deploy $SVC_BACKEND \
   --image=$BACKEND_IMAGE:$IMAGE_TAG \
   --platform=managed \
@@ -393,6 +398,7 @@ gcloud run deploy $SVC_BACKEND \
   --set-env-vars="\
 NODE_ENV=$NODE_ENV_VALUE,\
 PORT=4000,\
+FRONTEND_URL=$FRONTEND_URL_PREDICTED,\
 IMAGE_PROVIDER=openai,\
 LLM_PROVIDER=openai,\
 PAYMENT_PROVIDER=stripe,\
@@ -466,7 +472,7 @@ echo "[$ENV] Frontend URL: $FRONTEND_URL"
 
 ## 11. Update Backend CORS
 
-After both services are up, patch the backend's `FRONTEND_URL` so CORS allows the frontend origin:
+`FRONTEND_URL` was already set to its predicted value in step 9, so this step is a confirmation, not the first time it's set — reconfirm it now that the frontend's actual URL is known (it should match the prediction unless a custom domain is in play):
 
 ```bash
 gcloud run services update $SVC_BACKEND \
@@ -620,6 +626,8 @@ docker build -t $FRONTEND_IMAGE:$IMAGE_TAG ./frontend && docker push $FRONTEND_I
 gcloud run deploy backend-prod --image=$BACKEND_IMAGE:$IMAGE_TAG --region=$REGION
 gcloud run deploy frontend-prod --image=$FRONTEND_IMAGE:$IMAGE_TAG --region=$REGION
 ```
+
+> Omitting env-var flags here is intentional and safe: `gcloud run deploy` with no `--set-env-vars`/`--update-env-vars` carries forward the previous revision's env vars (including `FRONTEND_URL`) unchanged. If you instead re-run the full step 9 command, that's also safe now that it includes `FRONTEND_URL=$FRONTEND_URL_PREDICTED` — just don't hand-edit that list to drop it, since `--set-env-vars` replaces the whole set rather than merging.
 
 ---
 

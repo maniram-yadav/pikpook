@@ -63,7 +63,6 @@ export class CashfreeProvider implements IPaymentProvider {
 
       const cashfreeUrl = `${this.baseUrl}/orders`;
       logger.info(cashfreeUrl);
-      logger.info(JSON.stringify(this.headers()));
 
       const response = await fetch(cashfreeUrl, {
         method: 'POST',

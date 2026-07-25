@@ -259,7 +259,12 @@ export SECRET_PREFIX="${ENV^^}"   # DEV or PROD (uppercased)
 
 > Deploy backend first to capture its URL for the frontend.
 
+> **Why `FRONTEND_URL` is set here even though the frontend doesn't exist yet:** Cloud Run service URLs are predictable (`SERVICE-PROJECT_NUMBER.REGION.run.app`), so we compute it up front. This matters because `--set-env-vars` **replaces the entire env-var set** on the revision it creates (unlike `--update-env-vars`, which merges). If `FRONTEND_URL` is left out of this base list, any later redeploy that reuses this same command wipes out the value patched in by step 10 and silently falls back to the app's `http://localhost:3000` default — which is what causes Cashfree's `return_url`/`notify_url` to point at localhost in production. Always include `FRONTEND_URL` here, and prefer `--update-env-vars` (not `--set-env-vars`) for one-off patches to a live service.
+
 ```bash
+export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+export FRONTEND_URL_PREDICTED="https://${SVC_FRONTEND}-${PROJECT_NUMBER}.${REGION}.run.app"
+
 gcloud run deploy $SVC_BACKEND \
   --image=$BACKEND_IMAGE:$IMAGE_TAG \
   --platform=managed \
@@ -275,6 +280,7 @@ gcloud run deploy $SVC_BACKEND \
   --set-env-vars="\
 NODE_ENV=$NODE_ENV_VALUE,\
 PORT=4000,\
+FRONTEND_URL=$FRONTEND_URL_PREDICTED,\
 IMAGE_PROVIDER=openai,\
 LLM_PROVIDER=openai,\
 PAYMENT_PROVIDER=stripe,\
@@ -318,12 +324,9 @@ echo "[$ENV] Backend URL: $BACKEND_URL"
 
 ## 8.5 Build and Push Frontend Docker Image
 
-Now that `$BACKEND_URL` is known, build the frontend image with it baked in via `--build-arg`. `NEXT_PUBLIC_APP_URL` uses Cloud Run's predictable URL format (`SERVICE-PROJECT_NUMBER.REGION.run.app`) so it doesn't require a prior frontend deploy to know its own URL.
+Now that `$BACKEND_URL` is known, build the frontend image with it baked in via `--build-arg`. `NEXT_PUBLIC_APP_URL` reuses the same `$FRONTEND_URL_PREDICTED` computed in step 8 (Cloud Run's predictable URL format: `SERVICE-PROJECT_NUMBER.REGION.run.app`), so it doesn't require a prior frontend deploy to know its own URL.
 
 ```bash
-export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
-export FRONTEND_URL_PREDICTED="https://${SVC_FRONTEND}-${PROJECT_NUMBER}.${REGION}.run.app"
-
 docker build \
   --build-arg NEXT_PUBLIC_API_URL=$BACKEND_URL \
   --build-arg NEXT_PUBLIC_APP_URL=$FRONTEND_URL_PREDICTED \
@@ -380,7 +383,7 @@ echo "[$ENV] Frontend URL: $FRONTEND_URL"
 
 ## 10. Update Backend CORS
 
-After both services are up, patch the backend's `FRONTEND_URL` so CORS allows the frontend origin. The frontend is also deployed with `--tag=$IMAGE_TAG`, which gets its own per-revision URL distinct from the base service URL — pass it via `CORS_ADDITIONAL_ORIGINS` (comma-separated) so requests from that tagged URL aren't rejected:
+`FRONTEND_URL` was already set to its predicted value in step 8, so this step is a confirmation, not the first time it's set — reconfirm it now that the frontend's actual URL is known (it should match the prediction unless a custom domain is in play), and add `CORS_ADDITIONAL_ORIGINS` for the frontend's per-revision tagged URL (`--tag=$IMAGE_TAG` gives it a URL distinct from the base service URL) so requests from that tagged URL aren't rejected:
 
 ```bash
 export FRONTEND_TAGGED_URL=$(gcloud run services describe $SVC_FRONTEND \
@@ -474,6 +477,8 @@ docker build \
 gcloud run deploy backend-prod --image=$BACKEND_IMAGE:$IMAGE_TAG --region=$REGION
 gcloud run deploy frontend-prod --image=$FRONTEND_IMAGE:$IMAGE_TAG --region=$REGION
 ```
+
+> Omitting env-var flags here is intentional and safe: `gcloud run deploy` with no `--set-env-vars`/`--update-env-vars` carries forward the previous revision's env vars (including `FRONTEND_URL`) unchanged. If you instead re-run the full step 8 command, that's also safe now that it includes `FRONTEND_URL=$FRONTEND_URL_PREDICTED` — just don't hand-edit that list to drop it, since `--set-env-vars` replaces the whole set rather than merging.
 
 ---
 
