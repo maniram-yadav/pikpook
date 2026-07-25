@@ -24,21 +24,6 @@ async function main(): Promise<void> {
     logger.info('PostgreSQL migrations applied');
 
   }
-  await startWorker();
-  logger.info('Image processing worker started');
-
-  await startVideoWorker();
-  logger.info('Video processing worker started');
-
-  await startAudioWorker();
-  logger.info('Audio processing worker started');
-
-  await startMergeWorker();
-  logger.info('Scene merge worker started');
-
-  await startStoryVideoWorker();
-  logger.info('Story video worker started');
-
   const server = app.listen(config.port, () => {
     logger.info(`Server listening on port ${config.port}`, {
       env: config.nodeEnv,
@@ -46,6 +31,24 @@ async function main(): Promise<void> {
       frontendUrl: config.frontendUrl,
     });
   });
+
+  // Workers connect to Redis in the background so a slow/unreachable Redis
+  // can't block Cloud Run's startup probe from seeing this port open.
+  const workerStarters: Array<[string, () => Promise<void>]> = [
+    ['Image processing', startWorker],
+    ['Video processing', startVideoWorker],
+    ['Audio processing', startAudioWorker],
+    ['Scene merge', startMergeWorker],
+    ['Story video', startStoryVideoWorker],
+  ];
+
+  for (const [name, start] of workerStarters) {
+    start()
+      .then(() => logger.info(`${name} worker started`))
+      .catch((err) => logger.error(`${name} worker failed to start`, {
+        error: err instanceof Error ? err.message : String(err),
+      }));
+  }
 
   const shutdown = async (signal: string): Promise<void> => {
     logger.info(`Received ${signal}. Starting graceful shutdown...`);

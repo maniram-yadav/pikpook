@@ -303,6 +303,20 @@ docker push $FRONTEND_IMAGE:$IMAGE_TAG
 docker push $FRONTEND_IMAGE:${ENV}-latest
 ```
 
+
+```bash
+export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+export FRONTEND_URL_PREDICTED="https://${SVC_FRONTEND}-${PROJECT_NUMBER}.${REGION}.run.app"
+
+docker build \
+  --build-arg NEXT_PUBLIC_API_URL=$BACKEND_URL \
+  --build-arg NEXT_PUBLIC_APP_URL=$FRONTEND_URL_PREDICTED \
+  -t $FRONTEND_IMAGE:$IMAGE_TAG ./frontend
+docker tag  $FRONTEND_IMAGE:$IMAGE_TAG $FRONTEND_IMAGE:${ENV}-latest
+docker push $FRONTEND_IMAGE:$IMAGE_TAG
+docker push $FRONTEND_IMAGE:${ENV}-latest
+```
+
 > **Using Cloud Build instead of local Docker:**
 > ```bash
 > gcloud builds submit ./backend \
@@ -361,7 +375,12 @@ export SECRET_PREFIX="${ENV^^}"   # DEV or PROD (uppercased)
 
 > Deploy backend first to capture its URL for the frontend.
 
+> **Why `FRONTEND_URL` is set here even though the frontend doesn't exist yet:** Cloud Run service URLs are predictable (`SERVICE-PROJECT_NUMBER.REGION.run.app`), so we compute it up front. This matters because `--set-env-vars` **replaces the entire env-var set** on the revision it creates (unlike `--update-env-vars`, which merges). If `FRONTEND_URL` is left out of this base list, any later redeploy that reuses this same command wipes out the value patched in by step 11 and silently falls back to the app's `http://localhost:3000` default — which is what causes Cashfree's `return_url`/`notify_url` to point at localhost in production. Always include `FRONTEND_URL` here, and prefer `--update-env-vars` (not `--set-env-vars`) for one-off patches to a live service.
+
 ```bash
+export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNumber)")
+export FRONTEND_URL_PREDICTED="https://${SVC_FRONTEND}-${PROJECT_NUMBER}.${REGION}.run.app"
+
 gcloud run deploy $SVC_BACKEND \
   --image=$BACKEND_IMAGE:$IMAGE_TAG \
   --platform=managed \
@@ -379,6 +398,7 @@ gcloud run deploy $SVC_BACKEND \
   --set-env-vars="\
 NODE_ENV=$NODE_ENV_VALUE,\
 PORT=4000,\
+FRONTEND_URL=$FRONTEND_URL_PREDICTED,\
 IMAGE_PROVIDER=openai,\
 LLM_PROVIDER=openai,\
 PAYMENT_PROVIDER=stripe,\
@@ -452,7 +472,7 @@ echo "[$ENV] Frontend URL: $FRONTEND_URL"
 
 ## 11. Update Backend CORS
 
-After both services are up, patch the backend's `FRONTEND_URL` so CORS allows the frontend origin:
+`FRONTEND_URL` was already set to its predicted value in step 9, so this step is a confirmation, not the first time it's set — reconfirm it now that the frontend's actual URL is known (it should match the prediction unless a custom domain is in play):
 
 ```bash
 gcloud run services update $SVC_BACKEND \
@@ -494,7 +514,27 @@ gcloud run services update-traffic backend-prod \
 
 ---
 
-## 14. Custom Domain (Optional)
+## 14. Custom Domain (GoDaddy → Cloud Run)
+
+Cloud Run's `domain-mappings` feature lets you point a domain you bought on GoDaddy straight at a Cloud Run service. Domain mapping is only available in [certain regions](https://cloud.google.com/run/docs/mapping-custom-domains) — if `$REGION` isn't supported, map the domain in a supported region (e.g. `us-central1`) even if your services run elsewhere, or front Cloud Run with a Global External HTTPS Load Balancer instead (see [note](#alternative-load-balancer--cloud-run) below).
+
+### 14.1 Verify domain ownership
+
+Google requires proof you own the domain before it will map it. Run:
+
+```bash
+gcloud domains verify yourdomain.com
+```
+
+This opens a browser flow via **Google Search Console**. Sign in with the same account used for `gcloud auth login`, then add/confirm the domain as a property. Search Console will show a TXT record — add it in GoDaddy:
+
+1. GoDaddy → **My Products** → your domain → **DNS** → **Manage DNS**
+2. Add a record: Type `TXT`, Name `@`, Value `<the string Search Console gave you>`, TTL 1 hour
+3. Back in Search Console, click **Verify** (DNS can take a few minutes to a few hours to propagate)
+
+> If the domain is already a verified property in Search Console under this Google account, you can skip straight to the next step.
+
+### 14.2 Create the domain mappings
 
 ```bash
 # Prod backend API
@@ -503,7 +543,7 @@ gcloud run domain-mappings create \
   --domain=api.yourdomain.com \
   --region=$REGION
 
-# Prod frontend
+# Prod frontend (apex/root domain)
 gcloud run domain-mappings create \
   --service=frontend-prod \
   --domain=yourdomain.com \
@@ -515,6 +555,57 @@ gcloud run domain-mappings create \
   --domain=dev.yourdomain.com \
   --region=$REGION
 ```
+
+If a mapping fails with a permission/ownership error, the domain (or its apex, for subdomains) isn't verified yet under the account running `gcloud` — redo step 14.1.
+
+### 14.3 Get the DNS records Cloud Run expects
+
+```bash
+gcloud run domain-mappings describe \
+  --domain=yourdomain.com \
+  --region=$REGION \
+  --format="table(status.resourceRecords)"
+```
+
+Repeat for `api.yourdomain.com` and `dev.yourdomain.com`. Each mapping returns either:
+- **Apex domain (`yourdomain.com`)** → a set of `A` and `AAAA` records (Cloud Run doesn't support CNAME at the root)
+- **Subdomain (`api.yourdomain.com`, `dev.yourdomain.com`)** → a single `CNAME` record pointing to `ghs.googlehosted.com.`
+
+### 14.4 Add the records in GoDaddy
+
+In GoDaddy → **DNS Management** for the domain:
+
+| Cloud Run needs | GoDaddy record | Name | Value | TTL |
+|---|---|---|---|---|
+| Apex `A` records | Type `A` | `@` | each IP from step 14.3 (add one row per IP) | 1 hour |
+| Apex `AAAA` records | Type `AAAA` | `@` | each IPv6 from step 14.3 | 1 hour |
+| Subdomain `CNAME` | Type `CNAME` | `api` (or `dev`) | `ghs.googlehosted.com.` | 1 hour |
+
+Notes specific to GoDaddy:
+- GoDaddy auto-creates a default `A @ Parked` record and sometimes a wildcard `CNAME` — delete/edit those if they conflict with the ones above (only one set of records per name/type is allowed).
+- GoDaddy typically doesn't allow a `CNAME` at `@` (the apex) — this is why Cloud Run gives you `A`/`AAAA` records for apex domains instead.
+- Leave "Forwarding" off for `yourdomain.com` in GoDaddy if it's set up — forwarding conflicts with serving the domain directly from Cloud Run.
+
+### 14.5 Wait for propagation and SSL provisioning
+
+```bash
+# Poll mapping status until CertificateStatus is CERTIFICATE_STATUS_ACTIVE
+gcloud run domain-mappings describe \
+  --domain=yourdomain.com \
+  --region=$REGION \
+  --format="value(status.conditions)"
+```
+
+DNS propagation from GoDaddy is usually 10–60 minutes; Google's managed SSL certificate provisions automatically after DNS resolves correctly and can take up to ~24 hours (usually much faster). Once active:
+
+```bash
+curl -I https://yourdomain.com
+curl -I https://api.yourdomain.com
+```
+
+#### Alternative: Load Balancer + Cloud Run
+
+If your Cloud Run region doesn't support domain mappings, or you want a CDN, Cloud Armor, or multiple services under one domain via URL paths, create a **Global External HTTPS Load Balancer** with a **Serverless NEG** pointing at each Cloud Run service, then in GoDaddy point the domain's `A`/`AAAA` records at the load balancer's static IP instead of using `domain-mappings`. This is more setup but removes the region restriction.
 
 ---
 
@@ -535,6 +626,8 @@ docker build -t $FRONTEND_IMAGE:$IMAGE_TAG ./frontend && docker push $FRONTEND_I
 gcloud run deploy backend-prod --image=$BACKEND_IMAGE:$IMAGE_TAG --region=$REGION
 gcloud run deploy frontend-prod --image=$FRONTEND_IMAGE:$IMAGE_TAG --region=$REGION
 ```
+
+> Omitting env-var flags here is intentional and safe: `gcloud run deploy` with no `--set-env-vars`/`--update-env-vars` carries forward the previous revision's env vars (including `FRONTEND_URL`) unchanged. If you instead re-run the full step 9 command, that's also safe now that it includes `FRONTEND_URL=$FRONTEND_URL_PREDICTED` — just don't hand-edit that list to drop it, since `--set-env-vars` replaces the whole set rather than merging.
 
 ---
 

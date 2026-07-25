@@ -6,6 +6,7 @@ import { useUIStore } from '@/store/uiStore';
 import { useWalletStore } from '@/store/walletStore';
 import { formatTokens } from '@/utils/formatTokens';
 import { Badge } from '@/components/ui/Badge';
+import { cn } from '@/utils/cn';
 
 export default function Topbar() {
   const { data: session } = useSession();
@@ -14,8 +15,10 @@ export default function Topbar() {
 
   return (
     <header
-      className="sticky top-0 z-30 h-16 bg-zinc-200 backdrop-blur-md border-b border-slate-200 shadow-md shadow-slate-900/5 flex items-center justify-between px-6 transition-[margin] duration-300"
-      style={{ marginLeft: sidebarOpen ? '16rem' : '4rem' }}
+      className={cn(
+        'sticky top-0 z-30 h-16 bg-zinc-200 backdrop-blur-md border-b border-slate-200 shadow-md shadow-slate-900/5 flex items-center justify-between px-6 transition-[margin] duration-300',
+        sidebarOpen ? 'lg:ml-64' : 'lg:ml-16',
+      )}
     >
       <button
         onClick={toggleSidebar}

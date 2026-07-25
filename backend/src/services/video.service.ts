@@ -152,7 +152,7 @@ class VideoService {
     }
 
     await videoJobRepository.updateJobResult(jobId, { status: 'cancelled' });
-    await tokenService.refund(userId, job.tokenCost);
+    // await tokenService.refund(userId, job.tokenCost);
 
     logger.info('Video job cancelled', { jobId, userId });
   }

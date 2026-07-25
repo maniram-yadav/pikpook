@@ -7,6 +7,9 @@ import { WebhookPayload } from '../types/paymentTransaction.types';
 
 const logger = createLogger('payment-transaction-controller');
 
+// E.164: '+' followed by country code + subscriber number, 8-15 digits total.
+const PHONE_REGEX = /^\+[1-9]\d{7,14}$/;
+
 // ─── Authenticated endpoints ──────────────────────────────────────────────────
 
 /**
@@ -18,9 +21,16 @@ const logger = createLogger('payment-transaction-controller');
  * provider's client secret / order ID so the frontend can complete payment.
  */
 const initiateTransaction = asyncHandler(async (req: Request, res: Response) => {
-  const { packageId } = req.body as { packageId?: string };
+  const { packageId, customerPhone } = req.body as { packageId?: string; customerPhone?: string };
   if (!packageId) {
     throw new AppError('packageId is required', 400, 'VALIDATION_ERROR');
+  }
+  if (!customerPhone || !PHONE_REGEX.test(customerPhone.trim())) {
+    throw new AppError(
+      'A valid customerPhone including country code is required, e.g. +919876543210',
+      400,
+      'VALIDATION_ERROR',
+    );
   }
 
   const ipAddress =
@@ -32,6 +42,7 @@ const initiateTransaction = asyncHandler(async (req: Request, res: Response) => 
     packageId,
     ipAddress,
     req.user!.email,
+    customerPhone.trim(),
   );
 
   res.status(200).json({ success: true, data: result });

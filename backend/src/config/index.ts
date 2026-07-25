@@ -10,7 +10,12 @@ const envSchema = z.object({
   // Which database backend stores user accounts.
   DB_PROVIDER: z.enum(['mongo', 'postgres']).default('mongo'),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
-  REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
+  // Which backend powers the job queues (image/audio/video/merge/story-video).
+  // 'redis' uses BullMQ + Redis (durable, multi-process). 'memory' uses an
+  // in-process in-memory queue (no external dependency, state lost on restart,
+  // single-process only) — handy for local dev or environments without Redis.
+  QUEUE_DRIVER: z.enum(['redis', 'memory']).default('redis'),
+  REDIS_URL: z.string().optional(),
 
   // PostgreSQL / Google Cloud SQL
   POSTGRES_URL: z.string().optional(),
@@ -85,6 +90,14 @@ const envSchema = z.object({
   RATE_LIMIT_AUTH_MAX:          z.string().default('20'),
   RATE_LIMIT_GENERATION_WINDOW_MS: z.string().default(String(60 * 1000)),
   RATE_LIMIT_GENERATION_MAX:       z.string().default('60'),
+}).superRefine((data, ctx) => {
+  if (data.QUEUE_DRIVER === 'redis' && !data.REDIS_URL) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['REDIS_URL'],
+      message: 'REDIS_URL is required when QUEUE_DRIVER=redis',
+    });
+  }
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -108,7 +121,8 @@ export const config = {
 
   dbProvider: env.DB_PROVIDER,
   mongodbUri: env.MONGODB_URI,
-  redisUrl: env.REDIS_URL,
+  queueDriver: env.QUEUE_DRIVER,
+  redisUrl: env.REDIS_URL ?? '',
 
   postgres: {
     url: env.POSTGRES_URL,

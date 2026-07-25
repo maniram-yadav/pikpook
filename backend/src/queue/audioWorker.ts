@@ -1,19 +1,15 @@
-import { Worker } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { createWorker } from './factory';
 import { audioGenerationService } from '../services/audioGeneration.service';
 import { createLogger } from '../config/logger';
 import { AudioJobData } from '../types/audio.types';
 
 const logger = createLogger('audio-worker');
 
-const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
-const worker = new Worker<AudioJobData>(
+const worker = createWorker<AudioJobData>(
   'audio-generation',
+  'audio-worker',
   async (job) => audioGenerationService.processJob(job),
   {
-    connection: workerRedis,
     concurrency: 5,
   },
 );
@@ -36,6 +32,6 @@ export async function startAudioWorker(): Promise<void> {
 }
 
 export async function stopAudioWorker(): Promise<void> {
-  logger.info('Shutting down audio generation worker');
+  logger.info('Shutting down audio worker');
   await worker.close();
 }

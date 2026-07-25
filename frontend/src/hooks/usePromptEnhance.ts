@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 
 export function usePromptEnhance() {
   const [enhancing, setEnhancing] = useState(false);
@@ -9,6 +10,7 @@ export function usePromptEnhance() {
 
   const enhance = useCallback(async (prompt: string, style?: string, targetModel?: string) => {
     if (!prompt.trim()) return prompt;
+    if (!hasSufficientBalance()) return prompt;
     setEnhancing(true);
     setError(null);
 

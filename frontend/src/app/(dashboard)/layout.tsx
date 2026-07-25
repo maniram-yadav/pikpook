@@ -7,6 +7,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import Topbar from '@/components/layout/Topbar';
 import { Spinner } from '@/components/ui/Spinner';
 import { useWallet } from '@/hooks/useWallet';
+import { InsufficientBalanceModal } from '@/components/wallet/InsufficientBalanceModal';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { status } = useSession();
@@ -34,6 +35,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Sidebar />
       <Topbar />
       {children}
+      <InsufficientBalanceModal />
     </div>
   );
 }

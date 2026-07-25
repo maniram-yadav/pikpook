@@ -74,7 +74,8 @@ const streamJob = async (req: Request, res: Response): Promise<void> => {
 
 const getHistory = asyncHandler(async (req: Request, res: Response) => {
   const pagination = parsePaginationQuery(req.query as Record<string, string>);
-  const data = await imageService.getUserHistory(req.user!.id, pagination);
+  const { status, model } = req.query as Record<string, string | undefined>;
+  const data = await imageService.getUserHistory(req.user!.id, pagination, { status, model });
   res.status(200).json({ success: true, data });
 });
 

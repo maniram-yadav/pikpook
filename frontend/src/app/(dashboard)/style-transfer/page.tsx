@@ -15,6 +15,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { useWalletStore } from '@/store/walletStore';
 import { formatTokens } from '@/utils/formatTokens';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import { useGenerationJob } from '@/hooks/useGenerationJob';
 
 const SIZE_OPTIONS = [
@@ -52,6 +53,7 @@ export default function StyleTransferPage() {
 
   const handleSubmit = async () => {
     if (!file || !style) return;
+    if (!hasSufficientBalance()) return;
     setSubmitting(true);
     setResultUrl(null);
     setJobId(null);

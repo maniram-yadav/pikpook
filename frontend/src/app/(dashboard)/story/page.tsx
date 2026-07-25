@@ -5,6 +5,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { storySchema, type StoryFormData } from '@/lib/validators/story.schema';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import { useToast } from '@/providers/ToastProvider';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { Card } from '@/components/ui/Card';
@@ -33,6 +34,7 @@ export default function StoryPage() {
   });
 
   const onAnalyse = async (data: StoryFormData) => {
+    if (!hasSufficientBalance()) return;
     setAnalysing(true);
     try {
       const { data: resp } = await apiClient.post('/api/story/analyse', {

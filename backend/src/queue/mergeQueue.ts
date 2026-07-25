@@ -1,6 +1,5 @@
-import { Queue, Job } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { createQueue } from './factory';
+import { JobLike } from './types';
 import type { VideoEffect } from '../services/ffmpeg.service';
 
 export interface MergeJobData {
@@ -14,19 +13,14 @@ export interface MergeJobData {
   effect: VideoEffect;
 }
 
-const queueRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
-export const mergeQueue = new Queue<MergeJobData>('scene-merge', {
-  connection: queueRedis,
-  defaultJobOptions: {
-    attempts: 2,
-    backoff: { type: 'exponential', delay: 3000 },
-    removeOnComplete: { age: 3600 * 24 },
-    removeOnFail:    { age: 3600 * 72 },
-  },
+export const mergeQueue = createQueue<MergeJobData>('scene-merge', 'merge-queue', {
+  attempts: 2,
+  backoff: { type: 'exponential', delay: 3000 },
+  removeOnComplete: { age: 3600 * 24 },
+  removeOnFail:    { age: 3600 * 72 },
 });
 
-export async function addMergeJob(data: MergeJobData): Promise<Job<MergeJobData>> {
+export async function addMergeJob(data: MergeJobData): Promise<JobLike<MergeJobData>> {
   return mergeQueue.add('merge', data);
 }
 

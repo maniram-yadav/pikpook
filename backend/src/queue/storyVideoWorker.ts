@@ -1,10 +1,9 @@
-import { Worker, Job } from 'bullmq';
-import Redis from 'ioredis';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import axios from 'axios';
-import { config } from '../config';
+import { createWorker } from './factory';
+import { JobLike } from './types';
 import { concatenateVideos } from '../services/ffmpeg.service';
 import { storageService } from '../services/storage.service';
 import { storyVideoRepository } from '../repositories/storyVideo.repository';
@@ -13,8 +12,6 @@ import { createLogger } from '../config/logger';
 import type { StoryVideoJobData } from './storyVideoQueue';
 
 const logger = createLogger('story-video-worker');
-
-const workerRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
 
 async function downloadToTemp(url: string, ext: string, onDownloadProgress?: (progress: number) => void): Promise<string> {
   let lastUpdate = 0;
@@ -38,7 +35,7 @@ async function downloadToTemp(url: string, ext: string, onDownloadProgress?: (pr
   return dest;
 }
 
-async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
+async function processStoryVideo(job: JobLike<StoryVideoJobData>): Promise<void> {
   const { storyVideoJobId, userId, storyId, transition, transitionDuration } = job.data;
 
   await storyVideoRepository.updateStatus(storyVideoJobId, { status: 'processing', progress: 5 });
@@ -166,8 +163,7 @@ async function processStoryVideo(job: Job<StoryVideoJobData>): Promise<void> {
   }
 }
 
-const worker = new Worker<StoryVideoJobData>('story-video', processStoryVideo, {
-  connection: workerRedis,
+const worker = createWorker<StoryVideoJobData>('story-video', 'story-video-worker', processStoryVideo, {
   concurrency: 1, // very CPU-heavy: concatenating multiple videos
 });
 

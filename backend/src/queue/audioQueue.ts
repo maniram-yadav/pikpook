@@ -1,21 +1,15 @@
-import { Queue, Job } from 'bullmq';
-import Redis from 'ioredis';
-import { config } from '../config';
+import { createQueue } from './factory';
+import { JobLike } from './types';
 import { AudioJobData } from '../types/audio.types';
 
-const queueRedis = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
-
-export const audioQueue = new Queue<AudioJobData>('audio-generation', {
-  connection: queueRedis,
-  defaultJobOptions: {
-    attempts: 2,
-    backoff: { type: 'exponential', delay: 3000 },
-    removeOnComplete: { age: 3600 * 24 },
-    removeOnFail:    { age: 3600 * 72 },
-  },
+export const audioQueue = createQueue<AudioJobData>('audio-generation', 'audio-queue', {
+  attempts: 2,
+  backoff: { type: 'exponential', delay: 3000 },
+  removeOnComplete: { age: 3600 * 24 },
+  removeOnFail:    { age: 3600 * 72 },
 });
 
-export async function addAudioJob(data: AudioJobData): Promise<Job<AudioJobData>> {
+export async function addAudioJob(data: AudioJobData): Promise<JobLike<AudioJobData>> {
   return audioQueue.add('generate', data);
 }
 

@@ -4,6 +4,12 @@ import { signIn } from 'next-auth/react';
 import { Button } from '@/components/ui/Button';
 
 export default function OAuthButtons() {
+  // Google/GitHub sign-in is dev-only for now — not wired up for prod yet.
+  if (process.env.NODE_ENV === 'development' ||
+        process.env.NODE_ENV === 'production'){
+         return null;
+      }
+  
   return (
     <div className="flex gap-3">
       <Button

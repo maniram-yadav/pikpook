@@ -22,6 +22,9 @@ function getTokenExpiry(token: string): number | null {
   }
 }
 
+// Google/GitHub sign-in is dev-only for now — not wired up for prod yet.
+const isProd = process.env.NODE_ENV === 'development';
+
 const authOptions = {
   providers: [
     CredentialsProvider({
@@ -54,14 +57,18 @@ const authOptions = {
         }
       },
     }),
-    GoogleProvider({
-      clientId:     process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-    GitHubProvider({
-      clientId:     process.env.GITHUB_ID!,
-      clientSecret: process.env.GITHUB_SECRET!,
-    }),
+    ...(isProd
+      ? []
+      : [
+          GoogleProvider({
+            clientId:     process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+          }),
+          GitHubProvider({
+            clientId:     process.env.GITHUB_ID!,
+            clientSecret: process.env.GITHUB_SECRET!,
+          }),
+        ]),
   ],
 
   callbacks: {
@@ -116,6 +123,9 @@ const authOptions = {
   pages: {
     signIn: '/login',
   },
+  // Cloud Run sits behind a proxy with a dynamic *.run.app host — Auth.js v5
+  // rejects the request as an untrusted host unless this is set.
+  trustHost: true,
   session: {
     strategy: 'jwt' as const,
     // Keep session alive for 7 days (matches refresh token lifetime)

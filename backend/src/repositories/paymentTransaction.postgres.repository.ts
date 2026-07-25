@@ -1,4 +1,5 @@
 import { pgPool } from '../config/postgres';
+import { IPaymentTransactionRepository } from './paymentTransaction.repository.interface';
 import {
   PaymentTransaction,
   CreateTransactionParams,
@@ -35,7 +36,7 @@ function rowToTransaction(row: Record<string, unknown>): PaymentTransaction {
 
 // ─── Repository ───────────────────────────────────────────────────────────────
 
-export class PaymentTransactionRepository {
+export class PostgresPaymentTransactionRepository implements IPaymentTransactionRepository {
   /**
    * Pre-create a transaction with 'pending' status before the payment intent
    * is sent to the provider. The idempotency key ties the record to the
@@ -203,4 +204,4 @@ export class PaymentTransactionRepository {
   }
 }
 
-export const paymentTransactionRepository = new PaymentTransactionRepository();
+export const postgresPaymentTransactionRepository = new PostgresPaymentTransactionRepository();

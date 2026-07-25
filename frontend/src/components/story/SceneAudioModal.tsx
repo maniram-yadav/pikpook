@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import { useToast } from '@/providers/ToastProvider';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/utils/cn';
@@ -87,6 +88,7 @@ export default function SceneAudioModal({
 
   const handleEnhance = async () => {
     if (!text.trim()) return;
+    if (!hasSufficientBalance()) return;
     setEnhancing(true);
     try {
       const { data } = await apiClient.post('/api/prompt/enhance-audio', { text: text.trim() });

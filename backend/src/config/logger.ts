@@ -5,7 +5,7 @@ import path from 'path';
 const LOG_DIR = path.resolve(process.cwd(), 'logs');
 
 export function createLogger(service: string): winston.Logger {
-  const isProduction = process.env.NODE_ENV === 'production';
+  const isProduction = process.env.NODE_ENV === 'production' ||  process.env.NODE_ENV === 'development';
 
   const format = isProduction
     ? winston.format.combine(

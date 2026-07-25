@@ -1,4 +1,4 @@
-import { Job } from 'bullmq';
+import { JobLike } from '../queue/types';
 import { ImageProviderFactory } from '../providers/image/ImageProviderFactory';
 import { storageService } from '../services/storage.service';
 import { imageJobRepository } from '../repositories/imageJob.repository';
@@ -17,7 +17,7 @@ import {
 const logger = createLogger('generation-service');
 
 class GenerationService {
-  async processJob(job: Job<ImageJobData>): Promise<ImageResult> {
+  async processJob(job: JobLike<ImageJobData>): Promise<ImageResult> {
     const { data } = job;
     const jobId = data.jobId!;
 

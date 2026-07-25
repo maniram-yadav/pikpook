@@ -20,8 +20,8 @@ export default function TransactionTable({ transactions, loading }: TransactionT
     );
   }
 
-  if (!transactions || transactions.length === 0) {
-    return <p className="text-sm text-dark-400 text-center py-8">No transactions yet.</p>;
+  if (!transactions || transactions.length === 0 ) {
+    return <p className="text-sm text-dark-400 text-center py-8">Under development</p>;
   }
 
   return (
@@ -38,9 +38,12 @@ export default function TransactionTable({ transactions, loading }: TransactionT
         </thead>
         <tbody>
           {transactions.map((tx) => (
-            <tr key={tx.id} className="border-b border-dark-700 hover:bg-dark-750 transition-colors">
+            <tr key={tx._id} className="border-b border-dark-700 hover:bg-dark-750 transition-colors">
               <td className="py-3 px-2 text-dark-200 text-xs whitespace-nowrap">
-                {new Date(tx.createdAt).toLocaleDateString()}
+                {new Date(tx.createdAt).toLocaleString(undefined, {
+                  dateStyle: 'medium',
+                  timeStyle: 'medium',
+                })}
               </td>
               <td className="py-3 px-2">
                 <Badge

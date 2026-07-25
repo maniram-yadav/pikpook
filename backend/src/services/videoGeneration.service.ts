@@ -1,4 +1,4 @@
-import { Job } from 'bullmq';
+import { JobLike } from '../queue/types';
 import { VideoProviderFactory } from '../providers/video/VideoProviderFactory';
 import { storageService } from '../services/storage.service';
 import { videoJobRepository } from '../repositories/videoJob.repository';
@@ -10,7 +10,7 @@ import { VideoJobData, VideoResult, VideoGenerationRequest } from '../types/vide
 const logger = createLogger('video-generation-service');
 
 class VideoGenerationService {
-  async processJob(job: Job<VideoJobData>): Promise<VideoResult> {
+  async processJob(job: JobLike<VideoJobData>): Promise<VideoResult> {
     const { data } = job;
     const jobId = data.jobId!;
 

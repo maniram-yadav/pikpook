@@ -5,6 +5,9 @@ interface WalletStore {
   setBalance: (balance: number) => void;
   deductOptimistic: (amount: number) => void;
   refund: (amount: number) => void;
+  insufficientModalOpen: boolean;
+  showInsufficientModal: () => void;
+  hideInsufficientModal: () => void;
 }
 
 export const useWalletStore = create<WalletStore>((set) => ({
@@ -21,4 +24,10 @@ export const useWalletStore = create<WalletStore>((set) => ({
     set((state) => ({
       balance: state.balance + amount,
     })),
+
+  insufficientModalOpen: false,
+
+  showInsufficientModal: () => set({ insufficientModalOpen: true }),
+
+  hideInsufficientModal: () => set({ insufficientModalOpen: false }),
 }));

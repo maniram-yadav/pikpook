@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 
 interface PromptInputProps {
   value: string;
@@ -16,6 +17,7 @@ export default function PromptInput({ value, onChange, error }: PromptInputProps
 
   const handleEnhance = async () => {
     if (!value.trim()) return;
+    if (!hasSufficientBalance()) return;
     setEnhancing(true);
     try {
       const { data } = await apiClient.post('/api/prompt/enhance', { prompt: value });
@@ -44,13 +46,13 @@ export default function PromptInput({ value, onChange, error }: PromptInputProps
           type="button"
           variant="ghost"
           size="sm"
-          className="absolute bottom-2 right-2 text-green"
+          className="absolute bottom-2 border-1 shadow-sm right-2 text-green"
           onClick={handleEnhance}
           loading={enhancing}
           disabled={!value.trim()}
         >
           <Sparkles className="h-3.5 w-3.5 mr-1" />
-          Enhance
+          Enhance Prompt
         </Button>
       </div>
       {error && <p className="text-xs text-red-400 mt-1">{error}</p>}

@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
 
   const redirectPath = status === 'completed' ? '/payment/success' : '/payment/failure';
-  const redirectUrl = new URL(redirectPath, request.url);
+  const redirectUrl = new URL(redirectPath, process.env.NEXT_PUBLIC_APP_URL);
   redirectUrl.searchParams.set('transactionId', transactionId);
 
   return NextResponse.redirect(redirectUrl);

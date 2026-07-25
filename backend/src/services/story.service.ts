@@ -458,7 +458,7 @@ class StoryService {
 
       // Refund tokens (only if we had deducted them — non-admin)
       if (imageJob.tokenCost > 0) {
-        await tokenService.refund(userId, imageJob.tokenCost);
+        // await tokenService.refund(userId, imageJob.tokenCost);
       }
     }
 

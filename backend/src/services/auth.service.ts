@@ -81,7 +81,7 @@ class AuthService {
 
     const tokens = await this.generateTokens(user);
 
-    logger.info('User logged in', { userId: user.id, email: user.email });
+    logger.debug('User logged in', { userId: user.id, email: user.email });
 
     return { user: this.toProfile(user), tokens };
   }

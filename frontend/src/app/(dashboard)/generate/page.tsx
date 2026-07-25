@@ -16,7 +16,7 @@ export default function GeneratePage() {
 
   return (
     <PageWrapper title="Generate Image" description="Create stunning AI-generated images from text prompts.">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
         <div className="lg:col-span-1">
           <Card className="p-6 shadow-md">
             <GeneratorForm onJobsCreated={handleJobsCreated} />

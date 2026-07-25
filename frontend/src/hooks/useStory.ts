@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import type { Scene } from '@/components/story/SceneCard';
 
 export function useStory() {
@@ -11,6 +12,7 @@ export function useStory() {
   const [error, setError] = useState<string | null>(null);
 
   const analyseStory = useCallback(async (storyText: string, title?: string, maxScenes?: number) => {
+    if (!hasSufficientBalance()) return [];
     setAnalysing(true);
     setError(null);
     try {

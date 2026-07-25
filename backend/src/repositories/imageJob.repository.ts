@@ -1,6 +1,11 @@
 import ImageJob, { IImageJobDocument } from '../models/ImageJob.model';
 import { BaseRepository, PaginationOptions, PaginatedResult } from './base.repository';
 
+export interface ImageJobFilter {
+  status?: string;
+  model?: string;
+}
+
 // @ts-expect-error IImageJobDocument.model conflicts with Document.model - known Mongoose limitation
 export class ImageJobRepository extends BaseRepository<IImageJobDocument> {
   constructor() {
@@ -12,6 +17,17 @@ export class ImageJobRepository extends BaseRepository<IImageJobDocument> {
     options?: PaginationOptions,
   ): Promise<PaginatedResult<IImageJobDocument>> {
     return this.findAll({ userId } as any, options);
+  }
+
+  async findByUserIdWithFilter(
+    userId: string,
+    filter: ImageJobFilter,
+    options?: PaginationOptions,
+  ): Promise<PaginatedResult<IImageJobDocument>> {
+    const query: Record<string, unknown> = { userId };
+    if (filter.status) query.status = filter.status;
+    if (filter.model) query.model = filter.model;
+    return this.findAll(query as any, options);
   }
 
   async updateJobResult(
