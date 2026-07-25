@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Mic, Sparkles } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import { useToast } from '@/providers/ToastProvider';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -76,6 +77,7 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
 
   const handleEnhance = async () => {
     if (!text.trim()) return;
+    if (!hasSufficientBalance()) return;
     setEnhancing(true);
     try {
       const { data } = await apiClient.post('/api/prompt/enhance-audio', { text: text.trim() });
@@ -93,6 +95,7 @@ export default function TextToAudioForm({ onSubmitted }: TextToAudioFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
+    if (!hasSufficientBalance()) return;
     setSubmitting(true);
     try {
       const { data } = await apiClient.post('/api/audio/generate', {

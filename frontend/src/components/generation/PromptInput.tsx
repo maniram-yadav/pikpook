@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 
 interface PromptInputProps {
   value: string;
@@ -16,6 +17,7 @@ export default function PromptInput({ value, onChange, error }: PromptInputProps
 
   const handleEnhance = async () => {
     if (!value.trim()) return;
+    if (!hasSufficientBalance()) return;
     setEnhancing(true);
     try {
       const { data } = await apiClient.post('/api/prompt/enhance', { prompt: value });

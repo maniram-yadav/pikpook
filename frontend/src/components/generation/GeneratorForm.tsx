@@ -7,6 +7,7 @@ import { generationSchema, type GenerationFormData } from '@/lib/validators/gene
 import { useGenerationStore } from '@/store/generationStore';
 import { useWalletStore } from '@/store/walletStore';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import { useToast } from '@/providers/ToastProvider';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -54,6 +55,7 @@ export default function GeneratorForm({ onJobsCreated }: GeneratorFormProps) {
   const canGenerate = balance >= cost && !!watchedValues.prompt?.trim();
 
   const onSubmit = async (data: GenerationFormData) => {
+    if (!hasSufficientBalance()) return;
     if (balance < cost) {
       addToast('Insufficient token balance', 'error');
       return;

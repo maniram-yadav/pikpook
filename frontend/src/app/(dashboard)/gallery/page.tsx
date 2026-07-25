@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import apiClient from '@/lib/apiClient';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 import { useToast } from '@/providers/ToastProvider';
 import type { GenerationResult } from '@/types/generation.types';
 
@@ -33,6 +34,7 @@ export default function GalleryPage() {
   });
 
   const handleRegenerate = async (img: GenerationResult) => {
+    if (!hasSufficientBalance()) return;
     try {
       const { data } = await apiClient.post('/api/image/generate', {
         prompt: img.prompt,
