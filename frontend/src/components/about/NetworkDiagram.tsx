@@ -89,11 +89,15 @@ export function NetworkDiagram({ nodes, rotationSpeed = 3 }: NetworkDiagramProps
       ctx.font = '600 13px ui-monospace, monospace';
       ctx.fillStyle = MUTED;
       ctx.textAlign = 'center';
+      
+      ctx.strokeStyle = '#ffffff'; 
+      ctx.lineWidth = 5; // Controls how far the "shadow" expands
+      ctx.strokeText('Skills Network', hub.x, hub.y + 22);
 
       ctx.fillStyle = 'blue'; 
       ctx.fillText('Skills Network', hub.x, hub.y + 22);
 
-      points.forEach((n) => {
+        points.forEach((n) => {
         ctx.beginPath();
         ctx.arc(n.x, n.y, 5, 0, Math.PI * 2);
         ctx.fillStyle = '#ffffff';
@@ -101,10 +105,21 @@ export function NetworkDiagram({ nodes, rotationSpeed = 3 }: NetworkDiagramProps
         ctx.lineWidth = 1.4;
         ctx.strokeStyle = ACCENT;
         ctx.stroke();
+       
         ctx.font = '600 11px ui-monospace, monospace';
-        ctx.fillStyle = INK;
         const dy = n.y < hub.y ? -12 : 18;
+
+        // 1. Draw a thick background outline
+        ctx.strokeStyle = '#ffffff'; 
+        ctx.lineWidth = 5; // Controls how far the "shadow" expands
+        ctx.strokeText(n.label, n.x, n.y + dy);
+
+        // 2. Fill the text over the outline
+        ctx.fillStyle = '#111111';
         ctx.fillText(n.label, n.x, n.y + dy);
+
+       
+        ctx.shadowBlur = 0; 
       });
 
       if (!reduceMotion) raf = requestAnimationFrame(draw);
