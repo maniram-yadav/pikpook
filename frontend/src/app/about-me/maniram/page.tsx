@@ -6,10 +6,10 @@ import AboutMe from '@/components/about/AboutMe';
 export const metadata: Metadata = {
   title: 'About Me — Maniram Yadav | Backend & Gen AI Engineer',
   description:
-    'Maniram Yadav — backend systems engineer with 7+ years building microservices, event-driven architecture and Gen AI / LLM pipelines. Creator of PikPook.',
+    'Maniram Yadav — Fullstack Software engineer with 7+ years building microservices, event-driven architecture and Gen AI / LLM pipelines. Creator of PikPook.',
   openGraph: {
     title: 'About Me — Maniram Yadav',
-    description: 'Backend systems engineer. Microservices, event-driven architecture, and Gen AI / LLM systems. Creator of PikPook.',
+    description: 'Fullstack Software engineer. Microservices, event-driven architecture, and Gen AI / LLM systems. Creator of PikPook.',
     type: 'website',
   },
   alternates: { canonical: 'https://pikpook.com/about' },
