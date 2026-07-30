@@ -308,7 +308,20 @@ export default function AboutMe() {
                 <span className="absolute bottom-2 right-2 w-3.5 h-3.5 border-b-2 border-r-2 border-primary-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-lg font-semibold text-slate-900">{p.name}</h3>
+                  <h3 className="text-lg font-semibold text-slate-900">{p.name}
+
+                     {p.link && (
+                   <b> <a
+                      href={p.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-mono text-blue-800 border-b border-primary-500 hover:text-blue-600 transition-colors"
+                    >
+                      Live site <ExternalLink className="h-3 w-3" />
+                    </a>
+                    </b>
+                  )}
+                  </h3>
                   <span className="text-[10px] font-mono text-primary-600 border border-slate-200 px-2 py-0.5 rounded-full whitespace-nowrap">
                     {p.tag}
                   </span>
