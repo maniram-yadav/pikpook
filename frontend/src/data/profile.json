@@ -162,7 +162,7 @@
       "tagline": "All-in-one generative AI SaaS — images, video, audio & automated story production",
       "description": "A token-billed SaaS platform (the site you're on right now) that unifies image, video and audio generation behind one dashboard, with a pluggable provider architecture so new AI models drop in without touching business logic.",
       "repo": "https://github.com/maniram-yadav/ai-image-generator",
-      "link": null,
+      "link": "http://pikpook.site/",
       "tech": ["Next.js 15", "React 19", "TypeScript", "Node.js / Express", "MongoDB", "Redis + BullMQ", "OpenAI", "Google Gemini", "Stripe / Razorpay / Cashfree", "Docker"],
       "features": [
         "Multi-model image generation (DALL-E 3, Stable Diffusion XL, Flux Pro, Google Imagen) with parallel batch generation and live job-status streaming",
