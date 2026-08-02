@@ -113,7 +113,7 @@ export default function SceneMergePanel({
     if (!mergeJobId) return;
     setDownloading(true);
     try {
-      const lastFive = mergeJobId.substring(mergeJobId.length - 5);
+      const lastFive = storyId.substring(mergeJobId.length - 5);
       const response = await apiClient.get(`/api/story/merge/${mergeJobId}/download`, {
         responseType: 'blob',
       });
