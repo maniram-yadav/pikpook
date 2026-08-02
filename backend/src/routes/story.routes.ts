@@ -23,11 +23,12 @@ const sceneAudioSchema = z.object({
 });
 
 const storyAudioSchema = z.object({
-  provider:   z.enum(['openai', 'elevenlabs', 'google']),
-  voiceId:    z.string().min(1),
-  emotion:    z.enum(['neutral', 'happy', 'sad', 'excited', 'calm', 'angry']).optional(),
-  speed:      z.number().min(0.25).max(4.0).default(1.0),
-  model:      z.string().min(1),
+  provider:         z.enum(['openai', 'elevenlabs', 'google']),
+  voiceId:          z.string().min(1),
+  emotion:          z.enum(['neutral', 'happy', 'sad', 'excited', 'calm', 'angry']).optional(),
+  speed:            z.number().min(0.25).max(4.0).default(1.0),
+  model:            z.string().min(1),
+  overrideExisting: z.boolean().optional().default(false),
 });
 
 const imageConfigSchema = z.object({

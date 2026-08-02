@@ -114,11 +114,13 @@ const generateSceneAudio = asyncHandler(async (req: Request, res: Response) => {
 
 const generateStoryAudio = asyncHandler(async (req: Request, res: Response) => {
   const { storyId } = req.params;
+  const { overrideExisting, ...audioParams } = req.body;
   const data = await storyService.generateStoryAudio(
     storyId,
     req.user!.id,
     req.user!.role,
-    req.body,
+    audioParams,
+    !!overrideExisting,
   );
   res.status(202).json({ success: true, data });
 });

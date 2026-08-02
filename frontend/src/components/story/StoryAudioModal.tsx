@@ -39,6 +39,7 @@ export default function StoryAudioModal({ storyId, onClose, onQueued }: StoryAud
   const [voiceId, setVoiceId]     = useState('alloy');
   const [emotion, setEmotion]     = useState('neutral');
   const [speed, setSpeed]         = useState(1.0);
+  const [overrideExisting, setOverrideExisting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Close on Escape
@@ -84,6 +85,7 @@ export default function StoryAudioModal({ storyId, onClose, onQueued }: StoryAud
         emotion,
         speed,
         model,
+        overrideExisting,
       });
       if (data.success) {
         addToast(`Queued audio generation for ${data.data.length} scene(s)`, 'success');
@@ -103,11 +105,11 @@ export default function StoryAudioModal({ storyId, onClose, onQueued }: StoryAud
       onClick={onClose}
     >
       <div
-        className="relative bg-dark-800 rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto"
+        className="relative bg-slate-100 rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-dark-600 sticky top-0 bg-dark-800 z-10">
+        <div className="flex items-center justify-between p-4 border-b border-slate-200 sticky top-0 bg-dark-800 z-10">
           <h2 className="text-sm font-semibold">Generate Scenes Audio</h2>
           <button
             onClick={onClose}
@@ -122,6 +124,30 @@ export default function StoryAudioModal({ storyId, onClose, onQueued }: StoryAud
             These settings will be applied to every scene that doesn&apos;t already have audio.
             Each scene&apos;s own description is used as its narration text.
           </p>
+
+          {/* Override existing */}
+          <label className="flex items-start gap-2 rounded-lg border border-dark-500 px-3 py-2.5 cursor-pointer hover:border-dark-300 transition-colors">
+            <input
+              type="checkbox"
+              checked={overrideExisting}
+              onChange={(e) => setOverrideExisting(e.target.checked)}
+              className="mt-0.5 accent-primary-500"
+            />
+            <span>
+              <span className="block text-xs font-medium">
+                Regenerate all scenes (override existing audio)
+              </span>
+              <span className="block text-[11px] text-dark-400 mt-0.5">
+                Also regenerates scenes that already have audio. Their previous audio files
+                will be permanently deleted from storage and replaced.
+              </span>
+            </span>
+          </label>
+          {overrideExisting && (
+            <p className="text-[11px] text-amber-400 -mt-2">
+              This cannot be undone — existing audio for completed scenes will be deleted.
+            </p>
+          )}
 
           {/* Provider */}
           <div>
