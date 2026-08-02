@@ -17,6 +17,8 @@ FROM node:20-alpine
 
 WORKDIR /app
 
+RUN apk add --no-cache ffmpeg
+
 ARG FRONTEND_URL
 ENV FRONTEND_URL=$FRONTEND_URL
 
