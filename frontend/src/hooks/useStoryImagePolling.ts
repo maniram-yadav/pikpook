@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react';
 import apiClient from '@/lib/apiClient';
-import { POLL_INTERVAL_MS } from '@/lib/config';
 
-const MAX_POLLS = 150; // matches useSceneGeneration's single-scene cap
+const POLL_INTERVAL_MS = 30000;
+const MAX_POLLS = 10; // 10 * 30s = 5 minutes
 
 interface ImagePollTarget {
   sceneIndex: number;

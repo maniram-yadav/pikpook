@@ -2,7 +2,6 @@
 
 import { useCallback } from 'react';
 import apiClient from '@/lib/apiClient';
-import { POLL_INTERVAL_MS } from '@/lib/config';
 import type { ImageConfig } from '@/components/story/StoryImageConfig';
 
 interface SceneGenerationCallbacks {
@@ -10,7 +9,8 @@ interface SceneGenerationCallbacks {
   onDone: (imageUrl: string) => void;
   onFailed: () => void;
 }
-const MAX_POLLS = 150; // 5 minutes max
+const POLL_INTERVAL_MS = 30000;
+const MAX_POLLS = 10; // 10 * 30s = 5 minutes max
 
 export function useSceneGeneration() {
   const generateScene = useCallback(
