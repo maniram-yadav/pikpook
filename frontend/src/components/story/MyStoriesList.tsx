@@ -244,7 +244,7 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
 
       {/* Image config panel */}
       {configOpen && (
-        <div className="border-t border-dark-600 px-4 py-4 bg-dark-800">
+        <div className="border-t border-dark-600 px-4 py-4 bg-slate-100">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-semibold text-dark-200">Image Settings — applied to all scenes</p>
             {savingConfig && <span className="text-xs text-dark-400">Saving…</span>}
