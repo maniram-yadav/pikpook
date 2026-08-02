@@ -16,8 +16,11 @@ import SceneList from '@/components/story/SceneList';
 import StoryGallery from '@/components/story/StoryGallery';
 import MyStoriesList from '@/components/story/MyStoriesList';
 import StoryImageConfig, { DEFAULT_IMAGE_CONFIG, type ImageConfig } from '@/components/story/StoryImageConfig';
+import StoryAudioModal from '@/components/story/StoryAudioModal';
 import type { Scene } from '@/components/story/SceneCard';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
+import { useStoryAudioPolling } from '@/hooks/useStoryAudioPolling';
+import { Mic } from 'lucide-react';
 
 export default function StoryPage() {
   const { addToast } = useToast();
@@ -26,7 +29,9 @@ export default function StoryPage() {
   const [storyId, setStoryId] = useState<string>('');
   const [imageConfig, setImageConfig] = useState<ImageConfig>(DEFAULT_IMAGE_CONFIG);
   const [savingConfig, setSavingConfig] = useState(false);
+  const [storyAudioModalOpen, setStoryAudioModalOpen] = useState(false);
   const { generateScene } = useSceneGeneration();
+  const { startPolling: startAudioPolling } = useStoryAudioPolling();
 
   const { control, handleSubmit, formState: { errors } } = useForm<StoryFormData>({
     resolver: zodResolver(storySchema),
@@ -114,6 +119,31 @@ export default function StoryPage() {
     }
   };
 
+  const handleStoryAudioQueued = (results: { sceneIndex: number; jobId: string; identifier: string }[]) => {
+    setScenes((prev) =>
+      prev.map((s) => {
+        const match = results.find((r) => r.sceneIndex === s.sceneIndex);
+        if (!match) return s;
+        return { ...s, audioJobId: match.jobId, audioStatus: 'queued', audioUrl: undefined, audioProgress: 0 };
+      }),
+    );
+
+    startAudioPolling(
+      results.map((r) => ({ sceneIndex: r.sceneIndex, jobId: r.jobId })),
+      {
+        onUpdate: (sceneIndex, status, audioUrl, progress) => {
+          setScenes((prev) =>
+            prev.map((s) =>
+              s.sceneIndex === sceneIndex
+                ? { ...s, audioStatus: status, audioUrl: audioUrl ?? s.audioUrl, audioProgress: progress }
+                : s,
+            ),
+          );
+        },
+      },
+    );
+  };
+
   return (
     <PageWrapper title="Story Mode" description="Paste a story and AI generates scene-by-scene illustrations.">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -170,9 +200,13 @@ export default function StoryPage() {
       {/* Scenes */}
       {scenes.length > 0 && (
         <div className="mt-6">
-          <div className="mb-4 flex justify-end">
+          <div className="mb-4 flex justify-end gap-2">
             <Button onClick={handleGenerateAll} size="sm">
               Generate All Scenes
+            </Button>
+            <Button onClick={() => setStoryAudioModalOpen(true)} size="sm" variant="outline">
+              <Mic className="h-3.5 w-3.5 mr-1" />
+              Generate Scenes Audio
             </Button>
           </div>
           <SceneList
@@ -182,6 +216,14 @@ export default function StoryPage() {
             onGenerateScene={handleGenerateScene}
           />
         </div>
+      )}
+
+      {storyAudioModalOpen && storyId && (
+        <StoryAudioModal
+          storyId={storyId}
+          onClose={() => setStoryAudioModalOpen(false)}
+          onQueued={handleStoryAudioQueued}
+        />
       )}
 
       <StoryGallery scenes={scenes} />

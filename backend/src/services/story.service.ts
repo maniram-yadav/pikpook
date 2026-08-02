@@ -516,6 +516,75 @@ class StoryService {
     return { jobId: result.jobId, identifier: result.identifier };
   }
 
+  async generateStoryAudio(
+    storyId: string,
+    userId: string,
+    userRole: string,
+    audioParams: Omit<AudioGenerationRequest, 'text' | 'identifier'>,
+    overrideExisting: boolean = false,
+  ): Promise<{ sceneIndex: number; jobId: string; identifier: string }[]> {
+    const story = await this.getStory(storyId, userId);
+
+    const targets = story.scenes.filter((s) => {
+      // Never touch a job that's actively being generated
+      if (s.audioStatus === 'queued' || s.audioStatus === 'processing') return false;
+      return overrideExisting || s.audioStatus !== 'done';
+    });
+
+    if (targets.length === 0) {
+      throw new AppError(
+        overrideExisting
+          ? 'No scenes are eligible for audio regeneration right now'
+          : 'All scenes already have audio generated or in progress',
+        400,
+        'NO_PENDING_SCENES',
+      );
+    }
+
+    const storySlug = slugify(story.title);
+    const results: { sceneIndex: number; jobId: string; identifier: string }[] = [];
+
+    // Sequential to keep per-user token balance checks/deductions race-free
+    for (const scene of targets) {
+      // Regenerating an already-done scene: drop its old audio file + job record first
+      if (overrideExisting && scene.audioJobId) {
+        const oldJob = await audioJobRepository.findById(scene.audioJobId.toString());
+        if (oldJob) {
+          if (oldJob.audioUrl) await storageService.deleteByUrl(oldJob.audioUrl);
+          await audioJobRepository.deleteByIds([oldJob._id.toString()]);
+        }
+      }
+
+      const identifier = await resolveUniqueId(
+        `${storySlug}-scene-${scene.sceneIndex + 1}-audio`,
+        (id) => audioJobRepository.findByIdentifier(id),
+      );
+
+      const result = await audioService.enqueueJob(
+        userId,
+        { ...audioParams, text: scene.description, identifier },
+        userRole,
+      );
+
+      await storyRepository.updateScene(storyId, scene.sceneIndex, {
+        audioJobId: result.jobId as any,
+        audioStatus: 'queued',
+        audioUrl: null,
+      });
+
+      results.push({ sceneIndex: scene.sceneIndex, jobId: result.jobId, identifier: result.identifier });
+    }
+
+    logger.info('Story-level bulk audio generation enqueued', {
+      storyId,
+      userId,
+      sceneCount: results.length,
+      overrideExisting,
+    });
+
+    return results;
+  }
+
   async generateSceneMerge(
     storyId: string,
     sceneIndex: number,

@@ -1,15 +1,18 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2, Mic } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import SceneCard, { type Scene } from './SceneCard';
 import StoryImageConfig, { DEFAULT_IMAGE_CONFIG, type ImageConfig } from './StoryImageConfig';
+import StoryAudioModal from './StoryAudioModal';
 import StoryVideoPanel from './StoryVideoPanel';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
+import { useStoryAudioPolling } from '@/hooks/useStoryAudioPolling';
 
 interface Story {
   _id: string;
@@ -42,7 +45,9 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
   const [titleDraft, setTitleDraft]     = useState(story.title);
   const [savingTitle, setSavingTitle]   = useState(false);
   const [deleting, setDeleting]         = useState(false);
+  const [audioModalOpen, setAudioModalOpen] = useState(false);
   const { generateScene }         = useSceneGeneration();
+  const { startPolling: startAudioPolling } = useStoryAudioPolling();
 
   const handleCopy = () => {
     if (!story.rawText) return;
@@ -140,6 +145,34 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
       });
     },
     [story._id, generateScene],
+  );
+
+  const handleStoryAudioQueued = useCallback(
+    (results: { sceneIndex: number; jobId: string; identifier: string }[]) => {
+      setScenes((prev) =>
+        prev.map((s) => {
+          const match = results.find((r) => r.sceneIndex === s.sceneIndex);
+          if (!match) return s;
+          return { ...s, audioJobId: match.jobId, audioStatus: 'queued', audioUrl: undefined, audioProgress: 0 };
+        }),
+      );
+
+      startAudioPolling(
+        results.map((r) => ({ sceneIndex: r.sceneIndex, jobId: r.jobId })),
+        {
+          onUpdate: (sceneIndex, status, audioUrl, progress) => {
+            setScenes((prev) =>
+              prev.map((s) =>
+                s.sceneIndex === sceneIndex
+                  ? { ...s, audioStatus: status, audioUrl: audioUrl ?? s.audioUrl, audioProgress: progress }
+                  : s,
+              ),
+            );
+          },
+        },
+      );
+    },
+    [startAudioPolling],
   );
 
   const doneCount         = scenes.filter((s) => s.status === 'done').length;
@@ -244,7 +277,7 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
 
       {/* Image config panel */}
       {configOpen && (
-        <div className="border-t border-dark-600 px-4 py-4 bg-dark-800">
+        <div className="border-t border-dark-600 px-4 py-4 bg-slate-100">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-semibold text-dark-200">Image Settings — applied to all scenes</p>
             {savingConfig && <span className="text-xs text-dark-400">Saving…</span>}
@@ -282,6 +315,12 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
           )}
 
           <div className="border-t border-dark-600 p-4 space-y-4">
+            <div className="flex justify-end">
+              <Button onClick={() => setAudioModalOpen(true)} size="sm" variant="outline">
+                <Mic className="h-3.5 w-3.5 mr-1" />
+                Generate Scenes Audio
+              </Button>
+            </div>
             {[...scenes]
               .sort((a, b) => a.sceneIndex - b.sceneIndex)
               .map((scene) => (
@@ -326,6 +365,14 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
             initialProgress={story.storyVideoProgress}
           />
         </>
+      )}
+
+      {audioModalOpen && (
+        <StoryAudioModal
+          storyId={story._id}
+          onClose={() => setAudioModalOpen(false)}
+          onQueued={handleStoryAudioQueued}
+        />
       )}
     </Card>
   );

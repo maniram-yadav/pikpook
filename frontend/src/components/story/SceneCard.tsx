@@ -25,6 +25,7 @@ export interface Scene {
   audioJobId?: string;
   audioUrl?: string;
   audioStatus?: string;
+  audioProgress?: number;
   // merge
   mergeJobId?: string;
   mergeVideoUrl?: string;
@@ -61,6 +62,9 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
   const [audioStatus, setAudioStatus]   = useState<string | null>(scene.audioStatus ?? null);
   const [audioUrl, setAudioUrl]         = useState<string | null>(scene.audioUrl ?? null);
   const [audioProgress, setAudioProgress] = useState(0);
+  // True only while this card's own modal-triggered job is being polled locally,
+  // so bulk story-level audio (polled by the parent) doesn't get double-polled here.
+  const [ownJobActive, setOwnJobActive] = useState(false);
 
   const audioRef              = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying]         = useState(false);
@@ -86,9 +90,9 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
     };
   }, []);
 
-  // Poll audio while in-progress
+  // Poll audio while in-progress (only for jobs this card itself started)
   useEffect(() => {
-    if (!audioJobId || audioStatus === 'done' || audioStatus === 'failed' || !audioStatus) return;
+    if (!ownJobActive || !audioJobId || audioStatus === 'done' || audioStatus === 'failed' || !audioStatus) return;
     const id = setInterval(async () => {
       try {
         const { data } = await apiClient.get(`/api/audio/jobs/${audioJobId}`);
@@ -101,9 +105,26 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
       } catch { /* ignore */ }
     }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [audioJobId, audioStatus]);
+  }, [ownJobActive, audioJobId, audioStatus]);
+
+  // Mirror story-level (bulk) audio updates from the parent's polling into local state.
+  // Skipped while this card owns its own polling to avoid the two fighting over state.
+  useEffect(() => {
+    if (ownJobActive) return;
+    if (
+      (scene.audioJobId ?? null) !== audioJobId ||
+      (scene.audioStatus ?? null) !== audioStatus ||
+      (scene.audioUrl ?? null) !== audioUrl
+    ) {
+      setAudioJobId(scene.audioJobId ?? null);
+      setAudioStatus(scene.audioStatus ?? null);
+      setAudioUrl(scene.audioUrl ?? null);
+      setAudioProgress(scene.audioProgress ?? 0);
+    }
+  }, [ownJobActive, scene.audioJobId, scene.audioStatus, scene.audioUrl, scene.audioProgress]);
 
   const handleAudioQueued = (jobId: string, text: string) => {
+    setOwnJobActive(true);
     setAudioJobId(jobId);
     setAudioStatus('queued');
     setAudioUrl(null);
