@@ -698,6 +698,47 @@ class StoryService {
     return { mergeJobId };
   }
 
+  async generateStoryMerge(
+    storyId: string,
+    userId: string,
+    effect: VideoEffect = 'none',
+  ): Promise<{ sceneIndex: number; mergeJobId: string }[]> {
+    const story = await this.getStory(storyId, userId);
+
+    // Only scenes with both image + audio ready, and not already merging
+    const targets = story.scenes.filter((s) => {
+      if (s.mergeStatus === 'queued' || s.mergeStatus === 'processing') return false;
+      const imageReady = s.status === 'done' && !!s.imageUrl;
+      const audioReady = s.audioStatus === 'done';
+      return imageReady && audioReady;
+    });
+
+    if (targets.length === 0) {
+      throw new AppError(
+        'No scenes are ready to merge (each scene needs both image and audio generated)',
+        400,
+        'NO_ELIGIBLE_SCENES',
+      );
+    }
+
+    const results: { sceneIndex: number; mergeJobId: string }[] = [];
+
+    // Sequential to mirror generateStoryImages/generateStoryAudio and keep identifier resolution race-free
+    for (const scene of targets) {
+      const { mergeJobId } = await this.generateSceneMerge(storyId, scene.sceneIndex, userId, effect);
+      results.push({ sceneIndex: scene.sceneIndex, mergeJobId });
+    }
+
+    logger.info('Story-level bulk scene merge enqueued', {
+      storyId,
+      userId,
+      sceneCount: results.length,
+      effect,
+    });
+
+    return results;
+  }
+
   async getMergeJobStatus(mergeJobId: string, userId: string) {
     const job = await sceneMergeRepository.findById(mergeJobId);
     if (!job) throw new AppError('Merge job not found', 404, 'JOB_NOT_FOUND');

@@ -113,13 +113,14 @@ export default function SceneMergePanel({
     if (!mergeJobId) return;
     setDownloading(true);
     try {
+      const lastFive = mergeJobId.substring(mergeJobId.length - 5);
       const response = await apiClient.get(`/api/story/merge/${mergeJobId}/download`, {
         responseType: 'blob',
       });
       const url = URL.createObjectURL(response.data);
       const a   = document.createElement('a');
       a.href     = url;
-      a.download = `scene-${sceneIndex + 1}-merged.mp4`;
+      a.download = `${lastFive}-scene-${sceneIndex + 1}-merged.mp4`;
       a.click();
       URL.revokeObjectURL(url);
     } finally {

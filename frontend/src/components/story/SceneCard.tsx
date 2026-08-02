@@ -364,6 +364,7 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
         {/* Merge panel — show when storyId available */}
         {storyId && (
           <SceneMergePanel
+            key={`${scene.sceneIndex}-${scene.mergeJobId ?? 'none'}-${scene.mergeStatus ?? 'none'}`}
             storyId={storyId}
             sceneIndex={scene.sceneIndex}
             imageReady={imageReady}

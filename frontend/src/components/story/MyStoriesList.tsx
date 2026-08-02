@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2, Mic, Images } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2, Mic, Images, Film } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
@@ -14,6 +14,7 @@ import StoryVideoPanel from './StoryVideoPanel';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 import { useStoryAudioPolling } from '@/hooks/useStoryAudioPolling';
 import { useStoryImagePolling } from '@/hooks/useStoryImagePolling';
+import { useStoryMergePolling } from '@/hooks/useStoryMergePolling';
 
 interface Story {
   _id: string;
@@ -48,9 +49,11 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
   const [deleting, setDeleting]         = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
   const [generatingAllImages, setGeneratingAllImages] = useState(false);
+  const [mergingAllScenes, setMergingAllScenes] = useState(false);
   const { generateScene }         = useSceneGeneration();
   const { startPolling: startAudioPolling } = useStoryAudioPolling();
   const { startPolling: startImagePolling } = useStoryImagePolling();
+  const { startPolling: startMergePolling } = useStoryMergePolling();
 
   const handleCopy = () => {
     if (!story.rawText) return;
@@ -185,6 +188,37 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
       setGeneratingAllImages(false);
     }
   }, [story._id, generatingAllImages, startImagePolling]);
+
+  const handleMergeAllScenes = useCallback(async () => {
+    if (mergingAllScenes) return;
+    setMergingAllScenes(true);
+    try {
+      const { data } = await apiClient.post(`/api/story/${story._id}/scenes/merge`, { effect: 'none' });
+      if (data.success) {
+        const results = data.data as { sceneIndex: number; mergeJobId: string }[];
+        setScenes((prev) =>
+          prev.map((s) => {
+            const match = results.find((r) => r.sceneIndex === s.sceneIndex);
+            if (!match) return s;
+            return { ...s, mergeJobId: match.mergeJobId, mergeStatus: 'queued', mergeVideoUrl: undefined };
+          }),
+        );
+
+        startMergePolling(results, {
+          onUpdate: (sceneIndex, status, videoUrl, _progress) => {
+            setScenes((prev) =>
+              prev.map((s) =>
+                s.sceneIndex === sceneIndex
+                  ? { ...s, mergeStatus: status, mergeVideoUrl: videoUrl ?? s.mergeVideoUrl }
+                  : s,
+              ),
+            );
+          },
+        });
+      }
+    } catch { /* toast handled by apiClient interceptor */ }
+    finally { setMergingAllScenes(false); }
+  }, [story._id, mergingAllScenes, startMergePolling]);
 
   const handleStoryAudioQueued = useCallback(
     (results: { sceneIndex: number; jobId: string; identifier: string }[]) => {
@@ -362,6 +396,10 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
               <Button onClick={() => setAudioModalOpen(true)} size="sm" variant="outline">
                 <Mic className="h-3.5 w-3.5 mr-1" />
                 Generate Scenes Audio
+              </Button>
+              <Button onClick={handleMergeAllScenes} size="sm" variant="outline" loading={mergingAllScenes}>
+                <Film className="h-3.5 w-3.5 mr-1" />
+                Merge Scenes
               </Button>
             </div>
             {[...scenes]
