@@ -373,6 +373,31 @@ class StoryService {
     return jobId;
   }
 
+  async generateStoryImages(
+    storyId: string,
+    userId: string,
+    userRole: string,
+  ): Promise<{ sceneIndex: number; jobId: string }[]> {
+    const story = await this.getStory(storyId, userId);
+
+    const results: { sceneIndex: number; jobId: string }[] = [];
+
+    // Sequential to keep per-user token balance checks/deductions race-free.
+    // Regenerates every scene unconditionally, even ones that already have an image.
+    for (const scene of story.scenes) {
+      const jobId = await this.generateSceneImage(storyId, scene.sceneIndex, userId, userRole, {});
+      results.push({ sceneIndex: scene.sceneIndex, jobId });
+    }
+
+    logger.info('Story-level bulk image generation enqueued', {
+      storyId,
+      userId,
+      sceneCount: results.length,
+    });
+
+    return results;
+  }
+
   async deleteSceneImage(
     storyId: string,
     sceneIndex: number,

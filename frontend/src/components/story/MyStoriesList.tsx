@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2, Mic } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, Settings2, Copy, Check, Pencil, Trash2, Mic, Images } from 'lucide-react';
 import apiClient from '@/lib/apiClient';
 import { Card } from '@/components/ui/Card';
 import { Spinner } from '@/components/ui/Spinner';
@@ -13,6 +13,7 @@ import StoryAudioModal from './StoryAudioModal';
 import StoryVideoPanel from './StoryVideoPanel';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 import { useStoryAudioPolling } from '@/hooks/useStoryAudioPolling';
+import { useStoryImagePolling } from '@/hooks/useStoryImagePolling';
 
 interface Story {
   _id: string;
@@ -46,8 +47,10 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
   const [savingTitle, setSavingTitle]   = useState(false);
   const [deleting, setDeleting]         = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
+  const [generatingAllImages, setGeneratingAllImages] = useState(false);
   const { generateScene }         = useSceneGeneration();
   const { startPolling: startAudioPolling } = useStoryAudioPolling();
+  const { startPolling: startImagePolling } = useStoryImagePolling();
 
   const handleCopy = () => {
     if (!story.rawText) return;
@@ -146,6 +149,42 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
     },
     [story._id, generateScene],
   );
+
+  const handleGenerateAllImages = useCallback(async () => {
+    if (generatingAllImages) return;
+    setGeneratingAllImages(true);
+    try {
+      const { data } = await apiClient.post(`/api/story/${story._id}/scenes/images`);
+      if (data.success) {
+        const results = data.data as { sceneIndex: number; jobId: string }[];
+        setScenes((prev) =>
+          prev.map((s) => {
+            const match = results.find((r) => r.sceneIndex === s.sceneIndex);
+            if (!match) return s;
+            return { ...s, status: 'generating', progress: 0 };
+          }),
+        );
+
+        startImagePolling(results, {
+          onUpdate: (sceneIndex, status, imageUrl, progress) => {
+            setScenes((prev) =>
+              prev.map((s) => {
+                if (s.sceneIndex !== sceneIndex) return s;
+                if (status === 'done' && imageUrl) {
+                  const newImages = [...(s.images ?? []), imageUrl];
+                  return { ...s, status: 'done', imageUrl, images: newImages, progress: 100 };
+                }
+                if (status === 'failed') return { ...s, status: 'failed', progress: 0 };
+                return { ...s, progress };
+              }),
+            );
+          },
+        });
+      }
+    } finally {
+      setGeneratingAllImages(false);
+    }
+  }, [story._id, generatingAllImages, startImagePolling]);
 
   const handleStoryAudioQueued = useCallback(
     (results: { sceneIndex: number; jobId: string; identifier: string }[]) => {
@@ -315,7 +354,11 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
           )}
 
           <div className="border-t border-dark-600 p-4 space-y-4">
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+              <Button onClick={handleGenerateAllImages} size="sm" variant="outline" loading={generatingAllImages}>
+                <Images className="h-3.5 w-3.5 mr-1" />
+                Generate Scenes Images
+              </Button>
               <Button onClick={() => setAudioModalOpen(true)} size="sm" variant="outline">
                 <Mic className="h-3.5 w-3.5 mr-1" />
                 Generate Scenes Audio
