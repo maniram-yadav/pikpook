@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause, X, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { Sparkles, RefreshCw, ImageOff, Mic, Download, Play, Pause, X, ChevronLeft, ChevronRight, Trash2, Pencil, Check } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +11,7 @@ import SceneMergePanel from './SceneMergePanel';
 import apiClient from '@/lib/apiClient';
 import { formatDuration } from '@/utils/formatDuration';
 import { POLL_INTERVAL_MS } from '@/lib/config';
+import { hasSufficientBalance } from '@/lib/tokenGuard';
 
 export interface Scene {
   sceneIndex: number;
@@ -44,8 +45,13 @@ interface SceneCardProps {
 
 
 export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, onCancelGenerate, onDescriptionChange, onImageDeleted }: SceneCardProps) {
-  const [editing, setEditing]           = useState(false);
   const [audioModalOpen, setAudioModalOpen] = useState(false);
+
+  // Prompt edit state
+  const [editingPrompt, setEditingPrompt] = useState(false);
+  const [promptDraft, setPromptDraft]     = useState(scene.imagePrompt);
+  const [savingPrompt, setSavingPrompt]   = useState(false);
+  const [enhancingPrompt, setEnhancingPrompt] = useState(false);
 
   // Carousel state
   const images = scene.images ?? (scene.imageUrl ? [scene.imageUrl] : []);
@@ -168,6 +174,40 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
     finally { setDeletingImage(false); }
   };
 
+  const handleStartEditPrompt = () => {
+    setPromptDraft(scene.imagePrompt);
+    setEditingPrompt(true);
+  };
+
+  const handleCancelEditPrompt = () => {
+    setEditingPrompt(false);
+    setPromptDraft(scene.imagePrompt);
+  };
+
+  const handleEnhancePrompt = async () => {
+    if (!promptDraft.trim()) return;
+    if (!hasSufficientBalance()) return;
+    setEnhancingPrompt(true);
+    try {
+      const { data } = await apiClient.post('/api/prompt/enhance', { prompt: promptDraft });
+      if (data.success && data.data?.enhancedPrompt) {
+        setPromptDraft(data.data.enhancedPrompt);
+      }
+    } catch { /* keep draft on failure — toast handled by apiClient interceptor */ }
+    finally { setEnhancingPrompt(false); }
+  };
+
+  const handleSavePrompt = async () => {
+    if (!storyId || !promptDraft.trim()) return;
+    setSavingPrompt(true);
+    try {
+      await apiClient.patch(`/api/story/${storyId}/scenes/${scene.sceneIndex}`, { imagePrompt: promptDraft });
+      onPromptChange?.(promptDraft);
+      setEditingPrompt(false);
+    } catch { /* toast handled by apiClient interceptor */ }
+    finally { setSavingPrompt(false); }
+  };
+
   const isAudioActive = audioStatus === 'queued' || audioStatus === 'processing';
   const imageReady    = scene.status === 'done' && !!scene.imageUrl;
   const audioReady    = audioStatus === 'done';
@@ -262,24 +302,58 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
           <p className="text-xs text-dark-700 mb-3">{scene.description}</p>
 
           {/* Prompt editor */}
-          {onPromptChange && editing ? (
-            <textarea
-              value={scene.imagePrompt}
-              onChange={(e) => onPromptChange(e.target.value)}
-              onBlur={() => setEditing(false)}
-              rows={3}
-              className="w-full rounded-lg bg-dark-800 border border-dark-500 px-3 py-2 text-xs text-dark-50 focus:border-primary-500 focus:outline-none resize-none mb-3"
-              autoFocus
-            />
+          {editingPrompt ? (
+            <div className="mb-3">
+              <textarea
+                value={promptDraft}
+                onChange={(e) => setPromptDraft(e.target.value)}
+                rows={3}
+                className="w-full rounded-lg bg-white border border-dark-500 px-3 py-2 text-xs text-dark-800 focus:border-primary-500 focus:outline-none resize-none"
+                autoFocus
+              />
+              <div className="flex gap-2 mt-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleEnhancePrompt}
+                  loading={enhancingPrompt}
+                  disabled={!promptDraft.trim() || savingPrompt}
+                >
+                  <Sparkles className="h-3.5 w-3.5 mr-1" />
+                  Enhance
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleSavePrompt}
+                  loading={savingPrompt}
+                  disabled={!promptDraft.trim() || enhancingPrompt}
+                >
+                  <Check className="h-3.5 w-3.5 mr-1" />
+                  Save
+                </Button>
+                <Button size="sm" variant="ghost" onClick={handleCancelEditPrompt} disabled={savingPrompt}>
+                  <X className="h-3.5 w-3.5 mr-1" />
+                  Cancel
+                </Button>
+              </div>
+            </div>
           ) : (
-            <p
-              className={`text-xs text-dark-900 bg-cyan-100 border-1 rounded-lg px-3 py-2 mb-3 ${onPromptChange ? 'cursor-pointer hover:bg-dark-750' : ''}`}
-              onClick={() => onPromptChange && setEditing(true)}
-              title={onPromptChange ? 'Click to edit prompt' : undefined}
-            >
-              <b>Scene Image Prompt : </b><br/>
-              {scene.imagePrompt}
-            </p>
+            <div className="flex items-start justify-between gap-2 text-xs text-dark-900 bg-cyan-100 border-1 rounded-lg px-3 py-2 mb-3">
+              <p>
+                <b>Scene Image Prompt : </b><br/>
+                {scene.imagePrompt}
+              </p>
+              {storyId && (
+                <button
+                  type="button"
+                  onClick={handleStartEditPrompt}
+                  title="Edit prompt"
+                  className="shrink-0 p-1 rounded hover:bg-dark-600/20"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-dark-700 hover:text-dark-900" />
+                </button>
+              )}
+            </div>
           )}
 
           {/* Image + audio action buttons */}
@@ -364,6 +438,7 @@ export default function SceneCard({ scene, storyId, onPromptChange, onGenerate, 
         {/* Merge panel — show when storyId available */}
         {storyId && (
           <SceneMergePanel
+            key={`${scene.sceneIndex}-${scene.mergeJobId ?? 'none'}-${scene.mergeStatus ?? 'none'}`}
             storyId={storyId}
             sceneIndex={scene.sceneIndex}
             imageReady={imageReady}
