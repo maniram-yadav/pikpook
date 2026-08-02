@@ -56,6 +56,7 @@ router.delete('/:storyId/scenes/:sceneIndex/images/:imageIndex', authenticate, s
 router.post('/:storyId/scenes/:sceneIndex/audio',    authenticate, validate(sceneAudioSchema), storyController.generateSceneAudio);
 router.post('/:storyId/scenes/audio',                authenticate, validate(storyAudioSchema), storyController.generateStoryAudio);
 router.post('/:storyId/scenes/:sceneIndex/merge',    authenticate, storyController.mergeScene);
+router.post('/:storyId/scenes/merge',                authenticate, storyController.mergeStoryScenes);
 router.get('/merge/:mergeJobId',                          authenticate, storyController.getMergeStatus);
 router.get('/merge/:mergeJobId/download',                 authenticate, storyController.downloadMergeVideo);
 router.delete('/merge/:mergeJobId',                       authenticate, storyController.cancelSceneMerge);
