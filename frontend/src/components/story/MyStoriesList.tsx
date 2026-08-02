@@ -411,6 +411,13 @@ function StoryItem({ story, onDeleted, onTitleChanged }: StoryItemProps) {
                   storyId={story._id}
                   onGenerate={() => handleGenerate(scene.sceneIndex)}
                   onCancelGenerate={() => handleCancelGenerate(scene.sceneIndex)}
+                  onPromptChange={(imagePrompt) =>
+                    setScenes((prev) =>
+                      prev.map((s) =>
+                        s.sceneIndex === scene.sceneIndex ? { ...s, imagePrompt } : s,
+                      ),
+                    )
+                  }
                   onDescriptionChange={(description) =>
                     setScenes((prev) =>
                       prev.map((s) =>
