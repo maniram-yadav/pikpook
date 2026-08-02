@@ -50,6 +50,7 @@ router.delete('/:storyId', authenticate, storyController.deleteStory);
 router.patch('/:storyId/config', authenticate, validate(imageConfigSchema), storyController.updateImageConfig);
 router.patch('/:storyId/scenes/:sceneIndex', authenticate, storyController.updateScenePrompt);
 router.post('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.generateScene);
+router.post('/:storyId/scenes/images',               authenticate, storyController.generateStoryImages);
 router.delete('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.cancelSceneImage);
 router.delete('/:storyId/scenes/:sceneIndex/images/:imageIndex', authenticate, storyController.deleteSceneImage);
 router.post('/:storyId/scenes/:sceneIndex/audio',    authenticate, validate(sceneAudioSchema), storyController.generateSceneAudio);

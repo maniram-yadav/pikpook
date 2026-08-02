@@ -7,8 +7,10 @@ import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/utils/cn';
 import { formatDuration } from '@/utils/formatDuration';
-import { POLL_INTERVAL_MS } from '@/lib/config';
 import apiClient from '@/lib/apiClient';
+
+const POLL_INTERVAL_MS = 30000;
+const MAX_POLLS = 10; // 10 * 30s = 5 minutes
 
 export type TransitionEffect =
   | 'none'
@@ -72,10 +74,12 @@ export default function StoryVideoPanel({
   const isActive = status === 'queued' || status === 'processing';
   const canMerge = mergedSceneCount >= 2 && !isActive;
 
-  // Poll while active
+  // Poll while active, capped at MAX_POLLS
   useEffect(() => {
     if (!jobId || !isActive) return;
+    let pollCount = 0;
     const id = setInterval(async () => {
+      pollCount++;
       try {
         const { data } = await apiClient.get(`/api/story/story-video/${jobId}`);
         if (data.success) {
@@ -85,6 +89,7 @@ export default function StoryVideoPanel({
           if (job.status === 'done' && job.videoUrl) setVideoUrl(job.videoUrl);
         }
       } catch { /* ignore */ }
+      if (pollCount >= MAX_POLLS) clearInterval(id);
     }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
   }, [jobId, isActive]);

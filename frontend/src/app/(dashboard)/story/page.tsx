@@ -20,7 +20,8 @@ import StoryAudioModal from '@/components/story/StoryAudioModal';
 import type { Scene } from '@/components/story/SceneCard';
 import { useSceneGeneration } from '@/hooks/useSceneGeneration';
 import { useStoryAudioPolling } from '@/hooks/useStoryAudioPolling';
-import { Mic } from 'lucide-react';
+import { useStoryImagePolling } from '@/hooks/useStoryImagePolling';
+import { Mic, Images } from 'lucide-react';
 
 export default function StoryPage() {
   const { addToast } = useToast();
@@ -30,8 +31,10 @@ export default function StoryPage() {
   const [imageConfig, setImageConfig] = useState<ImageConfig>(DEFAULT_IMAGE_CONFIG);
   const [savingConfig, setSavingConfig] = useState(false);
   const [storyAudioModalOpen, setStoryAudioModalOpen] = useState(false);
+  const [generatingAllImages, setGeneratingAllImages] = useState(false);
   const { generateScene } = useSceneGeneration();
   const { startPolling: startAudioPolling } = useStoryAudioPolling();
+  const { startPolling: startImagePolling } = useStoryImagePolling();
 
   const { control, handleSubmit, formState: { errors } } = useForm<StoryFormData>({
     resolver: zodResolver(storySchema),
@@ -119,6 +122,46 @@ export default function StoryPage() {
     }
   };
 
+  const handleGenerateAllImages = async () => {
+    if (!storyId || generatingAllImages) return;
+    setGeneratingAllImages(true);
+    try {
+      const { data } = await apiClient.post(`/api/story/${storyId}/scenes/images`);
+      if (data.success) {
+        const results = data.data as { sceneIndex: number; jobId: string }[];
+        setScenes((prev) =>
+          prev.map((s) => {
+            const match = results.find((r) => r.sceneIndex === s.sceneIndex);
+            if (!match) return s;
+            return { ...s, status: 'generating', progress: 0 };
+          }),
+        );
+
+        startImagePolling(results, {
+          onUpdate: (sceneIndex, status, imageUrl, progress) => {
+            setScenes((prev) =>
+              prev.map((s) => {
+                if (s.sceneIndex !== sceneIndex) return s;
+                if (status === 'done' && imageUrl) {
+                  const newImages = [...(s.images ?? []), imageUrl];
+                  return { ...s, status: 'done', imageUrl, images: newImages, progress: 100 };
+                }
+                if (status === 'failed') return { ...s, status: 'failed', progress: 0 };
+                return { ...s, progress };
+              }),
+            );
+          },
+        });
+
+        addToast(`Queued image generation for ${results.length} scene(s)`, 'success');
+      }
+    } catch (err: any) {
+      addToast(err.response?.data?.error?.message || 'Failed to queue image generation', 'error');
+    } finally {
+      setGeneratingAllImages(false);
+    }
+  };
+
   const handleStoryAudioQueued = (results: { sceneIndex: number; jobId: string; identifier: string }[]) => {
     setScenes((prev) =>
       prev.map((s) => {
@@ -203,6 +246,10 @@ export default function StoryPage() {
           <div className="mb-4 flex justify-end gap-2">
             <Button onClick={handleGenerateAll} size="sm">
               Generate All Scenes
+            </Button>
+            <Button onClick={handleGenerateAllImages} size="sm" variant="outline" loading={generatingAllImages}>
+              <Images className="h-3.5 w-3.5 mr-1" />
+              Generate Scenes Images
             </Button>
             <Button onClick={() => setStoryAudioModalOpen(true)} size="sm" variant="outline">
               <Mic className="h-3.5 w-3.5 mr-1" />
