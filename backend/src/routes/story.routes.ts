@@ -22,6 +22,14 @@ const sceneAudioSchema = z.object({
   identifier: z.string().regex(/^[a-zA-Z0-9_-]*$/).max(64).optional(),
 });
 
+const storyAudioSchema = z.object({
+  provider:   z.enum(['openai', 'elevenlabs', 'google']),
+  voiceId:    z.string().min(1),
+  emotion:    z.enum(['neutral', 'happy', 'sad', 'excited', 'calm', 'angry']).optional(),
+  speed:      z.number().min(0.25).max(4.0).default(1.0),
+  model:      z.string().min(1),
+});
+
 const imageConfigSchema = z.object({
   model: z.string(),
   style: z.string(),
@@ -44,6 +52,7 @@ router.post('/:storyId/scenes/:sceneIndex/generate', authenticate, storyControll
 router.delete('/:storyId/scenes/:sceneIndex/generate', authenticate, storyController.cancelSceneImage);
 router.delete('/:storyId/scenes/:sceneIndex/images/:imageIndex', authenticate, storyController.deleteSceneImage);
 router.post('/:storyId/scenes/:sceneIndex/audio',    authenticate, validate(sceneAudioSchema), storyController.generateSceneAudio);
+router.post('/:storyId/scenes/audio',                authenticate, validate(storyAudioSchema), storyController.generateStoryAudio);
 router.post('/:storyId/scenes/:sceneIndex/merge',    authenticate, storyController.mergeScene);
 router.get('/merge/:mergeJobId',                          authenticate, storyController.getMergeStatus);
 router.get('/merge/:mergeJobId/download',                 authenticate, storyController.downloadMergeVideo);

@@ -112,6 +112,17 @@ const generateSceneAudio = asyncHandler(async (req: Request, res: Response) => {
   res.status(202).json({ success: true, data: result });
 });
 
+const generateStoryAudio = asyncHandler(async (req: Request, res: Response) => {
+  const { storyId } = req.params;
+  const data = await storyService.generateStoryAudio(
+    storyId,
+    req.user!.id,
+    req.user!.role,
+    req.body,
+  );
+  res.status(202).json({ success: true, data });
+});
+
 const mergeScene = asyncHandler(async (req: Request, res: Response) => {
   const { storyId, sceneIndex } = req.params;
   const { effect = 'ken-burns' } = req.body;
@@ -179,7 +190,7 @@ const downloadStoryVideo = asyncHandler(async (req: Request, res: Response) => {
 export {
   getMyStories, analyse, getStory, updateScenePrompt, generateScene, cancelSceneImage,
   deleteSceneImage,
-  updateImageConfig, generateSceneAudio, mergeScene, getMergeStatus, downloadMergeVideo,
+  updateImageConfig, generateSceneAudio, generateStoryAudio, mergeScene, getMergeStatus, downloadMergeVideo,
   cancelSceneMerge,
   generateStoryVideo, getStoryVideoStatus, downloadStoryVideo, cancelStoryVideo,
   updateTitle, deleteStory,
