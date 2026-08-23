@@ -324,6 +324,7 @@ async function renderStillToClip(opts: {
 }): Promise<void> {
   const { imagePath, duration, effect, outputPath, dimensions } = opts;
   const vf = buildVideoFilter(effect, duration, dimensions);
+  logger.info('Rendering still image to clip', { imagePath, duration, effect, outputPath, vf });
   return new Promise<void>((resolve, reject) => {
     ffmpeg()
       .input(imagePath)
@@ -344,6 +345,7 @@ async function renderStillToClip(opts: {
       .on('error', reject)
       .run();
   });
+  
 }
 
 /** Run `fn` over `items` with at most `limit` calls in flight at once. */
@@ -384,7 +386,9 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
 
   logger.info('Downloading assets for multi-image merge', { imageCount: imageUrls.length, effect });
   const imagePaths = await Promise.all(imageUrls.map((u) => downloadToTemp(u, 'jpg')));
+  logger.info('Downloaded assets for multi-image merge completed', { imageCount: imagePaths.length });
   const audioPath  = await downloadToTemp(audioUrl, 'mp3');
+  logger.info('Downloaded audio for multi-image merge completed', { audioPath });
   let clipPaths: string[] = [];
   let listPath: string | undefined;
 
@@ -401,6 +405,7 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
     // Pass 1 — render each image to a silent clip, several at once
     const concurrency = Math.max(1, Math.min(imagePaths.length, os.cpus().length));
     let completed = 0;
+    logger.info('Rendering still images to silent clips', { concurrency, imageCount: imagePaths.length });
     clipPaths = await mapWithConcurrency(imagePaths, concurrency, async (imagePath, i) => {
       const clipPath = path.join(
         os.tmpdir(),
@@ -418,6 +423,7 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
     const listContent = clipPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n');
     fs.writeFileSync(listPath, listContent);
 
+    logger.info('Created concat list for multi-image merge', { listPath });
     // Pass 2 — concat all clips and mux audio
     await new Promise<void>((resolve, reject) => {
       ffmpeg()
@@ -446,6 +452,7 @@ export async function mergeImagesWithAudio(opts: MultiMergeOptions): Promise<voi
         .run();
     });
   } finally {
+    logger.info('Cleaning up temp files for multi-image merge', { imagePaths, clipPaths, audioPath, listPath });
     const cleanupFiles = [...imagePaths, ...clipPaths.filter(Boolean), audioPath];
     if (listPath) cleanupFiles.push(listPath);
     for (const f of cleanupFiles) {
@@ -509,6 +516,7 @@ export async function mergeImageAndAudio(opts: MergeOptions): Promise<void> {
     });
   } finally {
     // Clean up temp files
+    logger.info('Cleaning up temp files for merge', { imagePath, audioPath });
     for (const f of [imagePath, audioPath]) {
       try { fs.unlinkSync(f); } catch { /* ignore */ }
     }

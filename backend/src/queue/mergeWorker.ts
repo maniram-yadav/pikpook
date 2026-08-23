@@ -26,8 +26,9 @@ async function processMerge(job: JobLike<MergeJobData>): Promise<void> {
     const signedImageUrls = await Promise.all(
       rawImageUrls.map((url) => storageService.getSignedUrlForStoredUrl(url)),
     );
+    logger.info('Obtained signed URLs for scene merge', { mergeJobId, signedImageUrls });
     const signedAudioUrl = await storageService.getSignedUrlForStoredUrl(audioUrl);
-
+    logger.info('Obtained signed audio URL for scene merge', { mergeJobId, signedAudioUrl });
     const onProgress = async (pct: number) => {
       const scaled = Math.round(5 + pct * 0.85); // 5%–90%
       await sceneMergeRepository.updateStatus(mergeJobId, { progress: scaled });
@@ -35,6 +36,7 @@ async function processMerge(job: JobLike<MergeJobData>): Promise<void> {
     };
 
     if (signedImageUrls.length > 1) {
+      logger.info('Merging multiple images with audio', { mergeJobId, imageCount: signedImageUrls.length });
       await mergeImagesWithAudio({
         imageUrls: signedImageUrls,
         audioUrl:  signedAudioUrl,
@@ -43,6 +45,7 @@ async function processMerge(job: JobLike<MergeJobData>): Promise<void> {
         onProgress,
       });
     } else {
+      logger.info('Merging single image with audio', { mergeJobId });
       await mergeImageAndAudio({
         imageUrl: signedImageUrls[0],
         audioUrl: signedAudioUrl,
