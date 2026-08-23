@@ -68,6 +68,9 @@ const envSchema = z.object({
 
   FRONTEND_URL: z.string().default('http://localhost:3000'),
   BACKEND_URL: z.string().default('http://localhost:4000'),
+  // Allowed CORS origin(s). Comma-separated for multiple origins.
+  // Falls back to FRONTEND_URL when not set.
+  CORS_URL: z.string().optional(),
 
   // Transactional email
   // 'smtp'   -> EMAIL_USER + EMAIL_PASSWORD (e.g. a Gmail App Password)
@@ -179,6 +182,10 @@ export const config = {
 
   frontendUrl: env.FRONTEND_URL,
   backendUrl: env.BACKEND_URL,
+  corsUrls: (env.CORS_URL ?? env.FRONTEND_URL)
+    .split(',')
+    .map((url) => url.trim())
+    .filter(Boolean),
 
   email: {
     strategy: env.EMAIL_STRATEGY,
