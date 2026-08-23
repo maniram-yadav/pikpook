@@ -13,6 +13,36 @@ const logger = createLogger('storage-service');
 
 const DEFAULT_SIGNED_URL_EXPIRY = 3600; // 1 hour in seconds
 
+const RETRYABLE_ERROR_CODES = new Set(['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'EPIPE']);
+
+function isRetryableError(error: unknown): boolean {
+  const code = (error as { code?: string })?.code;
+  const message = error instanceof Error ? error.message : String(error);
+  return (code != null && RETRYABLE_ERROR_CODES.has(code)) || /socket hang up/i.test(message);
+}
+
+/** Retry `fn` on transient network errors (e.g. "socket hang up") with exponential backoff. */
+async function withRetry<T>(fn: () => Promise<T>, opts: { attempts: number; label: string }): Promise<T> {
+  const { attempts, label } = opts;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts || !isRetryableError(error)) throw error;
+
+      const delayMs = 500 * 2 ** (attempt - 1);
+      const msg = error instanceof Error ? error.message : String(error);
+      logger.warn('Retrying after transient network error', { label, attempt, attempts, delayMs, error: msg });
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+
+  throw lastError;
+}
+
 class StorageService {
   private readonly s3: S3Client;
   private readonly bucket: string;
@@ -44,7 +74,7 @@ class StorageService {
       ContentType: this.getContentType(filename),
     });
 
-    await this.s3.send(command);
+    await withRetry(() => this.s3.send(command), { attempts: 3, label: 'uploadToS3' });
 
     const url = `https://${this.bucket}.s3.${this.region}.amazonaws.com/${filename}`;
 
