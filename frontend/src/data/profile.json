@@ -28,7 +28,7 @@
     "STATUS :: Want to help you with my Expertise"
   ],
   "networkNodes": ["FrontEnd","Backend","Java","Python", "Go", "TypeScript","Node.js","GenAI","System Design",
-   "Langchain","Kafka", "gRPC", "Redis", "LLM/RAG", "React"],
+   "Langchain","Kafka", "gRPC", "Redis", "LLM/RAG", "React","AI Agents","Microservices","MERN Stack","AWS","LangGraph"],
 
   "skills": [
     { "category": "Languages", "items": ["Java", "JavaScript", "TypeScript", "Python", "Go", "Rust"] },
