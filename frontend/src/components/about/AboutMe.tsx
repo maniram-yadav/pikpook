@@ -174,7 +174,7 @@ export default function AboutMe() {
               <NetworkDiagram nodes={profile.networkNodes} />
             </div>
             <div className="mt-3 text-center font-mono text-[11px] uppercase tracking-widest text-slate-400">
-              live event-bus topology
+              Skills.
             </div>
           </div>
         </div>
