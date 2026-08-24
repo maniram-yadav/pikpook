@@ -183,7 +183,7 @@ export default function AboutMe() {
       {/* ── Profile / Summary ────────────────────────────── */}
       <section id="profile" className="py-20 px-6 border-b border-slate-200 scroll-mt-20">
         <div className="max-w-4xl mx-auto">
-          <Eyebrow>profile.json</Eyebrow>
+          <Eyebrow>My Profile</Eyebrow>
           <h2 className="mt-2 mb-6 text-3xl font-bold text-slate-900">Summary</h2>
           <motion.p
             initial={reduceMotion ? undefined : { opacity: 0, y: 16 }}

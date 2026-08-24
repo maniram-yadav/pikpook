@@ -12,19 +12,19 @@
     "github": "https://github.com/maniram-yadav"
   },
   "summary": "Fullstack Developer with Backend-focused software engineer with 7+ years building microservice and event-driven systems for logistics, marketplace and enterprise platforms — and, over the last year, applying that same systems discipline to Generative AI: retrieval pipelines, LLM orchestration and conversational agents. Comfortable owning a service from protocol design (gRPC/Kafka) through to production Kubernetes deployment, and leading small engineering teams to ship it. This very site, PikPook, is one of my personal builds — an end-to-end AI SaaS platform.",
-  "highlights": ["AI Agent","Gen AI","Fullstack" ,"RAG Pipelines", "MERN", "Event-Driven Microservices", "gRPC & Kafka", "Team Leadership", "LLM Orchestration"],
+  "highlights": ["Java","Go","Python","Rust","Typescript","Javascript","AI Agent","Gen AI","Fullstack" ,"RAG Pipelines", "MERN", "Event-Driven Microservices", "gRPC & Kafka", "Team Leadership", "LLM Orchestration"],
   "stats": [
     { "value": "7+", "label": "Years Experience" },
     { "value": "5", "label": "Companies" },
     { "value": "36", "label": "Technologies" },
-    { "value": "7", "label": "Major Projects Shipped" }
+    { "value": "8", "label": "Major Projects Shipped" }
   ],
   "bootLines": [
     "Lang stack :: Java · Go · Typescript · Python · Rust :: WORKING",
-    "Build rag_pipeline (7-layer) :: ONLINE",
+    "Build rag_pipeline (7-layer) with Ingestion Service :: ONBAORDING",
     "Gen AI Project using MERN Stack :: PIKPOOK",
     "Microservice Architecture :: Worked as Polyglot devloper :: RUNNING",
-    "Event_bus :: kafka · redis · activemq :: CONNECTED",
+    "Event_bus :: kafka · redis · activemq :: MY NETWORK",
     "STATUS :: Want to help you with my Expertise"
   ],
   "networkNodes": ["FrontEnd","Backend","Java","Python", "Go", "TypeScript","Node.js","GenAI","System Design",
