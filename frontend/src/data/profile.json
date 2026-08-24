@@ -48,11 +48,25 @@
           "name": "Conversational Chat Assistant",
           "context": "Banking Customer Chatbot",
           "period": "Jan 2026 — Present",
-          "stack": ["Java", "OpenAI", "RAG", "WebSocket"],
+          "stack": ["Java", "OpenAI", "RAG", "WebSocket","Python", "LangChain", "Redis", "Spring Boot", "React"],
           "bullets": [
-            "Built the document ingestion pipeline to process PDFs and mixed file formats into retrieval-ready text chunks.",
-            "Implemented a 7-layer RAG pipeline (safety, parsing, caching, ranking, query rewriting, hybrid retrieval, response generation) to optimize query resolution.",
-            "Implemented hybrid search to improve accuracy and relevance of customer query responses."
+            "Built the document ingestion pipeline to process PDFs and various file formats into text chunks for downstream retrieval. ",
+            "Implemented a 7-layer RAG pipeline (safety, data parsing, caching, ranking, query rewriting, hybrid retrieval, response generation) to optimize NLP query resolution.",
+            "Implemented hybrid search to improve the accuracy and relevance of customer query responses.",
+            "Integrated the backend pipeline with LLM observability (Langfuse) to analyze and troubleshoot any issue."
+          ]
+        },
+        {
+          "name": "FaceApp",
+          "context": "Bank Customer Support Portal",
+          "period": "Aug 2025 — Dec 2025",
+          "stack": ["Java", "Spring Boot", "React", "Mongodb", "Redis","TypeScript","Azure"],
+          "bullets": [
+            "Worked with the central coordinator pattern to orchestrate multi-step banking workflows, reducing API orchestration latency and eliminating distributed data inconsistencies. ",
+            "Designed intelligent routing logic within a central gateway to dynamically parse customer service requests and efficiently distribute traffic to downstream banking microservices. ",
+            "Built an enterprise fault-tolerance framework using Circuit Breakers, Retry Mechanisms, and Fallbacks to ensure maximum customer support API uptime during downstream service outages.",
+            "Developed an idempotency control layer managed by the central coordinator to eliminate duplicate support ticket creations and accidental multi-transaction executions from network timeouts.",
+            "Integrated distributed tracing and centralized logging (OpenTelemetry) to map complete customer-support journeys seamlessly across the central controller and core banking systems."
           ]
         }
       ]
